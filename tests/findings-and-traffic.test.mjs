@@ -63,6 +63,27 @@ test("active scan publishes only a check with explicit reproduced proof", async 
   assert.deepEqual(native.map((item) => item.title), ["proven-check"]);
 });
 
+test("failed native publication keeps a proof as informational for retry", async () => {
+  FindingsStore.get().clear();
+  const request = { getId: () => 42, getHost: () => "test.invalid", getPath: () => "/target" };
+  setSDK({
+    requests: { get: async () => ({ request, response: {} }), inScope: () => true },
+    findings: { create: async () => { throw new Error("Synthetic Caido failure"); } },
+    console: { error: () => {} },
+  });
+  ChecksStore.get().register({ metadata: { id: "proof-with-publication-error", type: "active" }, create: () => ({
+    getCurrentStepName: () => "synthetic",
+    tick: async () => ({ status: "done" }),
+    getFindings: () => [{ name: "Proof", description: "Synthetic evidence", severity: "high", validationStatus: "confirmed", correlation: { requestID: 42 } }],
+  }) });
+  await apiStartActiveScan({}, [42], { checkIDs: ["proof-with-publication-error"], crawl: false, directoryBruteforce: false, loginSqlProbes: false });
+  await new Promise((resolve) => setImmediate(resolve));
+  const stored = FindingsStore.get().getAll().find((item) => item.checkID === "proof-with-publication-error");
+  assert.equal(stored.severity, "info");
+  assert.equal(stored.validationStatus, "suspected");
+  assert.match(stored.publicationError, /Synthetic Caido failure/);
+});
+
 test("scan requests are explicitly saved and their Caido IDs are logged", async () => {
   const sent = [];
   const spec = { getMethod: () => "GET", getHost: () => "test.invalid", getPath: () => "/probe" };

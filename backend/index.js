@@ -790,7 +790,15 @@ ${stored.description}${evidence ? `\n\nManual verification: ${evidence}` : ""}`;
     dedupeKey: `offensia-confirmed:${stored.id}`
   });
   stored.nativeFindingID = nativeFinding?.getId?.() ?? stored.id;
+  stored.confirmedAt = Date.now();
   return stored;
+}
+function handleAutomaticPublicationError(sdk, stored, error) {
+  stored.validationStatus = "suspected";
+  stored.severity = "info";
+  stored.confirmationMethod = void 0;
+  stored.publicationError = error instanceof Error ? error.message : "Unknown publication error";
+  sdk.console.error(`OffensIA could not publish confirmed finding: ${error}`);
 }
 
 // packages/backend/src/api/index.ts
@@ -1034,7 +1042,7 @@ async function apiStartActiveScan(_sdk, requestIDs, scanSelection) {
     if (!isNew) return;
     if (stored.validationStatus === "confirmed") {
       void publishConfirmedFinding(sdk, stored, reqResp.request).catch((error) => {
-        sdk.console.error(`OffensIA could not publish confirmed finding: ${error}`);
+        handleAutomaticPublicationError(sdk, stored, error);
       });
     }
   });
@@ -10279,7 +10287,7 @@ async function init(sdk) {
           if (!isNew) return;
           if (stored.validationStatus === "confirmed") {
             void publishConfirmedFinding(sdk2, stored, reqResp.request).catch((error) => {
-              sdk2.console.error(`OffensIA could not publish confirmed finding: ${error}`);
+              handleAutomaticPublicationError(sdk2, stored, error);
             });
           }
         });

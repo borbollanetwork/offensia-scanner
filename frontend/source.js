@@ -671,6 +671,7 @@ function ke(s) {
         d.description || "Sem detalhes fornecidos pelo check."
       ])
     ) : S.append(N("Selecione um achado para ver o que foi detectado e por quê."));
+    if (d?.publicationError) S.append(o("p", { style: `color:${k.high};font-size:11px;` }, [`Falha ao publicar prova automática no Caido: ${d.publicationError}`]));
     if (d && d.validationStatus !== "confirmed") {
       const form = o("form", { style: `margin-top:18px;padding-top:14px;border-top:1px solid ${e.border};display:grid;gap:9px;` });
       form.dataset.offensiaConfirm = "";
