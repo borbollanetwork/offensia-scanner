@@ -24,7 +24,7 @@ Sem instalar o plugin, é possível rodar os testes sintéticos com `npm test`, 
 
 O agrupamento da versão 2.0.6 foi verificado num navegador local com quatro findings sintéticos em dois hosts: os grupos expandiram, a seleção mostrou o detalhe e a confirmação manual moveu um achado para a categoria confirmada sob o mesmo host. A visualização em uma área de 390px manteve o conteúdo na largura disponível. O SDK nativo foi coberto por testes de contrato com mock; o ZIP 2.0.6 ainda não foi instalado no Caido real.
 
-Para 2.0.7, `tests/spring4shell.test.mjs` verifica o parser passivo, o opt-in duplo e a exigência do marcador na PoC com SDK simulado. Não há prova de exploração em uma aplicação vulnerável nesta preparação; o Docker local não estava disponível para uma instância Spring/Tomcat controlada. A interface do diálogo deve ser validada no harness em desktop e 390px.
+Para 2.0.7, `tests/spring4shell.test.mjs` verifica o parser passivo, o opt-in duplo e a exigência do marcador na PoC com SDK simulado. `tests/rce-passive.test.mjs` cobre a triagem Java4Shell/nginx2root incorporada do PR #3, inclusive entradas sem candidato e as versões upstream corrigidas do nginx. Não há prova de exploração em uma aplicação vulnerável nesta preparação; o Docker local não estava disponível para uma instância Spring/Tomcat controlada. O diálogo foi conferido no harness local em desktop e 390px: o check de JSP inicia desligado, **Marcar visíveis** não o inclui e a dupla seleção habilita o scan. Em 390px, o payload sintético enviou somente o check JSP com `spring4ShellWriteProbe: true`, e a largura do documento ficou em 375px para viewport de 390px.
 
 ## Caminho para manutenção
 

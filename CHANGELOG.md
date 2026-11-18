@@ -2,6 +2,8 @@
 
 ## 2.0.7 — em teste
 
+- O PR #3 foi integrado seletivamente: `java4shell-detection` e `nginx2root-detection` foram adaptados como triagem passiva informativa. Nenhum payload de corrupção de memória é enviado. A troca integral do motor, os checks ativos OOB sem dependências presentes e o reconhecimento de comandos ficaram fora desta versão; veja `docs/PR3-REVIEW.md`.
+- Java4Shell (CVE-2026-114938) e Spring4Shell (CVE-2022-22965) são problemas distintos. A gravação de JSP valida somente Spring4Shell.
 - `spring4shell-passive` identifica parâmetros de data binding de CVE-2022-22965 em query e formulários sem enviar requests. O resultado é sempre possibilidade informativa, mesmo quando observa a cadeia do AccessLogValve.
 - `spring4shell-jsp-proof` é um check ativo separado: exige escolha manual do check e opt-in adicional de gravação de JSP em cada execução. Usa marcador fixo sem comandos, tenta restaurar configurações comuns do log e só confirma quando o JSP retorna o marcador exclusivo. Pode alterar configuração customizada ou deixar arquivo no alvo; usar somente com autorização e plano de limpeza.
 - O diálogo de scan não inclui a PoC no botão **Marcar visíveis**. Testes sintéticos cobrem detecção, bloqueio do opt-in e correlação do marcador; a PoC ainda não foi executada contra uma aplicação Spring vulnerável real.

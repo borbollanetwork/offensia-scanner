@@ -12,9 +12,9 @@
 
 </div>
 
-O **OffensIA Scanner 2.0.7** analisa respostas interceptadas por checks passivos e executa checks ativos sob demanda a partir de requests salvas no Caido. O passivo destaca no HTTP History a request original que produziu um achado. Antes de cada scan ativo, você escolhe os checks; crawling e descoberta por wordlist começam desligados. Há um detector passivo de Spring4Shell/Java4Shell e uma PoC ativa de JSP que exige opt-in próprio. O Dashboard mostra scans ativos em andamento e vulnerabilidades confirmadas por severidade. Findings separa possibilidades informativas de vulnerabilidades confirmadas e agrupa ambas por host; os Findings nativos confirmados também são agrupados por host no reporter. Logs relaciona as chamadas feitas pelos checks. Esta versão é derivada do ZIP 2.0.1 recebido. Consulte [o conteúdo disponível para manutenção](docs/DEVELOPMENT.md).
+O **OffensIA Scanner 2.0.7** analisa respostas interceptadas por checks passivos e executa checks ativos sob demanda a partir de requests salvas no Caido. O passivo destaca no HTTP History a request original que produziu um achado. Antes de cada scan ativo, você escolhe os checks; crawling e descoberta por wordlist começam desligados. Java4Shell e Spring4Shell têm detecções passivas separadas; a prova de JSP pertence somente a Spring4Shell e exige opt-in próprio. O Dashboard mostra scans ativos em andamento e vulnerabilidades confirmadas por severidade. Findings separa possibilidades informativas de vulnerabilidades confirmadas e agrupa ambas por host; os Findings nativos confirmados também são agrupados por host no reporter. Logs relaciona as chamadas feitas pelos checks. Esta versão é derivada do ZIP 2.0.1 recebido. Consulte [o conteúdo disponível para manutenção](docs/DEVELOPMENT.md).
 
-> Execute checks ativos somente em alvos para os quais você tenha autorização. Um finding automático é um sinal para validação manual, não prova de exploração.
+> Execute checks ativos somente em alvos para os quais você tenha autorização. Achados sem prova reproduzida são possibilidades informativas; a prova JSP confirmada exige revisão do impacto e limpeza no servidor.
 
 ## Instalação rápida
 
@@ -55,7 +55,11 @@ Após confirmação manual com prova ou prova automática reproduzida, o plugin 
 
 Na aba **Findings** do plugin, cada categoria mostra os hosts em grupos expansíveis com a quantidade de achados. O primeiro grupo abre inicialmente; os demais podem ser abertos sob demanda. Selecionar um achado mantém seu grupo aberto e mostra a prova no painel de detalhes.
 
-### Spring4Shell / Java4Shell (CVE-2022-22965)
+### Java4Shell e nginx2root: triagem passiva
+
+Do [PR #3](https://github.com/eep0x10/offensia-scanner/pull/3), foram adaptados dois checks sem tráfego adicional. `java4shell-detection` (CVE-2026-114938) correlaciona um sinal de aplicação Java com uma entrada Base64 observada, como autenticação Basic ou parâmetro SAML. O resultado é **informativo**, pois HTTP não revela a versão exata do OpenJDK, CPU nem o caminho de decodificação. `nginx2root-detection` (CVE-2026-123007) compara o banner `Server` com faixas upstream afetadas; backports e configuração HTTP/2 também não são verificáveis por esse banner. Nenhum envia payload de corrupção de memória. Veja [a revisão do PR](docs/PR3-REVIEW.md) e [cobertura](docs/COVERAGE.md).
+
+### Spring4Shell (CVE-2022-22965)
 
 O check **Spring4Shell Passive Watch** observa parâmetros `class.module.classLoader` em query e formulários. Uma correspondência aparece em **Possibilidades · Informativo** e colore a request original de cinza. Um nome de parâmetro, erro ou versão exposta não comprova exploração; o [aviso oficial do Spring](https://spring.io/security/cve-2022-22965/) descreve as condições de JDK, container, WAR e versão afetada.
 
@@ -65,7 +69,7 @@ Para uma prova autorizada, selecione **Spring4Shell JSP Proof** no diálogo do s
 
 ```text
 manifest.json                   Metadados e entrypoints do Caido
-backend/index.js                Backend compilado e registro de 53 checks
+backend/index.js                Backend compilado e registro de 55 checks
 frontend/index.js               Interface compilada e texto de Ajuda embutido
 THIRD-PARTY-NOTICES.md          Licença da dependência incluída no frontend
 dist/offensia-scanner-v2.0.1.zip Baseline original, preservado
@@ -91,7 +95,8 @@ O ZIP original **não inclui** o monorepo TypeScript, testes ou lockfile citados
 | Guia | Conteúdo |
 | :--- | :--- |
 | [Instalação e operação](docs/INSTALL.md) | Instalação, perfis, fluxo e erros comuns |
-| [Cobertura](docs/COVERAGE.md) | 53 checks registrados e interpretação |
+| [Cobertura](docs/COVERAGE.md) | 55 checks registrados e interpretação |
+| [Revisão do PR #3](docs/PR3-REVIEW.md) | Integração seletiva e limites dos checks recebidos |
 | [Arquitetura](docs/ARCHITECTURE.md) | Componentes, APIs internas, estado e dados |
 | [Segurança e privacidade](docs/SECURITY.md) | Autorização, tráfego, retenção e publicação |
 | [Desenvolvimento](docs/DEVELOPMENT.md) | Artefato, validação e fonte editável |

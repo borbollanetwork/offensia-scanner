@@ -38,7 +38,7 @@ async function tick(check, context) {
   throw new Error("check did not complete");
 }
 
-test("passive Java4Shell detects encoded data-binding path without traffic or native proof", async () => {
+test("passive Spring4Shell detects encoded data-binding path without traffic or native proof", async () => {
   const target = request({ query: "name=a&Class%2Emodule%2EclassLoader%2Eresources%2Econtext%2Eparent%2Epipeline%2Efirst%2Epattern=x" });
   const findings = await tick(passive, { target: { request: target, response: {} } });
   assert.equal(findings.length, 1);
@@ -48,7 +48,7 @@ test("passive Java4Shell detects encoded data-binding path without traffic or na
   assert.doesNotMatch(findings[0].description, /name=a/);
 });
 
-test("passive Java4Shell detects form fields but ignores JSON and unrelated class names", async () => {
+test("passive Spring4Shell detects form fields but ignores JSON and unrelated class names", async () => {
   const form = request({ body: "class.module.classLoader.resources.context.parent.pipeline.first.suffix=.jsp", contentType: "application/x-www-form-urlencoded" });
   assert.equal((await tick(passive, { target: { request: form, response: {} } })).length, 1);
   const json = request({ body: '{"class.module.classLoader.resources.context.parent.pipeline.first.suffix":".jsp"}', contentType: "application/json" });
@@ -72,14 +72,14 @@ test("optional JSP proof confirms only its own marker and restores log settings"
     calls.push(spec);
     if (spec.method === "POST" && spec.body.includes(".first.pattern=")) {
       const pattern = new URLSearchParams(spec.body).get("class.module.classLoader.resources.context.parent.pipeline.first.pattern");
-      if (pattern?.includes("OFFENSIA_J4S_PROOF:")) marker = pattern.match(/OFFENSIA_J4S_PROOF:[a-z0-9]+/)[0];
+      if (pattern?.includes("OFFENSIA_S4S_PROOF:")) marker = pattern.match(/OFFENSIA_S4S_PROOF:[a-z0-9]+/)[0];
     }
     const body = spec.path.endsWith(".jsp") && calls.length > 1 ? marker : "";
     return { request: { getId: () => calls.length + 100 }, response: { getCode: () => body ? 200 : 404, getBody: () => ({ toText: () => body }) } };
   };
   const findings = await tick(proof, {
     target: { request: source, response: {} },
-    config: { allowJava4ShellWriteProbe: true },
+    config: { allowSpring4ShellWriteProbe: true },
     sdk: { requests: { send } },
   });
   assert.equal(findings.length, 1);
@@ -94,7 +94,7 @@ test("optional JSP proof does not confirm a missing or mismatched marker", async
   const calls = [];
   const findings = await tick(proof, {
     target: { request: request(), response: {} },
-    config: { allowJava4ShellWriteProbe: true },
+    config: { allowSpring4ShellWriteProbe: true },
     sdk: { requests: { send: async (spec) => {
       calls.push(spec);
       return { request: { getId: () => calls.length + 100 }, response: { getCode: () => 404, getBody: () => ({ toText: () => "unrelated" }) } };

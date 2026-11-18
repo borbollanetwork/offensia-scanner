@@ -944,11 +944,11 @@ async function apiStartActiveScan(_sdk, requestIDs, scanSelection) {
   if (!scanSelection || typeof scanSelection !== "object" || !Array.isArray(scanSelection.checkIDs)) {
     throw new Error("Explicit scan selection required");
   }
-  const { checkIDs, crawl, directoryBruteforce, loginSqlProbes, java4ShellWriteProbe = false } = scanSelection;
+  const { checkIDs, crawl, directoryBruteforce, loginSqlProbes, spring4ShellWriteProbe = false } = scanSelection;
   if (![crawl, directoryBruteforce, loginSqlProbes].every((flag) => typeof flag === "boolean")) {
     throw new Error("Scan selection flags must be explicit booleans");
   }
-  if (typeof java4ShellWriteProbe !== "boolean") throw new Error("JSP write opt-in must be a boolean");
+  if (typeof spring4ShellWriteProbe !== "boolean") throw new Error("JSP write opt-in must be a boolean");
   if (!checkIDs.every((id) => typeof id === "string" && id.length > 0)) {
     throw new Error("Scan selection contains an invalid check ID");
   }
@@ -961,7 +961,7 @@ async function apiStartActiveScan(_sdk, requestIDs, scanSelection) {
   if (loginSqlProbes && !selectedIDs.has("form-link-attack")) {
     throw new Error("Login SQL probes require the Form Link Attack check");
   }
-  if (selectedIDs.has("spring4shell-jsp-proof") !== java4ShellWriteProbe) {
+  if (selectedIDs.has("spring4shell-jsp-proof") !== spring4ShellWriteProbe) {
     throw new Error("Spring4Shell JSP proof requires both its check and the per-scan JSP write opt-in");
   }
   if (userConfig.scanMode === "passive") {
@@ -998,7 +998,7 @@ async function apiStartActiveScan(_sdk, requestIDs, scanSelection) {
     allowCrawling: crawl,
     allowDirectoryBruteforce: directoryBruteforce,
     allowLoginSqlProbes: loginSqlProbes,
-    allowJava4ShellWriteProbe: java4ShellWriteProbe,
+    allowSpring4ShellWriteProbe: spring4ShellWriteProbe,
     concurrentRequests: userConfig.defaults.concurrentRequests,
     concurrentTargets: userConfig.defaults.concurrentTargets,
     requestsDelayMs: userConfig.defaults.requestsDelayMs,
@@ -6097,7 +6097,7 @@ var spring4shell_passive_default = defineCheck(({ step }) => {
   return {
     metadata: {
       id: "spring4shell-passive",
-      name: "Spring4Shell / Java4Shell Passive Watch",
+      name: "Spring4Shell Passive Watch",
       description: "Observes CVE-2022-22965 data-binding parameter paths in query and form traffic; candidate only, no requests sent",
       type: "passive",
       tags: [Tags.FRAMEWORK, Tags.RCE, Tags.INFORMATION_DISCLOSURE],
@@ -6105,6 +6105,105 @@ var spring4shell_passive_default = defineCheck(({ step }) => {
       aggressivity: { minRequests: 0, maxRequests: 0 }
     },
     dedupeKey: keyStrategy().withHost().withPort().withPath().build(),
+    initState: () => ({})
+  };
+});
+
+// Adapted from the Java4Shell and nginx2root fingerprint checks proposed in
+// PR #3. An HTTP fingerprint cannot reveal the JVM build/CPU or nginx patches.
+function java4ShellSurface(request) {
+  const auth = (request.getHeader?.("authorization") ?? []).join(" ");
+  if (/^Basic\s+[A-Za-z0-9+/_=-]+$/i.test(auth)) return "HTTP Basic credentials";
+  const inspect = (encoded) => {
+    for (const [name, value] of new URLSearchParams(encoded)) {
+      if (/^(?:SAMLRequest|SAMLResponse|assertion|base64(?:data|input)?|encoded(?:data|input)?)$/i.test(name) && /^[A-Za-z0-9+/_=-]{8,}$/.test(value)) {
+        return `parameter ${name}`;
+      }
+    }
+    return "";
+  };
+  const query = inspect(request.getQuery?.() ?? "");
+  if (query) return query;
+  const type = (request.getHeader?.("content-type") ?? []).join(" ");
+  if (/application\/x-www-form-urlencoded/i.test(type)) {
+    return inspect((request.getBody?.()?.toText?.() ?? "").slice(0, 65536));
+  }
+  return "";
+}
+function java4ShellStackSignal(request, response) {
+  const server = (response?.getHeader?.("server") ?? []).join(" ");
+  const powered = (response?.getHeader?.("x-powered-by") ?? []).join(" ");
+  const product = (response?.getHeader?.("x-jenkins") ?? []).join(" ");
+  const cookie = (request.getHeader?.("cookie") ?? []).join(" ");
+  const setCookie = (response?.getHeader?.("set-cookie") ?? []).join(" ");
+  if (product || /apache-coyote|tomcat|jetty|wildfly|jboss|undertow/i.test(`${server} ${powered}`)) return "Java application server header";
+  if (/\bJSESSIONID\s*=/i.test(`${cookie} ${setCookie}`)) return "JSESSIONID cookie";
+  if (/\.(?:jsp|jsf|faces)(?:$|[/?])/i.test(request.getPath?.() ?? "")) return "Java servlet path";
+  return "";
+}
+var java4shell_detection_default = defineCheck(({ step }) => {
+  step("inspect", (state, context) => {
+    const request = context.target.request;
+    const surface = java4ShellSurface(request);
+    const stack = java4ShellStackSignal(request, context.target.response);
+    if (!surface || !stack) return done({ state });
+    return done({ state, findings: [{
+      name: "Java4Shell (CVE-2026-114938) exposure to assess",
+      description: `The intercepted request includes ${surface}, and ${stack} suggests a Java application. This is only a triage signal for CVE-2026-114938; the plugin did not send a malformed Base64 payload. HTTP cannot establish the exact OpenJDK build, CPU AVX-512 VBMI support, Base64 decoder path, or mitigation flags. Verify locally with the runtime vendor's advisory, Java build and CPU features. No credential or parameter value is stored in this finding.`,
+      severity: Severity.INFO,
+      validationStatus: "suspected",
+      correlation: { requestID: request.getId(), locations: [] }
+    }] });
+  });
+  return {
+    metadata: {
+      id: "java4shell-detection",
+      name: "Java4Shell (CVE-2026-114938) Passive Triage",
+      description: "Correlates a Java fingerprint with a Base64 input surface; information only, no overflow trigger",
+      type: "passive",
+      tags: [Tags.RCE, Tags.INFRASTRUCTURE, Tags.INFORMATION_DISCLOSURE],
+      severities: [Severity.INFO],
+      aggressivity: { minRequests: 0, maxRequests: 0 }
+    },
+    dedupeKey: keyStrategy().withHost().withPort().build(),
+    initState: () => ({})
+  };
+});
+
+function compareNginxVersions(left, right) {
+  const a = left.split(".").map(Number);
+  const b = right.split(".").map(Number);
+  for (let i = 0; i < 3; i += 1) {
+    if (a[i] !== b[i]) return a[i] - b[i];
+  }
+  return 0;
+}
+var nginx2root_detection_default = defineCheck(({ step }) => {
+  step("inspect", (state, context) => {
+    const server = (context.target.response?.getHeader?.("server") ?? []).join(" ");
+    const match = /\bnginx\/(\d+\.\d+\.\d+)\b/i.exec(server);
+    if (!match) return done({ state });
+    const version = match[1];
+    if (compareNginxVersions(version, "1.9.5") < 0 || compareNginxVersions(version, "1.31.9") >= 0 || /^1\.30\./.test(version) && compareNginxVersions(version, "1.30.7") >= 0) return done({ state });
+    return done({ state, findings: [{
+      name: `nginx2root (CVE-2026-123007) banner candidate`,
+      description: `The Server header advertises nginx/${version}, within the upstream range for CVE-2026-123007. This is a banner-only possibility. Distribution backports, the actual binary, HTTP/2 configuration and exploitability are unknown; confirm on the host against the vendor advisory. No memory-corruption payload is sent.`,
+      severity: Severity.INFO,
+      validationStatus: "suspected",
+      correlation: { requestID: context.target.request.getId(), locations: [] }
+    }] });
+  });
+  return {
+    metadata: {
+      id: "nginx2root-detection",
+      name: "nginx2root (CVE-2026-123007) Passive Triage",
+      description: "Flags affected upstream nginx banner ranges; information only, no memory-corruption trigger",
+      type: "passive",
+      tags: [Tags.RCE, Tags.INFRASTRUCTURE, Tags.INFORMATION_DISCLOSURE],
+      severities: [Severity.INFO],
+      aggressivity: { minRequests: 0, maxRequests: 0 }
+    },
+    dedupeKey: keyStrategy().withHost().withPort().build(),
     initState: () => ({})
   };
 });
@@ -6119,11 +6218,11 @@ function spring4ShellFormSpec(request, fields) {
 }
 var spring4shell_jsp_proof_default = defineCheck(({ step }) => {
   step("prove", async (state, context) => {
-    if (context.config?.allowJava4ShellWriteProbe !== true) return done({ state });
+    if (context.config?.allowSpring4ShellWriteProbe !== true) return done({ state });
     const source = context.target.request;
     const nonce = createPrefixedRandomId("").replace(/[^a-z0-9]/g, "");
-    const filename = `offensia-j4s-${nonce}.jsp`;
-    const marker = `OFFENSIA_J4S_PROOF:${nonce}`;
+    const filename = `offensia-s4s-${nonce}.jsp`;
+    const marker = `OFFENSIA_S4S_PROOF:${nonce}`;
     const jspPath = `/${filename}`;
     const getSpec = (path) => {
       const spec = source.toSpec();
@@ -10346,6 +10445,8 @@ var checks = [
   sensitive_discoverer_default,
   serialized_data_marker_default,
   spring4shell_passive_default,
+  java4shell_detection_default,
+  nginx2root_detection_default,
   spring4shell_jsp_proof_default,
   java_deser_watch_default,
   sqli_boolean_blind_default,

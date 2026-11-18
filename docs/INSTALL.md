@@ -47,11 +47,15 @@ Nos Findings nativos, filtre os reporters `OffensIA Scanner · <host>` para ver 
 
 O perfil **Passivo** impede o início do scan ativo. O scan ativo inclui apenas checks ativos e passivos selecionados no diálogo. Crawling e wordlist só entram quando marcados explicitamente para aquela execução. O crawler de conteúdo respeita mesma origem, profundidade, scope e orçamento. Os probes opcionais de SQLi em login POST geram até quatro requests por campo com credenciais sintéticas; podem disparar rate limit ou bloqueio.
 
-### Validar Spring4Shell / Java4Shell
+### Triar Java4Shell e nginx2root
+
+Com o passivo habilitado, `java4shell-detection` mostra uma possibilidade informativa quando observa uma aplicação Java e uma entrada Base64, como autenticação Basic ou SAML. Consulte no servidor o build do runtime, a CPU e as medidas aplicadas; o tráfego HTTP não confirma esses requisitos. `nginx2root-detection` mostra uma possibilidade por banner de nginx em faixa upstream afetada; confirme versão real, backport e HTTP/2 no host. Nenhum check de triagem envia payload.
+
+### Validar Spring4Shell
 
 O check passivo `spring4shell-passive` procura nomes de parâmetros `class.module.classLoader` em query ou formulários de requests já interceptadas. O sinal aparece como **Possibilidade · Informativo**, com destaque cinza no HTTP History. Ele não prova versão, WAR, JDK, binding efetivo ou execução. O [aviso do Spring](https://spring.io/security/cve-2022-22965/) descreve as condições conhecidas; JSON em `@RequestBody` não é um sinal positivo para essa rota.
 
-Para tentar uma prova ativa, escolha uma request salva do endpoint de formulário autorizado e abra **Scan with OffensIA**. Marque **Spring4Shell JSP Proof** e, separadamente, **Permitir prova Spring4Shell com gravação de JSP**. A opção começa desligada a cada abertura e **Marcar visíveis** não seleciona a PoC. O plugin tenta gravar `/offensia-j4s-<nonce>.jsp` em `webapps/ROOT`, consultá-lo e confirmar somente se a resposta contiver o marcador exclusivo. O JSP imprime o marcador e tenta apagar o próprio arquivo; não oferece execução de comandos recebidos por HTTP.
+Para tentar uma prova ativa, escolha uma request salva do endpoint de formulário autorizado e abra **Scan with OffensIA**. Marque **Spring4Shell JSP Proof** e, separadamente, **Permitir prova Spring4Shell com gravação de JSP**. A opção começa desligada a cada abertura e **Marcar visíveis** não seleciona a PoC. O plugin tenta gravar `/offensia-s4s-<nonce>.jsp` em `webapps/ROOT`, consultá-lo e confirmar somente se a resposta contiver o marcador exclusivo. O JSP imprime o marcador e tenta apagar o próprio arquivo; não oferece execução de comandos recebidos por HTTP.
 
 **Prepare a restauração antes do teste.** A PoC muda as propriedades de AccessLogValve e tenta repor valores comuns (`pattern=common`, `directory=logs`, `prefix=localhost_access_log`, `suffix=.txt`, data diária). Esses valores podem diferir do ambiente real. Verifique o log do Tomcat, restaure a configuração original e remova qualquer JSP residual. Falha da PoC não descarta a vulnerabilidade: outras topologias, caminhos de WAR e controles de escrita podem impedir este método específico.
 
