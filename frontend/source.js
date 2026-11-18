@@ -273,7 +273,7 @@ function T(s, p) {
   return u.style.cssText = p, u;
 }
 function G(s, p) {
-  const u = /(\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\))/g;
+  const u = /(\*\*([^*]+)\*\*|`([^`]+)`|!?\[([^\]]+)\]\(([^)]+)\))/g;
   let l = 0;
   for (const r of p.matchAll(u)) {
     const y = r.index ?? 0;
@@ -285,7 +285,10 @@ function G(s, p) {
       I.textContent = r[3], s.append(I);
     } else if (r[4] && r[5]) {
       const I = r[5];
-      if (/^https:\/\/[^\s]+$/i.test(I)) {
+      if (r[0].startsWith("!") && /^https:\/\/img\.shields\.io\/[^\s]+$/i.test(I)) {
+        const P = T("img", "max-height:23px;max-width:100%;vertical-align:middle;margin-right:5px");
+        P.src = I, P.alt = r[4], s.append(P);
+      } else if (/^https:\/\/[^\s]+$/i.test(I)) {
         const P = T("a", "color:#93c5fd;text-decoration:none");
         P.href = I, P.target = "_blank", P.rel = "noopener noreferrer", P.textContent = r[4], s.append(P);
       } else
@@ -302,6 +305,7 @@ function ve(s) {
   for (let l = 0; l < u.length; l++) {
     const r = u[l].trim();
     if (!r) continue;
+    if (/^<\/?div\b[^>]*>$|^<img\b[^>]*>$/i.test(r)) continue;
     if (r.startsWith("```")) {
       const $ = T("pre", `white-space:pre-wrap;overflow-wrap:anywhere;background:#10151f;border:1px solid ${U};border-radius:9px;padding:12px;color:#cbd5e1;font-size:11.5px`), b = [];
       for (; ++l < u.length && !u[l].trim().startsWith("```"); ) b.push(u[l]);
@@ -383,8 +387,8 @@ const de = "/offensia-scanner", Z = "offensia-scanner.scan-request", e = {
   blue: "#3b82f6",
   blueText: "#60a5fa"
 }, k = {
-  critical: "#f87171",
-  high: "#fb923c",
+  critical: "#a78bfa",
+  high: "#f87171",
   medium: "#fbbf24",
   low: "#60a5fa",
   info: "#94a3b8"
@@ -444,7 +448,7 @@ function ke(s) {
   }, [
     r,
     o("span", { style: `font-size:11px;font-weight:800;letter-spacing:.16em;color:${e.accent};` }, ["OFFENSIA / SECURITY TOOLING"]),
-    o("span", { style: `font-size:10px;color:${e.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, ["v2.0.8"])
+    o("span", { style: `font-size:10px;color:${e.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, ["v2.0.9"])
   ]), I = o("div", { style: "min-width:0;flex:1 1 420px;" }, [
     o("div", { style: "display:inline-flex;align-items:center;gap:7px;margin-bottom:13px;color:#93c5fd;font:700 10px ui-monospace,monospace;letter-spacing:.13em;" }, [
       o("span", { style: `width:6px;height:6px;border-radius:50%;background:${e.green};box-shadow:0 0 9px ${e.green};` }),
@@ -484,7 +488,7 @@ function ke(s) {
     style: `width:10px;height:10px;border-radius:50%;background:${e.faint};display:inline-block;flex:none;`
   }), b = o("span", { style: `font-weight:700;font-size:13px;color:${e.muted};` }, ["Idle"]), q = o("span", { style: `color:${e.faint};margin-left:auto;font-size:11.5px;` }, [""]);
   A.append($, b, q), p.append(A);
-  const E = ["Dashboard", "Findings", "Checks", "Scan", "Logs", "Sobre"];
+  const E = ["Dashboard", "Findings", "Checks", "Scan", "Logs", "Setup", "Sobre"];
   let L = "Dashboard";
   const z = {
     Dashboard: o("div"),
@@ -492,8 +496,10 @@ function ke(s) {
     Checks: o("div"),
     Scan: o("div"),
     Logs: o("div"),
+    Setup: o("div"),
     Sobre: ye()
   };
+  renderOobSetup(s, z.Setup);
   z.Checks.style.maxHeight = "min(62vh, 620px)", z.Checks.style.overflowY = "auto", z.Checks.style.paddingRight = "6px";
   const J = {}, H = (t) => `padding:7px 16px;border:none;cursor:pointer;font-size:12.5px;font-weight:600;border-radius:8px;background:${t ? e.accent : "transparent"};color:${t ? "#0b0f17" : e.muted};transition:all .15s;`, ae = o("div", {
     style: `display:flex;gap:4px;margin-bottom:16px;background:${e.cardAlt};padding:4px;border-radius:10px;width:fit-content;max-width:100%;box-sizing:border-box;overflow-x:auto;border:1px solid ${e.border};`
@@ -602,6 +608,12 @@ function ke(s) {
       h.append(c);
     }
     const confirmed = findings.filter((finding) => finding.validationStatus === "confirmed" && finding.severity !== "info");
+    const informational = findings.filter((finding) => finding.validationStatus !== "confirmed" || finding.severity === "info");
+    const informationalCalls = new Set(informational.flatMap((finding) => (finding.occurrences ?? [{ requestID: finding.historyRequestID ?? finding.requestID }]).map((item) => String(item.requestID))));
+    h.append(o("div", { style: `margin:18px 0 4px;padding:13px 16px;background:${e.card};border:1px solid ${e.border};border-radius:12px;color:${e.text};font-size:12px;` }, [
+      o("strong", { style: "font-size:18px;display:block;" }, [String(informational.length)]),
+      `Possibilidades e informativos · ${informationalCalls.size} chamada(s) associada(s)`
+    ]));
     const levels = ["critical", "high", "medium", "low"];
     const counts = Object.fromEntries(levels.map((severity) => [severity, confirmed.filter((finding) => finding.severity === severity).length]));
     const max = Math.max(1, ...Object.values(counts));
@@ -661,9 +673,18 @@ function ke(s) {
       m.append(N(findingView === "confirmed" ? "Nenhuma vulnerabilidade confirmada." : "Nenhuma possibilidade informativa."));
       return;
     }
-    const v = [...shown].sort(
-      (i, x) => (W[i.severity] ?? 9) - (W[x.severity] ?? 9) || x.detectedAt - i.detectedAt
-    ), c = o("div", {
+    const grouped = new Map();
+    for (const finding of [...shown].sort((i, x) => (W[i.severity] ?? 9) - (W[x.severity] ?? 9) || x.detectedAt - i.detectedAt)) {
+      const key = `${findingHost(finding)}\u0000${finding.checkID}\u0000${finding.name}\u0000${finding.validationStatus}\u0000${finding.severity}`;
+      if (!grouped.has(key)) grouped.set(key, { ...finding, groupMembers: [], occurrences: [] });
+      const group = grouped.get(key);
+      group.groupMembers.push(finding);
+      group.occurrences.push(...(finding.occurrences ?? [{ requestID: finding.historyRequestID ?? finding.requestID, path: finding.path, detectedAt: finding.detectedAt }]));
+    }
+    const v = [...grouped.values()].map((group) => {
+      group.occurrences = [...new Map(group.occurrences.filter((item) => item.requestID != null).map((item) => [`${item.requestID}:${item.path ?? ""}`, item])).values()];
+      return group;
+    }), c = o("div", {
       style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start;"
     }), f = o("div"), S = o("aside", {
       style: `background:${e.card};border:1px solid ${e.border};border-radius:12px;padding:16px;min-height:130px;white-space:pre-wrap;overflow-wrap:anywhere;`
@@ -679,6 +700,24 @@ function ke(s) {
         d.description || "Sem detalhes fornecidos pelo check."
       ])
     ) : S.append(N("Selecione um achado para ver o que foi detectado e por quê."));
+    if (d) {
+      const calls = o("div", { style: `margin-top:15px;padding-top:12px;border-top:1px solid ${e.border};` });
+      calls.append(o("strong", { style: "display:block;font-size:12px;margin-bottom:8px;" }, [`Chamadas com este achado (${d.occurrences.length})`]));
+      for (const occurrence of d.occurrences) {
+        const row = o("div", { style: `display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid ${e.border};font-size:11px;` });
+        row.append(o("span", { style: `font-family:ui-monospace,monospace;color:${e.muted};overflow-wrap:anywhere;` }, [`#${occurrence.requestID} · ${occurrence.path ?? d.path ?? "/"}`]));
+        const jump = o("button", { type: "button", style: `border:1px solid ${e.border};background:${e.cardAlt};color:${e.text};border-radius:6px;padding:5px 8px;cursor:pointer;` }, ["Ver no History"]);
+        jump.addEventListener("click", () => { s.navigation.goTo({ id: "http-history" }); s.httpHistory.scrollTo(occurrence.requestID); });
+        row.append(jump);
+        calls.append(row);
+      }
+      S.append(calls);
+      if (d.validationStatus !== "confirmed") {
+        const investigate = o("button", { type: "button", style: `margin-top:12px;padding:8px 11px;border:1px solid ${e.accent};border-radius:7px;background:${e.accentSoft};color:${e.text};font-weight:700;cursor:pointer;` }, ["Investigar ativamente este achado"]);
+        investigate.addEventListener("click", () => void openActiveScanDialog(s, [d.requestID], { mode: "finding", finding: d }));
+        S.append(investigate);
+      }
+    }
     if (d?.publicationError) S.append(o("p", { style: `color:${k.high};font-size:11px;` }, [`Falha ao publicar prova automática no Caido: ${d.publicationError}`]));
     if (d && d.validationStatus !== "confirmed") {
       const form = o("form", { style: `margin-top:18px;padding-top:14px;border-top:1px solid ${e.border};display:grid;gap:9px;` });
@@ -727,6 +766,17 @@ function ke(s) {
         summary.lastChild.textContent = `${items.length} achado(s) ${group.open ? "▾" : "▸"}`;
       });
       const cards = o("div", { style: "padding:0 8px 2px;" });
+      const hostScan = o("button", { type: "button", style: `margin:2px 10px 10px;padding:7px 10px;border:1px solid ${e.accent};border-radius:7px;background:${e.accentSoft};color:${e.text};font-size:11px;font-weight:700;cursor:pointer;` }, ["Scan ativo neste host"]);
+      hostScan.addEventListener("click", async () => {
+        hostScan.disabled = true;
+        try {
+          const ids = await s.backend.getHostRequests(host);
+          if (!ids.length) throw new Error("Nenhuma request em scope encontrada no HTTP History para este host");
+          await openActiveScanDialog(s, ids, { mode: "host", host });
+        } catch (error) {
+          s.window.showToast(`Não foi possível preparar o scan do host: ${error instanceof Error ? error.message : String(error)}`, { variant: "error" });
+        } finally { hostScan.disabled = false; }
+      });
       summary.addEventListener("click", () => {
         if (group.open || chartMotionPreference.matches) return;
         requestAnimationFrame(() => {
@@ -744,14 +794,15 @@ function ke(s) {
         o("div", { style: "display:flex;gap:9px;align-items:center;margin-bottom:5px;" }, [
           ce(i.severity),
           o("span", { style: `font-size:10px;color:${e.muted};` }, [validationLabel(i.validationStatus)]),
-          o("strong", { style: `font-size:13px;color:${e.text};` }, [i.name])
+          o("strong", { style: `font-size:13px;color:${e.text};` }, [i.name]),
+          o("span", { style: `font-size:10px;color:${e.muted};margin-left:auto;` }, [`${i.occurrences.length} chamada(s)`])
         ]),
         o("div", { style: `font-size:11.5px;color:${e.muted};font-family:ui-monospace,monospace;` }, [
           `${i.checkID} · ${i.host ?? ""}${i.path ?? ""}`
         ])
       ), cards.append(C);
       }
-      group.append(summary, cards);
+      group.append(summary, hostScan, cards);
       f.append(group);
     }
     c.append(f, S), m.append(c);
@@ -922,8 +973,53 @@ function ke(s) {
   };
   return O(), setInterval(() => void O(), 1500), te("Dashboard"), p;
 }
+function renderOobSetup(s, container) {
+  const fieldStyle = `box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid ${e.border};border-radius:8px;background:${e.card};color:${e.text};font-size:12px;`;
+  const section = o("section", { style: `max-width:690px;padding:18px;border:1px solid ${e.border};border-radius:12px;background:${e.cardAlt};` });
+  section.append(o("h2", { style: "margin:0 0 8px;font-size:17px;" }, ["Setup · callbacks DNS"]));
+  section.append(o("p", { style: `margin:0 0 17px;color:${e.muted};font-size:12px;line-height:1.5;` }, [
+    "Configure o domínio que receberá as consultas DNS geradas pelos checks ativos. A URL da API serve para consultar os callbacks recebidos; ela não altera o resolvedor DNS do alvo. Nenhuma prova DNS é enviada sem selecionar o módulo ativo no scan."
+  ]));
+  const makeField = (label, placeholder, type = "text") => {
+    const input = o("input", { type, placeholder, style: fieldStyle });
+    const wrapper = o("label", { style: `display:block;margin-bottom:14px;color:${e.text};font-size:12px;font-weight:600;` }, [label, input]);
+    input.style.marginTop = "6px";
+    section.append(wrapper);
+    return input;
+  };
+  const zone = makeField("Domínio DNS de callback", "exemplo: zona.seu-servico-oob.com");
+  const apiURL = makeField("URL HTTPS da API de callbacks", "https://api.exemplo.com/events?zone={zone}", "url");
+  const apiKey = makeField("Chave da API (opcional)", "Deixe em branco para manter a chave salva", "password");
+  apiKey.autocomplete = "new-password";
+  const keyState = o("p", { style: `margin:-7px 0 12px;color:${e.muted};font-size:11px;` }, [""]);
+  const clearKey = o("input", { type: "checkbox" });
+  const clearLabel = o("label", { style: `display:flex;gap:7px;align-items:center;color:${e.muted};font-size:11px;` }, [clearKey, "Remover chave salva"]);
+  const save = o("button", { type: "button", style: `margin-top:16px;padding:9px 15px;border:0;border-radius:8px;background:${e.accent};color:#111721;font-weight:700;cursor:pointer;` }, ["Salvar configuração"]);
+  const status = o("p", { role: "status", style: `min-height:16px;color:${e.muted};font-size:11px;` }, [""]);
+  section.append(keyState, clearLabel, save, status);
+  container.append(section);
+  void s.backend.getOobSettings().then((settings) => {
+    zone.value = settings.zone;
+    apiURL.value = settings.apiURL;
+    keyState.textContent = settings.hasApiKey ? "Há uma chave salva no armazenamento local do plugin." : "Nenhuma chave salva.";
+  }).catch((error) => { status.textContent = `Não foi possível carregar a configuração: ${error instanceof Error ? error.message : String(error)}`; });
+  save.addEventListener("click", async () => {
+    save.disabled = true;
+    status.textContent = "Salvando…";
+    try {
+      const settings = await s.backend.saveOobSettings({ zone: zone.value, apiURL: apiURL.value, apiKey: apiKey.value, clearApiKey: clearKey.checked });
+      zone.value = settings.zone;
+      apiURL.value = settings.apiURL;
+      apiKey.value = "";
+      clearKey.checked = false;
+      keyState.textContent = settings.hasApiKey ? "Há uma chave salva no armazenamento local do plugin." : "Nenhuma chave salva.";
+      status.textContent = "Configuração OOB salva.";
+    } catch (error) { status.textContent = `Erro: ${error instanceof Error ? error.message : String(error)}`; }
+    finally { save.disabled = false; }
+  });
+}
 let activeScanDialog;
-async function openActiveScanDialog(s, requestIDs) {
+async function openActiveScanDialog(s, requestIDs, context = {}) {
   if (activeScanDialog) {
     activeScanDialog.focus();
     return;
@@ -948,9 +1044,37 @@ async function openActiveScanDialog(s, requestIDs) {
   });
   const title = o("h2", { style: "margin:0 0 7px;font-size:19px;line-height:1.25;" }, ["Escolher ações do scan ativo"]);
   title.id = "offensia-scan-title";
+  let scanRequestIDs = requestIDs;
+  let scanMode = context.mode ?? "request";
   const introduction = o("p", { style: `margin:0 0 15px;color:${e.muted};font-size:12px;line-height:1.5;` }, [
-    `${requestIDs.length} ${requestIDs.length === 1 ? "request selecionada" : "requests selecionadas"}. Nenhum check é marcado automaticamente. Crawling e descoberta por wordlist exigem escolha separada nesta execução.`
+    `${scanRequestIDs.length} ${scanRequestIDs.length === 1 ? "request selecionada" : "requests selecionadas"}. Escolha os módulos para esta execução; crawling e descoberta por wordlist continuam desligados.`
   ]);
+  const modeBox = o("div", { style: `display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;` });
+  if (context.mode !== "host" && context.mode !== "finding" && requestIDs.length === 1) {
+    const hostMode = o("button", { type: "button", style: `padding:8px 11px;border:1px solid ${e.border};border-radius:7px;background:${e.cardAlt};color:${e.text};cursor:pointer;font-size:11px;` }, ["Usar todas as chamadas do host"]);
+    hostMode.addEventListener("click", async () => {
+      if (scanMode === "host") {
+        scanRequestIDs = requestIDs;
+        scanMode = "request";
+        introduction.textContent = "Uma request selecionada. Escolha os módulos para esta execução.";
+        hostMode.textContent = "Usar todas as chamadas do host";
+        return;
+      }
+      hostMode.disabled = true;
+      try {
+        const host = await s.backend.getRequestHost(requestIDs[0]);
+        scanRequestIDs = await s.backend.getHostRequests(host);
+        if (!scanRequestIDs.length) throw new Error("Nenhuma request em scope");
+        scanMode = "host";
+        introduction.textContent = `Host ${host}: ${scanRequestIDs.length} request(s) do HTTP History. Escolha os módulos para esta execução.`;
+        hostMode.textContent = "Voltar à chamada selecionada";
+      } catch (error) { s.window.showToast(`Host indisponível: ${error instanceof Error ? error.message : String(error)}`, { variant: "error" }); }
+      finally { hostMode.disabled = false; }
+    });
+    modeBox.append(hostMode);
+  }
+  if (context.mode === "finding") introduction.textContent = `Achado ${context.finding.name} em ${context.finding.host}. Escolha os módulos ativos para investigar esta chamada; nenhuma prova é executada sem iniciar o scan.`;
+  if (context.mode === "host") introduction.textContent = `Host ${context.host}: ${scanRequestIDs.length} request(s) em scope. Escolha os módulos ativos para investigar o host.`;
   const search = o("input", {
     type: "search",
     placeholder: "Filtrar checks por nome, ID ou tag…",
@@ -959,6 +1083,7 @@ async function openActiveScanDialog(s, requestIDs) {
   search.setAttribute("aria-label", "Filtrar checks do scan");
   const list = o("div", { style: `max-height:min(38dvh,360px);overflow-y:auto;border:1px solid ${e.border};border-radius:10px;background:${e.card};` });
   const entries = [];
+  const suggestedFromFinding = context.finding?.checkID === "spring4shell-passive" ? ["spring4shell-jsp-proof"] : context.finding?.checkID === "java-deser-watch" ? ["jsf-deser-active-triage", "jsf-deser-dns-proof"] : context.finding?.checkID === "jsf-deser-dns-proof" ? ["jsf-deser-rce-proof"] : [];
   const isAvailable = (check) => {
     const overrides = check.type === "active" ? config.activeOverrides : config.passive?.overrides;
     return overrides?.[check.id]?.enabled !== false;
@@ -978,6 +1103,12 @@ async function openActiveScanDialog(s, requestIDs) {
     entries.push({ check, input, row });
     list.append(row);
   }
+  for (const { check, input } of entries) if (suggestedFromFinding.includes(check.id) && !input.disabled) input.checked = true;
+  const findingNote = context.finding ? o("p", { style: `margin:0 0 12px;color:${e.muted};font-size:11px;line-height:1.5;` }, [
+    context.finding.checkID === "java-deser-watch"
+      ? "A triagem JSF usa uma GET informativa. A prova DNS envia um POST alterado e só confirma quando a zona OOB recebe o callback. Configure a zona na aba Setup."
+      : "O módulo sugerido foi selecionado; confira o opt-in específico e os limites antes de iniciar."
+  ]) : null;
   const makeOption = (label, detail, disabled) => {
     const input = o("input", { type: "checkbox", style: `flex:none;accent-color:${e.accent};margin-top:2px;` });
     input.disabled = disabled;
@@ -994,9 +1125,10 @@ async function openActiveScanDialog(s, requestIDs) {
   const directory = makeOption("Descoberta por wordlist", "Testa caminhos de diretórios e arquivos; pode gerar dezenas ou centenas de requests.", discoveryDisabled);
   const login = makeOption("SQLi em login POST", "Até quatro tentativas por campo com credenciais sintéticas; pode acionar rate limit. Requer Form Link Attack.", false);
   const spring4ShellWrite = makeOption("Permitir prova Spring4Shell com gravação de JSP", "Requer selecionar o check Spring4Shell JSP Proof. Altera o log do Tomcat e pode deixar um arquivo JSP; a restauração usa valores comuns, não a configuração original customizada.", false);
+  const jsfRce = makeOption("Permitir prova JSF de execução de comando", "Requer prova DNS confirmada nesta rota, check JSF RCE selecionado e zona OOB configurada. Envia um gadget CC6 com o comando fixo whoami.", false);
   const options = o("section", { style: `margin-top:14px;padding:10px 13px;border:1px solid ${e.border};border-radius:10px;background:${e.cardAlt};` }, [
     o("h3", { style: "font-size:12px;margin:0 0 8px;" }, ["Ações adicionais, sempre desligadas ao abrir"]),
-    crawl.row, directory.row, login.row, spring4ShellWrite.row
+    crawl.row, directory.row, login.row, spring4ShellWrite.row, jsfRce.row
   ]);
   const count = o("span", { style: `color:${e.muted};font-size:11.5px;` });
   const error = o("p", { style: `min-height:16px;margin:9px 0 0;color:${k.high};font-size:11.5px;` });
@@ -1010,7 +1142,7 @@ async function openActiveScanDialog(s, requestIDs) {
     count,
     o("div", { style: "display:flex;gap:8px;flex-wrap:wrap;" }, [cancel, start])
   ]);
-  panel.append(title, introduction, search, list, toolbar, options, error, footer);
+  panel.append(title, introduction, modeBox, ...(findingNote ? [findingNote] : []), search, list, toolbar, options, error, footer);
   dialog.append(panel);
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -1042,27 +1174,30 @@ async function openActiveScanDialog(s, requestIDs) {
     const spring4ShellSelected = selected.includes(spring4ShellProofID);
     spring4ShellWrite.input.disabled = !spring4ShellSelected;
     if (!spring4ShellSelected) spring4ShellWrite.input.checked = false;
+    const jsfRceSelected = selected.includes("jsf-deser-rce-proof");
+    jsfRce.input.disabled = !jsfRceSelected;
+    if (!jsfRceSelected) jsfRce.input.checked = false;
     const total = selected.length + Number(crawl.input.checked) + Number(directory.input.checked);
-    count.textContent = `${total} ${total === 1 ? "ação escolhida" : "ações escolhidas"} · perfil ${config.scanMode}${spring4ShellSelected && !spring4ShellWrite.input.checked ? " · habilite a gravação de JSP" : ""}`;
-    start.disabled = busy || total === 0 || config.scanMode === "passive" || spring4ShellSelected && !spring4ShellWrite.input.checked;
+    count.textContent = `${total} ${total === 1 ? "ação escolhida" : "ações escolhidas"} · perfil ${config.scanMode}${spring4ShellSelected && !spring4ShellWrite.input.checked ? " · habilite a gravação de JSP" : ""}${jsfRceSelected && !jsfRce.input.checked ? " · habilite a prova RCE JSF" : ""}`;
+    start.disabled = busy || total === 0 || config.scanMode === "passive" || spring4ShellSelected && !spring4ShellWrite.input.checked || jsfRceSelected && !jsfRce.input.checked;
     start.style.opacity = start.disabled ? ".5" : "1";
     start.textContent = busy ? "Iniciando…" : "Iniciar scan";
     cancel.disabled = busy;
     return selected;
   };
   for (const { input } of entries) input.addEventListener("change", refresh);
-  for (const option of [crawl, directory, login, spring4ShellWrite]) option.input.addEventListener("change", refresh);
+  for (const option of [crawl, directory, login, spring4ShellWrite, jsfRce]) option.input.addEventListener("change", refresh);
   search.addEventListener("input", () => {
     const query = search.value.trim().toLowerCase();
     for (const { check, row } of entries) row.style.display = !query || `${check.name} ${check.id} ${check.description} ${check.tags.join(" ")}`.toLowerCase().includes(query) ? "flex" : "none";
   });
   selectVisible.addEventListener("click", () => {
-    for (const { check, input, row } of entries) if (check.id !== spring4ShellProofID && !input.disabled && row.style.display !== "none") input.checked = true;
+    for (const { check, input, row } of entries) if (![spring4ShellProofID, "jsf-deser-rce-proof"].includes(check.id) && !input.disabled && row.style.display !== "none") input.checked = true;
     refresh();
   });
   clear.addEventListener("click", () => {
     for (const { input } of entries) input.checked = false;
-    crawl.input.checked = directory.input.checked = login.input.checked = spring4ShellWrite.input.checked = false;
+    crawl.input.checked = directory.input.checked = login.input.checked = spring4ShellWrite.input.checked = jsfRce.input.checked = false;
     refresh();
   });
   cancel.addEventListener("click", close);
@@ -1075,12 +1210,13 @@ async function openActiveScanDialog(s, requestIDs) {
     error.textContent = "";
     refresh();
     try {
-      await s.backend.startActiveScan(requestIDs, {
+      await s.backend.startActiveScan(scanRequestIDs, {
         checkIDs,
         crawl: crawl.input.checked,
         directoryBruteforce: directory.input.checked,
         loginSqlProbes: login.input.checked,
-        spring4ShellWriteProbe: spring4ShellWrite.input.checked
+        spring4ShellWriteProbe: spring4ShellWrite.input.checked,
+        jsfRceProof: jsfRce.input.checked
       });
       busy = false;
       close();

@@ -4,12 +4,12 @@
 
 É necessário ter o Caido com suporte a instalação de pacotes de plugin e um projeto com scope definido. Este pacote não exige Node.js ou pnpm para ser instalado. A versão mínima compatível do Caido não consta do artefato e não foi testada nesta preparação.
 
-1. Baixe [`offensia-scanner-v2.0.8.zip`](../dist/offensia-scanner-v2.0.8.zip) sem descompactar. A [versão original 2.0.1](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.1) continua disponível.
+1. Baixe [`offensia-scanner-v2.0.9.zip`](../dist/offensia-scanner-v2.0.9.zip) sem descompactar. A [versão original 2.0.1](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.1) continua disponível.
 2. No Caido, abra **Plugins → Install Package** e selecione o arquivo.
-3. Confirme que **OffensIA Scanner** aparece na navegação. Abra **Scan** e revise o perfil antes de qualquer check ativo.
+3. Confirme que **OffensIA Scanner** aparece na navegação. Abra **Scan** e revise o perfil antes de qualquer check ativo. Para provas DNS, configure a aba **Setup** conforme [o guia OOB](OOB-SETUP.md).
 4. Configure o scope no projeto do Caido. Mantenha fora dele hosts e rotas sem autorização.
 
-O pacote 2.0.8 contém `manifest.json`, `backend/index.js`, `frontend/index.js`, `THIRD-PARTY-NOTICES.md` e o README atual. O ZIP 2.0.1 em `dist/` permanece byte a byte igual ao arquivo recebido.
+O pacote 2.0.9 contém `manifest.json`, `backend/index.js`, `frontend/index.js`, `THIRD-PARTY-NOTICES.md` e o README atual. O ZIP 2.0.1 em `dist/` permanece byte a byte igual ao arquivo recebido.
 
 ## Perfis
 
@@ -22,7 +22,7 @@ O pacote 2.0.8 contém `manifest.json`, `backend/index.js`, `frontend/index.js`,
 | Try Harder | 8.000 | 75 |
 | Bug Bounty | 10.000 | 100 |
 
-Esses são tetos internos do backend 2.0.8, não previsão do tráfego efetivo. O perfil seleciona agressividade e orçamento; **Threads** controla de 1 a 4 checks simultâneos. Cada check pode enviar múltiplas requests. O backend também define timeout de scan ativo de 30 minutos, de check de 5 minutos e timeout de request configurável. O contador no Dashboard e os Logs ajudam a acompanhar o volume real.
+Esses são tetos internos do backend 2.0.9, não previsão do tráfego efetivo. O perfil seleciona agressividade e orçamento; **Threads** controla de 1 a 4 checks simultâneos. Cada check pode enviar múltiplas requests. O backend também define timeout de scan ativo de 30 minutos, de check de 5 minutos e timeout de request configurável. O contador no Dashboard e os Logs ajudam a acompanhar o volume real.
 
 ## Executar
 
@@ -41,9 +41,11 @@ Quando o passivo encontra um sinal, a **request original** recebe uma cor no HTT
 5. Clique **Iniciar scan**. Acompanhe **Dashboard** e **Logs**. Use **Pause/Resume** para suspender novas etapas ou **Stop** para cancelar. Requests em voo podem terminar.
 6. Revise **Possibilidades · Informativo** no contexto da request original. Se reproduzir uma vulnerabilidade, selecione **Baixa**, **Média**, **Alta** ou **Crítica**, descreva a prova e confirme no painel. Somente então o plugin cria um Finding nativo no Caido. A aba **Vulnerabilidades confirmadas** e o gráfico do Dashboard refletem essa promoção.
 
-Na aba **Findings** do plugin, abra o grupo do host para ver suas possibilidades ou vulnerabilidades confirmadas. O primeiro grupo aparece aberto; os demais ficam recolhidos até você abri-los. A seleção de um achado mantém o grupo aberto e mostra detalhes, prova e opção de confirmação quando aplicável.
+Na aba **Findings** do plugin, abra o grupo do host para ver suas possibilidades ou vulnerabilidades confirmadas. Achados equivalentes no mesmo host aparecem em um cartão; abra a descrição para ver todas as requests afetadas e iniciar um scan do achado. O primeiro grupo aparece aberto; os demais ficam recolhidos até você abri-los. A seleção de um achado mantém o grupo aberto e mostra detalhes, prova e opção de confirmação quando aplicável.
 
 Nos Findings nativos, filtre os reporters `OffensIA Scanner · <host>` para ver as vulnerabilidades confirmadas separadas por host. Subdomínios são grupos próprios. Findings criados antes da versão 2.0.5 continuam no reporter antigo; uma atualização do plugin não altera registros já salvos pelo Caido.
+
+Para testar um host inteiro, abra a ação no cabeçalho do grupo em **Findings**; o diálogo enumera até 2.000 requests em scope do host e exige seleção de módulos. A ação de uma request permite alternar entre a chamada e o host inteiro. Consulte [Setup OOB](OOB-SETUP.md) para as provas JSF.
 
 O perfil **Passivo** impede o início do scan ativo. O scan ativo inclui apenas checks ativos e passivos selecionados no diálogo. Crawling e wordlist só entram quando marcados explicitamente para aquela execução. O crawler de conteúdo respeita mesma origem, profundidade, scope e orçamento. Os probes opcionais de SQLi em login POST geram até quatro requests por campo com credenciais sintéticas; podem disparar rate limit ou bloqueio.
 

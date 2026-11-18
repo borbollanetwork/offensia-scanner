@@ -35,6 +35,10 @@
     menu: { registerItem: () => {} },
     window: { showToast: (message) => { document.querySelector("#toast").textContent = message; } },
     backend: {
+      getOobSettings: async () => ({ zone: "", apiURL: "", hasApiKey: false }),
+      saveOobSettings: async (input) => ({ zone: input.zone, apiURL: input.apiURL, hasApiKey: Boolean(input.apiKey) }),
+      getHostRequests: async (host) => host === "lab.invalid" ? [42, 43] : [44],
+      getRequestHost: async () => "lab.invalid",
       getChecks: async () => checks,
       getUserConfig: async () => ({ scanMode: "medium", activeOverrides: {}, passive: { enabled: true, overrides: {} }, defaults: { concurrentChecks: 1 } }),
       getScanSessions: async () => [

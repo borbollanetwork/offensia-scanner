@@ -1,5 +1,14 @@
 # Histórico
 
+## 2.0.9 — em teste
+
+- Analisa cada request passiva em scope para aplicar destaque cinza ou pela maior severidade confirmada no HTTP History; registra todas as ocorrências de achados repetidos.
+- Agrupa os achados do plugin por host e assinatura. A descrição lista as requests afetadas e oferece investigação ativa por achado ou por host; o Dashboard conta informativos.
+- Adiciona Setup para domínio DNS OOB, URL de consulta e chave opcional no SQLite local do plugin. Log4Shell e as provas JSF usam essa configuração; um erro ou demora HTTP não confirma Log4Shell.
+- Separa JSF em triagem GET informativa, prova DNS URLDNS e prova RCE CC6 opcional após DNS confirmado. O comando de prova é fixo (`whoami`), e a confirmação requer callbacks vinculados ao nonce.
+- Renderiza o README na aba Sobre sem exibir tags HTML literais do cabeçalho.
+- Testes sintéticos cobrem ocorrências e cores, enumeração de host, configuração OOB, streams Java compactados e correlação de callbacks. A integração dos novos checks com uma instância Caido e um serviço OOB real ainda está pendente.
+
 ## 2.0.8 — em teste
 
 - A prova JSP de Spring4Shell preserva GET em endpoints que só aceitam GET. O fluxo aguarda a rotação do access log do Tomcat antes de gravar o marcador e espera a disponibilização do JSP antes de concluir que a prova falhou.
@@ -52,4 +61,4 @@
 - Detecção passiva de marcadores de streams Java em bytes, Base64, hexadecimal e parâmetros URL encoded.
 - Manifesto, backend e frontend compilados distribuídos no ZIP.
 
-As entradas de 2.0.1 descrevem o pacote recebido e seu README original. Não há fontes, testes ou tags anteriores neste arquivo para validar todo o histórico de versões citado no material original. As versões 2.0.2 a 2.0.8 são derivadas do bundle recebido. A validação instalada de 2.0.3 foi limitada a um projeto temporário local, um check ativo e uma request gerada pelo plugin; não valida os demais checks nem o comportamento em alvos reais.
+As entradas de 2.0.1 descrevem o pacote recebido e seu README original. Não há fontes, testes ou tags anteriores neste arquivo para validar todo o histórico de versões citado no material original. As versões 2.0.2 a 2.0.9 são derivadas do bundle recebido. A validação instalada de 2.0.3 foi limitada a um projeto temporário local, um check ativo e uma request gerada pelo plugin; não valida os demais checks nem o comportamento em alvos reais.
