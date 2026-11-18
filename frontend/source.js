@@ -437,7 +437,15 @@ function we(s, p) {
 function ke(s) {
   const p = o("div", {
     style: `height:100%;max-height:100%;min-height:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:24px clamp(16px,3vw,36px) 28px;font-family:system-ui,-apple-system,sans-serif;color:${e.text};width:100%;`
-  }), u = o("header", {
+  });
+  p.append(o("style", {}, [`
+    .offensia-findings-host { container: offensia-findings / inline-size; }
+    .offensia-findings-layout { display:grid;grid-template-columns:minmax(280px,min(38%,420px)) minmax(0,1fr);gap:14px;align-items:start; }
+    @container offensia-findings (max-width: 800px) { .offensia-findings-layout { grid-template-columns:minmax(0,1fr); } }
+    .offensia-severity-choice:has(input:checked) { border-color:#fb923c !important;background:rgba(249,115,22,.13) !important; }
+    .offensia-severity-choice:focus-within { outline:2px solid #fdba74;outline-offset:2px; }
+  `]));
+  const u = o("header", {
     style: "position:relative;overflow:hidden;border:1px solid #465166;border-radius:18px;padding:clamp(22px,4vw,38px);margin-bottom:18px;background:radial-gradient(circle at 88% 12%,rgba(249,115,22,.21),transparent 28%),linear-gradient(rgba(96,165,250,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(96,165,250,.055) 1px,transparent 1px),linear-gradient(125deg,#1c2637 0%,#161e2b 55%,#111720 100%);background-size:auto,26px 26px,26px 26px,auto;box-shadow:0 16px 42px rgba(0,0,0,.20);"
   }), l = o("div", {
     style: "position:absolute;right:-130px;top:-160px;width:390px;height:390px;border:1px solid rgba(249,115,22,.2);border-radius:50%;box-shadow:0 0 0 46px rgba(249,115,22,.035),0 0 0 92px rgba(249,115,22,.025);pointer-events:none;"
@@ -448,7 +456,7 @@ function ke(s) {
   }, [
     r,
     o("span", { style: `font-size:11px;font-weight:800;letter-spacing:.16em;color:${e.accent};` }, ["OFFENSIA / SECURITY TOOLING"]),
-    o("span", { style: `font-size:10px;color:${e.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, ["v2.0.10"])
+    o("span", { style: `font-size:10px;color:${e.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, ["v2.0.11"])
   ]), I = o("div", { style: "min-width:0;flex:1 1 420px;" }, [
     o("div", { style: "display:inline-flex;align-items:center;gap:7px;margin-bottom:13px;color:#93c5fd;font:700 10px ui-monospace,monospace;letter-spacing:.13em;" }, [
       o("span", { style: `width:6px;height:6px;border-radius:50%;background:${e.green};box-shadow:0 0 9px ${e.green};` }),
@@ -501,6 +509,7 @@ function ke(s) {
     Setup: o("div"),
     Sobre: ye()
   };
+  z.Findings.className = "offensia-findings-host";
   renderOobSetup(s, z.Setup);
   z.Checks.style.maxHeight = "min(62vh, 620px)", z.Checks.style.overflowY = "auto", z.Checks.style.paddingRight = "6px";
   const J = {}, H = (t) => `padding:7px 16px;border:none;cursor:pointer;font-size:12.5px;font-weight:600;border-radius:8px;background:${t ? e.accent : "transparent"};color:${t ? "#0b0f17" : e.muted};transition:all .15s;`, ae = o("div", {
@@ -690,10 +699,8 @@ function ke(s) {
       group.occurrences = [...new Map(group.occurrences.filter((item) => item.requestID != null).map((item) => [`${item.requestID}:${item.path ?? ""}`, item])).values()];
       group.affectedCookies = [...new Map(group.affectedCookies.map((item) => [`${item.name}:${item.issue}:${item.requestID}`, item])).values()];
       return group;
-    }), c = o("div", {
-      style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;align-items:start;"
-    }), f = o("div"), S = o("aside", {
-      style: `background:${e.card};border:1px solid ${e.border};border-radius:12px;padding:16px;min-height:130px;min-width:0;overflow-wrap:anywhere;`
+    }), c = o("div", { className: "offensia-findings-layout" }), f = o("div", { style: "min-width:0;" }), S = o("aside", {
+      style: `box-sizing:border-box;background:${e.card};border:1px solid ${e.border};border-radius:12px;padding:16px;min-height:130px;min-width:0;overflow-wrap:anywhere;`
     }), d = v.find((i) => i.id === Q);
     d ? S.append(
       o("h3", { style: "margin:0 0 10px;font-size:15px;" }, [d.name]),
@@ -712,10 +719,12 @@ function ke(s) {
       }
       const calls = o("div", { style: `margin-top:15px;padding-top:12px;border-top:1px solid ${e.border};` });
       calls.append(o("strong", { style: "display:block;font-size:12px;margin-bottom:8px;" }, [`Chamadas com este achado (${d.occurrences.length})`]));
+      const callList = o("div", { style: `max-height:220px;overflow-y:auto;min-width:0;padding-right:4px;` });
       for (const occurrence of d.occurrences) {
-        const row = o("div", { style: `display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid ${e.border};font-size:11px;` });
-        row.append(o("span", { style: `font-family:ui-monospace,monospace;color:${e.muted};overflow-wrap:anywhere;` }, [`#${occurrence.requestID} · ${occurrence.path ?? d.path ?? "/"}`]));
-        const jump = o("button", { type: "button", style: `border:1px solid ${e.border};background:${e.cardAlt};color:${e.text};border-radius:6px;padding:5px 8px;cursor:pointer;` }, ["Ver no History"]);
+        const row = o("div", { style: `display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid ${e.border};font-size:11px;min-width:0;` });
+        const callLabel = `#${occurrence.requestID} · ${occurrence.path ?? d.path ?? "/"}`;
+        row.append(o("span", { title: callLabel, style: `display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,monospace;color:${e.muted};` }, [callLabel]));
+        const jump = o("button", { type: "button", style: `white-space:nowrap;border:1px solid ${e.border};background:${e.cardAlt};color:${e.text};border-radius:6px;padding:5px 8px;cursor:pointer;` }, ["Ver no History"]);
         jump.addEventListener("click", async () => {
           try {
             const id = Number(occurrence.requestID);
@@ -726,8 +735,9 @@ function ke(s) {
           } catch (error) { s.window.showToast(`Não foi possível abrir o History: ${error instanceof Error ? error.message : String(error)}`, { variant: "error" }); }
         });
         row.append(jump);
-        calls.append(row);
+        callList.append(row);
       }
+      calls.append(callList);
       S.append(calls);
       if (d.validationStatus === "suspected") {
         const investigate = o("button", { type: "button", style: `margin-top:12px;padding:8px 11px;border:1px solid ${e.accent};border-radius:7px;background:${e.accentSoft};color:${e.text};font-weight:700;cursor:pointer;` }, ["Investigar ativamente este achado"]);
@@ -737,22 +747,28 @@ function ke(s) {
     }
     if (d?.publicationError) S.append(o("p", { style: `color:${k.high};font-size:11px;` }, [`Falha ao publicar prova automática no Caido: ${d.publicationError}`]));
     if (d && d.validationStatus === "suspected") {
-      const form = o("form", { style: `margin-top:18px;padding-top:14px;border-top:1px solid ${e.border};display:grid;gap:9px;` });
+      const form = o("form", { style: `margin-top:18px;padding-top:14px;border-top:1px solid ${e.border};display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;` });
       form.dataset.offensiaConfirm = "";
-      const severity = o("select", { required: true, style: `padding:9px;background:${e.cardAlt};color:${e.text};border:1px solid ${e.border};border-radius:7px;` });
-      severity.append(o("option", { value: "" }, ["Escolha a criticidade"]));
-      for (const [value, label] of [["low", "Baixa"], ["medium", "Média"], ["high", "Alta"], ["critical", "Crítica"]]) severity.append(o("option", { value }, [label]));
+      const severity = o("fieldset", { style: `box-sizing:border-box;min-width:0;margin:0;padding:0;border:0;` });
+      severity.append(o("legend", { style: `padding:0;margin-bottom:7px;color:${e.text};font-size:12px;font-weight:600;` }, ["Criticidade confirmada"]));
+      const severityOptions = o("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:7px;" });
+      for (const [value, label] of [["low", "Baixa"], ["medium", "Média"], ["high", "Alta"], ["critical", "Crítica"]]) {
+        const choice = o("label", { className: "offensia-severity-choice", style: `display:flex;align-items:center;gap:7px;min-width:0;padding:9px 10px;border:1px solid ${e.border};border-radius:8px;background:${e.cardAlt};color:${e.text};font-size:12px;cursor:pointer;` });
+        choice.append(o("input", { type: "radio", name: "severity", value, required: true, style: `margin:0;accent-color:${k[value]};` }), label);
+        severityOptions.append(choice);
+      }
+      severity.append(severityOptions);
       const evidence = o("textarea", { required: true, minLength: 15, rows: 4, placeholder: "Descreva a reprodução e a evidência de impacto (mínimo 15 caracteres)", style: `box-sizing:border-box;width:100%;padding:9px;background:${e.cardAlt};color:${e.text};border:1px solid ${e.border};border-radius:7px;font:inherit;resize:vertical;` });
       const message = o("p", { style: `margin:0;color:${k.high};font-size:11px;` });
       message.setAttribute("role", "status");
-      const submit = o("button", { type: "submit", style: `padding:9px 12px;border:1px solid ${e.accent};border-radius:7px;background:${e.accent};color:#111721;font-weight:700;cursor:pointer;` }, ["Confirmar vulnerabilidade e enviar ao Caido"]);
-      form.append(o("strong", { style: "font-size:12px;" }, ["Confirmação manual"]), o("label", {}, ["Criticidade", severity]), o("label", {}, ["Prova reproduzida", evidence]), message, submit);
+      const submit = o("button", { type: "submit", style: `box-sizing:border-box;width:100%;min-height:42px;padding:9px 12px;border:1px solid ${e.accent};border-radius:7px;background:${e.accent};color:#111721;font-weight:700;line-height:1.35;white-space:normal;cursor:pointer;` }, ["Confirmar vulnerabilidade e enviar ao Caido"]);
+      form.append(o("strong", { style: "font-size:12px;" }, ["Confirmação manual"]), severity, o("label", { style: `display:grid;gap:7px;font-size:12px;font-weight:600;color:${e.text};` }, ["Prova reproduzida", evidence]), message, submit);
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
         submit.disabled = true;
         message.textContent = "Publicando a vulnerabilidade confirmada…";
         try {
-          await s.backend.confirmFinding(d.id, severity.value, evidence.value);
+          await s.backend.confirmFinding(d.id, form.querySelector('input[name="severity"]:checked')?.value, evidence.value);
           Q = d.id; findingView = "confirmed";
           await O(true);
         } catch (error) {
@@ -808,13 +824,15 @@ function ke(s) {
       C.addEventListener("click", () => {
         Q = i.id, openFindingHosts.set(groupKey, true), se(t);
       }), C.append(
-        o("div", { style: "display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:5px;" }, [
+        o("div", { style: "display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:5px;" }, [
           ce(i.severity),
-          o("span", { style: `font-size:10px;color:${e.muted};` }, [validationLabel(i.validationStatus)]),
-          o("strong", { style: `font-size:13px;color:${e.text};` }, [i.name]),
-          o("span", { style: `font-size:10px;color:${e.muted};margin-left:auto;` }, [`${i.occurrences.length} chamada(s)`])
+          o("span", { style: `font-size:10px;color:${e.muted};` }, [validationLabel(i.validationStatus)])
         ]),
-        o("div", { style: `font-size:11.5px;color:${e.muted};font-family:ui-monospace,monospace;` }, [
+        o("div", { style: "display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px;" }, [
+          o("strong", { style: `flex:1 1 180px;min-width:0;font-size:13px;line-height:1.35;color:${e.text};overflow-wrap:anywhere;` }, [i.name]),
+          o("span", { style: `flex:none;font-size:10px;color:${e.muted};white-space:nowrap;` }, [`${i.occurrences.length} chamada(s)`])
+        ]),
+        o("div", { style: `font-size:11px;line-height:1.4;color:${e.muted};font-family:ui-monospace,monospace;overflow-wrap:anywhere;` }, [
           `${i.checkID} · ${i.host ?? ""}${i.path ?? ""}`
         ])
       ), cards.append(C);

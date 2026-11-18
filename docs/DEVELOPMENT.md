@@ -16,7 +16,7 @@ npm test
 npm run build
 ```
 
-O build produz `dist/offensia-scanner-v2.0.10.zip` e `dist/offensia-scanner-documentation-v2.0.10.zip`. O arquivo de plugin contém `manifest.json`, `README.md`, `THIRD-PARTY-NOTICES.md`, `backend/index.js` e `frontend/index.js`. O ZIP original 2.0.1 não é reescrito.
+O build produz `dist/offensia-scanner-v2.0.11.zip` e `dist/offensia-scanner-documentation-v2.0.11.zip`. O arquivo de plugin contém `manifest.json`, `README.md`, `THIRD-PARTY-NOTICES.md`, `backend/index.js` e `frontend/index.js`. O ZIP original 2.0.1 não é reescrito.
 
 ## Conferências disponíveis
 
@@ -28,10 +28,10 @@ Para 2.0.7, `tests/spring4shell.test.mjs` verifica o parser passivo, o opt-in du
 
 Para 2.0.8, `tests/spring4shell-lab.test.mjs` executa opcionalmente a PoC contra um laboratório descartável local, somente quando `OFFENSIA_S4S_LAB_URL` aponta para `http://127.0.0.1:<porta>` ou `http://localhost:<porta>`. A prova passou em Spring WebMVC 5.3.17, Tomcat 8.5.77 e JDK 11 com o contêiner Vulhub CVE-2022-22965. O teste confirmou o marcador e o JSP se removeu. Isso não valida automaticamente a integração via SDK real do Caido nem outros containers/rotas. A correção preserva GET, aguarda a rotação do access log e tenta a leitura do JSP até cinco vezes.
 
-Para 2.0.10, testes sintéticos cobrem Setup OOB, streams URLDNS/CC6 com GZIP válido, nonce dos callbacks, repetição de achados passivos, enumeração de requests de um host e agrupamento SameSite. O painel Findings e o comando **Ver no History** foram inspecionados no harness em desktop; a checagem de 390px ocorreu na versão 2.0.9 e precisa ser repetida para este pacote. Os novos checks OOB ainda não foram instalados numa instância Caido com um serviço real de callbacks; esses testes locais não provam a execução no runtime nem a efetividade contra um alvo.
+Para 2.0.11, testes sintéticos cobrem Setup OOB, streams URLDNS/CC6 com GZIP válido, nonce dos callbacks, repetição de achados passivos, enumeração de requests de um host e agrupamento SameSite. O painel Findings, o formulário de confirmação e a lista de chamadas foram inspecionados no harness com quatro chamadas e um path longo em desktop e 390px. Os novos checks OOB ainda não foram instalados numa instância Caido com um serviço real de callbacks; esses testes locais não provam a execução no runtime nem a efetividade contra um alvo.
 
 ## Caminho para manutenção
 
 Se a árvore de fontes original aparecer no futuro, compare-a com o ZIP 2.0.1 e integre-a numa branch separada. Não converta comentários de caminho do bundle em afirmação de que as fontes estão disponíveis. Preserve o pacote original como baseline e teste a versão candidata em um projeto Caido de laboratório antes de publicar uma release.
 
-O código derivado ainda é menos fácil de manter que o projeto TypeScript original. Cada alteração funcional exige uma nova versão do manifesto, testes de comportamento, instalação do ZIP gerado e comparação com o baseline. A versão 2.0.10 está em teste; não substitui a release original até a validação no Caido.
+O código derivado ainda é menos fácil de manter que o projeto TypeScript original. Cada alteração funcional exige uma nova versão do manifesto, testes de comportamento, instalação do ZIP gerado e comparação com o baseline. A versão 2.0.11 está em teste; não substitui a release original até a validação no Caido.

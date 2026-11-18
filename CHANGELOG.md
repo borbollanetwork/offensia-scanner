@@ -1,5 +1,14 @@
 # Histórico
 
+## 2.0.11 — em teste
+
+- Corrige o espaçamento da aba Findings com colunas proporcionais e passagem para coluna única quando a área do plugin fica estreita.
+- Mantém cada chamada e o botão **Ver no History** na mesma linha. Paths longos são abreviados visualmente, preservados no tooltip e na navegação; a lista de chamadas tem rolagem própria.
+- Organiza os cartões de achado em linhas de status, título/contagem e localização; melhora a quebra em larguras pequenas.
+- Substitui o menu nativo de criticidade por quatro opções de rádio acessíveis, sem sobrepor a prova e o botão de confirmação.
+- Validado no harness com descrição longa e quatro chamadas, em desktop e 390px. O pacote ainda requer validação instalado no Caido.
+
+
 ## 2.0.10 — em teste
 
 - Separa possibilidades, observações informativas e vulnerabilidades confirmadas no painel e no Dashboard; elimina a contagem duplicada de possibilidades como informativos.
