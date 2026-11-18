@@ -831,6 +831,11 @@ function storedFindingFor(finding, fields) {
     confirmationMethod: confirmed ? "automatic" : void 0
   };
 }
+function reporterForFinding(stored, request) {
+  const host = String(request.getHost?.() ?? stored.host ?? "").trim().toLowerCase().replace(/\.$/, "");
+  if (!host) throw new Error("Confirmed finding requires a request host");
+  return `OffensIA Scanner · ${host}`;
+}
 async function publishConfirmedFinding(sdk, stored, request, evidence) {
   if (stored.validationStatus !== "confirmed" || !["low", "medium", "high", "critical"].includes(stored.severity)) throw new Error("Only confirmed vulnerabilities can be published");
   if (stored.nativeFindingID !== void 0) return stored;
@@ -838,7 +843,7 @@ async function publishConfirmedFinding(sdk, stored, request, evidence) {
 
 ${stored.description}${evidence ? `\n\nManual verification: ${evidence}` : ""}`;
   const nativeFinding = await sdk.findings.create({
-    reporter: "OffensIA Scanner: Confirmed",
+    reporter: reporterForFinding(stored, request),
     request,
     title: stored.name,
     description,
