@@ -70,6 +70,26 @@ test("unconfirmed high-severity signals remain informational and outside native 
   assert.equal(invalidProof.validationStatus, "informational");
 });
 
+test("SameSite configuration is one host issue with every cookie and History request", () => {
+  const store = FindingsStore.get();
+  store.clear();
+  const make = (id, name, path) => storedFindingFor({
+    name: "Cookie SameSite configuration", description: "Configuration signal, not CSRF proof",
+    severity: "low", validationStatus: "suspected", groupKey: "same-site-policy",
+    affectedCookies: [{ name, issue: "missing-samesite", requestID: id, path }],
+  }, { id: `cookie-${id}`, checkID: "cookie-samesite", host: "lab.invalid", path, requestID: id + 100, historyRequestID: id, detectedAt: id });
+  assert.equal(store.add(make(41, "SESSION", "/login")), true);
+  assert.equal(store.add(make(42, "PREF", "/account")), false);
+  const [finding] = store.getAll();
+  assert.equal(store.getAll().length, 1);
+  assert.equal(finding.severity, "info");
+  assert.deepEqual(finding.occurrences.map((item) => item.requestID), [41, 42]);
+  assert.deepEqual(finding.affectedCookies.map((item) => item.name), ["SESSION", "PREF"]);
+  assert.equal(store.add(make(43, "SESSION", "/login")), false);
+  assert.equal(finding.affectedCookies.length, 3);
+  store.clear();
+});
+
 test("manual confirmation publishes once with selected severity and evidence", async () => {
   const native = [];
   const highlights = [];

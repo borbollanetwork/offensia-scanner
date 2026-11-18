@@ -448,7 +448,7 @@ function ke(s) {
   }, [
     r,
     o("span", { style: `font-size:11px;font-weight:800;letter-spacing:.16em;color:${e.accent};` }, ["OFFENSIA / SECURITY TOOLING"]),
-    o("span", { style: `font-size:10px;color:${e.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, ["v2.0.9"])
+    o("span", { style: `font-size:10px;color:${e.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, ["v2.0.10"])
   ]), I = o("div", { style: "min-width:0;flex:1 1 420px;" }, [
     o("div", { style: "display:inline-flex;align-items:center;gap:7px;margin-bottom:13px;color:#93c5fd;font:700 10px ui-monospace,monospace;letter-spacing:.13em;" }, [
       o("span", { style: `width:6px;height:6px;border-radius:50%;background:${e.green};box-shadow:0 0 9px ${e.green};` }),
@@ -479,9 +479,11 @@ function ke(s) {
     o("div", { style: `color:${e.muted};` }, ["  analyse → validate → evidence"])
   ])), u.append(l, y, o("div", {
     style: "position:relative;display:flex;align-items:center;gap:clamp(18px,4vw,42px);flex-wrap:wrap;"
-  }, [I, P])), p.append(u), p.append(o("p", { style: `margin:0 0 14px;color:${e.muted};font-size:12px;` }, [
+  }, [I, P])), p.append(u);
+  const intro = o("p", { style: `margin:0 0 14px;color:${e.muted};font-size:12px;` }, [
     "Checks passivos analisam o tráfego em escopo. Para iniciar checks ativos, clique com o botão direito em uma request e escolha 'Scan with OffensIA'."
-  ]));
+  ]);
+  p.append(intro);
   const A = o("div", {
     style: `display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:10px;margin-bottom:14px;background:${e.card};border:1px solid ${e.border};border-left:3px solid ${e.faint};`
   }), $ = o("span", {
@@ -502,9 +504,11 @@ function ke(s) {
   renderOobSetup(s, z.Setup);
   z.Checks.style.maxHeight = "min(62vh, 620px)", z.Checks.style.overflowY = "auto", z.Checks.style.paddingRight = "6px";
   const J = {}, H = (t) => `padding:7px 16px;border:none;cursor:pointer;font-size:12.5px;font-weight:600;border-radius:8px;background:${t ? e.accent : "transparent"};color:${t ? "#0b0f17" : e.muted};transition:all .15s;`, ae = o("div", {
-    style: `display:flex;gap:4px;margin-bottom:16px;background:${e.cardAlt};padding:4px;border-radius:10px;width:fit-content;max-width:100%;box-sizing:border-box;overflow-x:auto;border:1px solid ${e.border};`
+    style: `display:flex;flex-wrap:wrap;gap:4px;margin-bottom:16px;background:${e.cardAlt};padding:4px;border-radius:10px;width:fit-content;max-width:100%;box-sizing:border-box;border:1px solid ${e.border};`
   }), te = (t) => {
     L = t;
+    u.style.display = t === "Dashboard" ? "" : "none";
+    intro.style.display = t === "Dashboard" ? "" : "none";
     for (const m of E)
       z[m].style.display = m === t ? "block" : "none", J[m].style.cssText = H(m === t);
     O();
@@ -608,12 +612,11 @@ function ke(s) {
       h.append(c);
     }
     const confirmed = findings.filter((finding) => finding.validationStatus === "confirmed" && finding.severity !== "info");
-    const informational = findings.filter((finding) => finding.validationStatus !== "confirmed" || finding.severity === "info");
-    const informationalCalls = new Set(informational.flatMap((finding) => (finding.occurrences ?? [{ requestID: finding.historyRequestID ?? finding.requestID }]).map((item) => String(item.requestID))));
-    h.append(o("div", { style: `margin:18px 0 4px;padding:13px 16px;background:${e.card};border:1px solid ${e.border};border-radius:12px;color:${e.text};font-size:12px;` }, [
-      o("strong", { style: "font-size:18px;display:block;" }, [String(informational.length)]),
-      `Possibilidades e informativos · ${informationalCalls.size} chamada(s) associada(s)`
-    ]));
+    const potential = findings.filter((finding) => finding.validationStatus === "suspected");
+    const informational = findings.filter((finding) => finding.validationStatus !== "confirmed" && finding.validationStatus !== "suspected");
+    const summary = o("div", { style: "display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 4px;" });
+    for (const [label, count] of [["Possibilidades", potential.length], ["Informativos", informational.length]]) summary.append(o("div", { style: `flex:1 1 180px;padding:13px 16px;background:${e.card};border:1px solid ${e.border};border-radius:12px;color:${e.text};font-size:12px;` }, [o("strong", { style: "font-size:18px;display:block;" }, [String(count)]), label]));
+    h.append(summary);
     const levels = ["critical", "high", "medium", "low"];
     const counts = Object.fromEntries(levels.map((severity) => [severity, confirmed.filter((finding) => finding.severity === severity).length]));
     const max = Math.max(1, ...Object.values(counts));
@@ -650,8 +653,9 @@ function ke(s) {
     findingGroupAnimations = [];
     m.replaceChildren();
     const confirmed = t.filter((finding) => finding.validationStatus === "confirmed" && finding.severity !== "info");
-    const potential = t.filter((finding) => finding.validationStatus !== "confirmed" || finding.severity === "info");
-    const shown = findingView === "confirmed" ? confirmed : potential;
+    const potential = t.filter((finding) => finding.validationStatus === "suspected");
+    const informational = t.filter((finding) => finding.validationStatus !== "confirmed" && finding.validationStatus !== "suspected");
+    const shown = findingView === "confirmed" ? confirmed : findingView === "informational" ? informational : potential;
     const w = o("div", { style: "display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px;flex-wrap:wrap;" });
     w.append(M("Achados do Scanner"));
     const a = o("button", {
@@ -662,7 +666,7 @@ function ke(s) {
       return;
     }
     const tabs = o("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;" });
-    for (const [id, label, count] of [["potential", "Possibilidades · Informativo", potential.length], ["confirmed", "Vulnerabilidades confirmadas", confirmed.length]]) {
+    for (const [id, label, count] of [["potential", "Possibilidades", potential.length], ["informational", "Informativos", informational.length], ["confirmed", "Vulnerabilidades confirmadas", confirmed.length]]) {
       const button = o("button", { type: "button", style: `padding:8px 12px;border-radius:8px;border:1px solid ${findingView === id ? e.accent : e.border};background:${findingView === id ? e.cardAlt : e.card};color:${e.text};cursor:pointer;font-size:12px;font-weight:700;` }, [`${label} (${count})`]);
       button.setAttribute("aria-pressed", String(findingView === id));
       button.addEventListener("click", () => { findingView = id; Q = void 0; se(t); });
@@ -670,24 +674,26 @@ function ke(s) {
     }
     m.append(tabs);
     if (shown.length === 0) {
-      m.append(N(findingView === "confirmed" ? "Nenhuma vulnerabilidade confirmada." : "Nenhuma possibilidade informativa."));
+      m.append(N(findingView === "confirmed" ? "Nenhuma vulnerabilidade confirmada." : findingView === "informational" ? "Nenhum informativo." : "Nenhuma possibilidade."));
       return;
     }
     const grouped = new Map();
     for (const finding of [...shown].sort((i, x) => (W[i.severity] ?? 9) - (W[x.severity] ?? 9) || x.detectedAt - i.detectedAt)) {
       const key = `${findingHost(finding)}\u0000${finding.checkID}\u0000${finding.name}\u0000${finding.validationStatus}\u0000${finding.severity}`;
-      if (!grouped.has(key)) grouped.set(key, { ...finding, groupMembers: [], occurrences: [] });
+      if (!grouped.has(key)) grouped.set(key, { ...finding, groupMembers: [], occurrences: [], affectedCookies: [] });
       const group = grouped.get(key);
       group.groupMembers.push(finding);
       group.occurrences.push(...(finding.occurrences ?? [{ requestID: finding.historyRequestID ?? finding.requestID, path: finding.path, detectedAt: finding.detectedAt }]));
+      group.affectedCookies.push(...(finding.affectedCookies ?? []));
     }
     const v = [...grouped.values()].map((group) => {
       group.occurrences = [...new Map(group.occurrences.filter((item) => item.requestID != null).map((item) => [`${item.requestID}:${item.path ?? ""}`, item])).values()];
+      group.affectedCookies = [...new Map(group.affectedCookies.map((item) => [`${item.name}:${item.issue}:${item.requestID}`, item])).values()];
       return group;
     }), c = o("div", {
-      style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start;"
+      style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;align-items:start;"
     }), f = o("div"), S = o("aside", {
-      style: `background:${e.card};border:1px solid ${e.border};border-radius:12px;padding:16px;min-height:130px;white-space:pre-wrap;overflow-wrap:anywhere;`
+      style: `background:${e.card};border:1px solid ${e.border};border-radius:12px;padding:16px;min-height:130px;min-width:0;overflow-wrap:anywhere;`
     }), d = v.find((i) => i.id === Q);
     d ? S.append(
       o("h3", { style: "margin:0 0 10px;font-size:15px;" }, [d.name]),
@@ -696,30 +702,41 @@ function ke(s) {
       o("p", { style: `color:${e.muted};font-size:12px;` }, [
         `${d.checkID} · ${d.host ?? ""}${d.path ?? ""}`
       ]),
-      o("div", { style: `font-size:12.5px;line-height:1.55;color:${e.text};` }, [
-        d.description || "Sem detalhes fornecidos pelo check."
-      ])
+      o("div", { style: `font-size:12.5px;line-height:1.55;color:${e.text};` }, [ve(d.description || "Sem detalhes fornecidos pelo check.")])
     ) : S.append(N("Selecione um achado para ver o que foi detectado e por quê."));
     if (d) {
+      if (d.affectedCookies.length) {
+        const cookies = o("div", { style: `margin-top:15px;padding-top:12px;border-top:1px solid ${e.border};font-size:12px;` }, [o("strong", {}, [`Cookies afetados (${new Set(d.affectedCookies.map((item) => item.name)).size})`])]);
+        for (const cookie of d.affectedCookies) cookies.append(o("div", { style: `padding:5px 0;color:${e.muted};overflow-wrap:anywhere;` }, [`${cookie.name} · ${cookie.issue === "missing-samesite" ? "sem SameSite" : "SameSite=None sem Secure"} · #${cookie.requestID} ${cookie.path ?? ""}`]));
+        S.append(cookies);
+      }
       const calls = o("div", { style: `margin-top:15px;padding-top:12px;border-top:1px solid ${e.border};` });
       calls.append(o("strong", { style: "display:block;font-size:12px;margin-bottom:8px;" }, [`Chamadas com este achado (${d.occurrences.length})`]));
       for (const occurrence of d.occurrences) {
         const row = o("div", { style: `display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid ${e.border};font-size:11px;` });
         row.append(o("span", { style: `font-family:ui-monospace,monospace;color:${e.muted};overflow-wrap:anywhere;` }, [`#${occurrence.requestID} · ${occurrence.path ?? d.path ?? "/"}`]));
         const jump = o("button", { type: "button", style: `border:1px solid ${e.border};background:${e.cardAlt};color:${e.text};border-radius:6px;padding:5px 8px;cursor:pointer;` }, ["Ver no History"]);
-        jump.addEventListener("click", () => { s.navigation.goTo({ id: "http-history" }); s.httpHistory.scrollTo(occurrence.requestID); });
+        jump.addEventListener("click", async () => {
+          try {
+            const id = Number(occurrence.requestID);
+            if (!Number.isSafeInteger(id) || id < 1) throw new Error("ID de request inválido");
+            await s.httpHistory.setQuery(`id.eq:${id}`);
+            await s.navigation.goTo({ id: "HTTPHistory" });
+            setTimeout(() => { try { s.httpHistory.scrollTo(id); } catch { /* A consulta já seleciona a request. */ } }, 250);
+          } catch (error) { s.window.showToast(`Não foi possível abrir o History: ${error instanceof Error ? error.message : String(error)}`, { variant: "error" }); }
+        });
         row.append(jump);
         calls.append(row);
       }
       S.append(calls);
-      if (d.validationStatus !== "confirmed") {
+      if (d.validationStatus === "suspected") {
         const investigate = o("button", { type: "button", style: `margin-top:12px;padding:8px 11px;border:1px solid ${e.accent};border-radius:7px;background:${e.accentSoft};color:${e.text};font-weight:700;cursor:pointer;` }, ["Investigar ativamente este achado"]);
         investigate.addEventListener("click", () => void openActiveScanDialog(s, [d.requestID], { mode: "finding", finding: d }));
         S.append(investigate);
       }
     }
     if (d?.publicationError) S.append(o("p", { style: `color:${k.high};font-size:11px;` }, [`Falha ao publicar prova automática no Caido: ${d.publicationError}`]));
-    if (d && d.validationStatus !== "confirmed") {
+    if (d && d.validationStatus === "suspected") {
       const form = o("form", { style: `margin-top:18px;padding-top:14px;border-top:1px solid ${e.border};display:grid;gap:9px;` });
       form.dataset.offensiaConfirm = "";
       const severity = o("select", { required: true, style: `padding:9px;background:${e.cardAlt};color:${e.text};border:1px solid ${e.border};border-radius:7px;` });
@@ -791,7 +808,7 @@ function ke(s) {
       C.addEventListener("click", () => {
         Q = i.id, openFindingHosts.set(groupKey, true), se(t);
       }), C.append(
-        o("div", { style: "display:flex;gap:9px;align-items:center;margin-bottom:5px;" }, [
+        o("div", { style: "display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:5px;" }, [
           ce(i.severity),
           o("span", { style: `font-size:10px;color:${e.muted};` }, [validationLabel(i.validationStatus)]),
           o("strong", { style: `font-size:13px;color:${e.text};` }, [i.name]),
@@ -958,6 +975,7 @@ function ke(s) {
   })();
   let K = 0;
   let visibleLogs = 200;
+  let findingsSignature = "";
   const O = async (force = false) => {
     try {
       const [t, m, h, logs] = await Promise.all([
@@ -966,7 +984,15 @@ function ke(s) {
         s.backend.getFindings(),
         L === "Logs" ? s.backend.getRequestLogs(visibleLogs) : Promise.resolve({ total: 0, entries: [] })
       ]);
-      le(t, m), K = 0, L === "Dashboard" && ue(t, h), L === "Findings" && (force || !document.activeElement?.closest?.("[data-offensia-confirm]")) && se(h), L === "Logs" && ge(logs);
+      le(t, m), K = 0, L === "Dashboard" && ue(t, h);
+      if (L === "Findings") {
+        const signature = JSON.stringify(h);
+        if ((force || signature !== findingsSignature) && (force || !document.activeElement?.closest?.("[data-offensia-confirm]"))) {
+          findingsSignature = signature;
+          se(h);
+        }
+      }
+      L === "Logs" && ge(logs);
     } catch {
       K += 1, K >= 3 && (b.textContent = "Sem conexão com o backend do OffensIA", b.style.color = k.high, A.style.borderLeftColor = k.high, q.textContent = "Aguardando reconexão");
     }

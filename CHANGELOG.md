@@ -1,5 +1,14 @@
 # Histórico
 
+## 2.0.10 — em teste
+
+- Separa possibilidades, observações informativas e vulnerabilidades confirmadas no painel e no Dashboard; elimina a contagem duplicada de possibilidades como informativos.
+- Agrupa todos os cookies SameSite de um host em um único achado, preserva cada cookie e request afetada sem expor o valor. Descrições Markdown são renderizadas no detalhe.
+- Corrige **Ver no History** com a rota nativa `HTTPHistory` e filtro pelo ID original. Evita redesenhar Findings sem mudanças, compacta o cabeçalho fora do Dashboard e melhora a quebra de cartões.
+- Reclassifica CORS, clickjacking, CSP e headers de segurança como sinais condicionados à prova de impacto; não trata telefonemas ou comentários de código como vulnerabilidades. Uma origem CORS refletida sem credenciais permanece informativa; wildcard com credenciais não comprova leitura no navegador.
+- Testes locais verificam agrupamento SameSite e preservação dos IDs do History. A revisão visual foi feita no harness; instalação deste ZIP no Caido permanece pendente.
+
+
 ## 2.0.9 — em teste
 
 - Analisa cada request passiva em scope para aplicar destaque cinza ou pela maior severidade confirmada no HTTP History; registra todas as ocorrências de achados repetidos.

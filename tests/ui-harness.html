@@ -23,13 +23,16 @@
     { id: "security-headers-missing", name: "Security Headers", type: "passive", description: "Análise de headers", tags: ["headers"], severities: ["low"] },
   ];
   const findings = [
+    { id: "cookie-policy", name: "Cookie SameSite configuration", description: "Cookies without SameSite observed. Impact requires a separate CSRF proof.\n\n**Affected attributes:**\n```\nSameSite\n```", severity: "info", suggestedSeverity: "low", validationStatus: "suspected", checkID: "cookie-samesite", groupKey: "same-site-policy", host: "lab.invalid", path: "/login", detectedAt: Date.now(), requestID: 45, historyRequestID: 45, occurrences: [{requestID:45,path:"/login"},{requestID:46,path:"/account"}], affectedCookies: [{name:"SESSION",issue:"missing-samesite",requestID:45,path:"/login"},{name:"PREF",issue:"none-without-secure",requestID:46,path:"/account"}] },
+    { id: "phone-info", name: "Phone number disclosed", description: "Public contact detail in the response.", severity: "info", validationStatus: "informational", checkID: "sensitive-discover", host: "lab.invalid", path: "/contact", detectedAt: Date.now(), requestID: 47 },
     { id: "possible-jsf", name: "JSF view state marker", description: "Synthetic potential: jsf_tree_64 was observed. This is not proof of unsafe deserialization.", severity: "info", suggestedSeverity: "medium", validationStatus: "suspected", checkID: "java-deser-watch", host: "lab.invalid", path: "/view", detectedAt: Date.now(), requestID: 42 },
     { id: "possible-spring4shell", name: "Spring4Shell classloader binding path observed", description: "Synthetic passive candidate; no server-side write confirmed.", severity: "info", validationStatus: "suspected", checkID: "spring4shell-passive", host: "other.lab.invalid", path: "/form", detectedAt: Date.now() - 500, requestID: 44 },
     { id: "confirmed-xss", name: "Reproduced XSS", description: "Synthetic confirmed finding for UI review.", severity: "high", validationStatus: "confirmed", checkID: "synthetic-proof", host: "lab.invalid", path: "/search", detectedAt: Date.now() - 1000, requestID: 43 },
   ];
   const logs = Array.from({ length: 225 }, (_, index) => ({ id: index + 1, at: Date.now() - index * 1000, sessionID: index % 2 ? "passive-scan" : "active-scan", checkID: "synthetic-check", method: "GET", host: "lab.invalid", path: `/probe-${index + 1}`, status: "completed", responseCode: 200, responseBytes: 42, durationMs: 12, requestID: index + 100 }));
   const sdk = {
-    navigation: { addPage: (_path, { body }) => document.querySelector("#app").append(body) },
+    navigation: { addPage: (_path, { body }) => document.querySelector("#app").append(body), goTo: async (route) => { window.historyNavigation = { ...window.historyNavigation, route }; document.querySelector("#result").textContent = JSON.stringify(window.historyNavigation); } },
+    httpHistory: { setQuery: async (query) => { window.historyNavigation = { ...window.historyNavigation, query }; }, scrollTo: (id) => { window.historyNavigation = { ...window.historyNavigation, id }; document.querySelector("#result").textContent = JSON.stringify(window.historyNavigation); } },
     sidebar: { registerItem: () => {} },
     commands: { register: (_id, command) => { scanCommand = command; } },
     menu: { registerItem: () => {} },

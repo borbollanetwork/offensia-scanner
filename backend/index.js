@@ -592,9 +592,13 @@ var FindingsStore = class _FindingsStore {
     }
     return _FindingsStore.instance;
   }
-  add(finding) {
+  keyFor(finding) {
+    if (finding.groupKey) return `${finding.checkID}::${String(finding.host ?? "").toLowerCase()}::${finding.groupKey}`;
     const sensitive = finding.checkID === "sensitive-discoverer" || finding.checkID === "secrets-disclosure" || finding.checkID === "serialized-data-marker";
-    const key = sensitive ? `${finding.checkID}::${finding.host ?? ""}::${finding.path ?? ""}::${finding.name}::${finding.description}` : `${finding.checkID}::${finding.host ?? ""}::${finding.path ?? ""}::${finding.name}`;
+    return sensitive ? `${finding.checkID}::${finding.host ?? ""}::${finding.path ?? ""}::${finding.name}::${finding.description}` : `${finding.checkID}::${finding.host ?? ""}::${finding.path ?? ""}::${finding.name}`;
+  }
+  add(finding) {
+    const key = this.keyFor(finding);
     const occurrence = {
       requestID: finding.historyRequestID ?? finding.requestID,
       path: finding.path,
@@ -604,6 +608,12 @@ var FindingsStore = class _FindingsStore {
     if (existing) {
       existing.occurrences ??= [];
       if (!existing.occurrences.some((item) => String(item.requestID) === String(occurrence.requestID))) existing.occurrences.push(occurrence);
+      if (finding.affectedCookies?.length) {
+        existing.affectedCookies ??= [];
+        for (const cookie of finding.affectedCookies) {
+          if (!existing.affectedCookies.some((item) => item.name === cookie.name && item.issue === cookie.issue && String(item.requestID) === String(cookie.requestID))) existing.affectedCookies.push(cookie);
+        }
+      }
       return false;
     }
     finding.occurrences = [occurrence];
@@ -612,9 +622,7 @@ var FindingsStore = class _FindingsStore {
     return true;
   }
   equivalent(finding) {
-    const sensitive = finding.checkID === "sensitive-discoverer" || finding.checkID === "secrets-disclosure" || finding.checkID === "serialized-data-marker";
-    const key = sensitive ? `${finding.checkID}::${finding.host ?? ""}::${finding.path ?? ""}::${finding.name}::${finding.description}` : `${finding.checkID}::${finding.host ?? ""}::${finding.path ?? ""}::${finding.name}`;
-    return this.seen.get(key);
+    return this.seen.get(this.keyFor(finding));
   }
   getAll() {
     return this.findings;
@@ -853,6 +861,8 @@ function storedFindingFor(finding, fields) {
     ...fields,
     name: finding.name,
     description: finding.description,
+    groupKey: finding.groupKey,
+    affectedCookies: finding.affectedCookies,
     severity: confirmed ? finding.severity : "info",
     suggestedSeverity: finding.severity,
     validationStatus: confirmed ? "confirmed" : status === "confirmed" ? "informational" : status,
@@ -1158,6 +1168,7 @@ async function apiStartActiveScan(_sdk, requestIDs, scanSelection) {
       checkID,
       sessionID: sessionId,
       requestID: finding.correlation.requestID,
+      historyRequestID: targetRequestID,
       host: reqResp.request.getHost(),
       path: reqResp.request.getPath(),
       detectedAt: Date.now()
@@ -1561,7 +1572,7 @@ var clickjacking_header_default = defineCheck(({ step }) => {
       return done({ state });
     }
     const contentType = response.getHeader("content-type")?.[0]?.toLowerCase();
-    if (contentType === void 0 || !contentType.includes("text/html")) {
+    if (contentType === void 0 || !contentType.includes("text/html") || response.getCode?.() >= 300 || /attachment/i.test(response.getHeader("content-disposition")?.[0] ?? "")) {
       return done({ state });
     }
     const xFrameOptions = response.getHeader("x-frame-options")?.[0];
@@ -1572,8 +1583,8 @@ var clickjacking_header_default = defineCheck(({ step }) => {
         findings: [
           {
             name: "Clickjacking: Missing Frame Protection",
-            description: "This HTML response includes neither an `X-Frame-Options` header nor a CSP `frame-ancestors` directive. The page can therefore be embedded in an attacker-controlled `<iframe>`, enabling clickjacking (UI redressing) attacks where a victim is tricked into interacting with the hidden framed page.\n\n**Remediation:** Set `X-Frame-Options: DENY` (or `SAMEORIGIN`) and/or a CSP `frame-ancestors 'self'` directive.",
-            severity: Severity.MEDIUM,
+            description: "This HTML response includes neither X-Frame-Options nor an enforced CSP frame-ancestors directive. The route may be embeddable. A clickjacking vulnerability requires a browser reproduction of a sensitive user action; absent headers alone do not prove impact.\n\nRemediation: set X-Frame-Options or CSP frame-ancestors according to the intended framing policy.",
+            severity: Severity.LOW,
             correlation: { requestID: request.getId(), locations: [] }
           }
         ],
@@ -1586,10 +1597,10 @@ var clickjacking_header_default = defineCheck(({ step }) => {
     metadata: {
       id: "clickjacking-header",
       name: "Missing Clickjacking Protection",
-      description: "Detects HTML pages that lack both X-Frame-Options and CSP frame-ancestors, leaving them vulnerable to clickjacking",
+      description: "Flags HTML routes without framing restrictions as clickjacking candidates; browser impact needs separate proof",
       type: "passive",
       tags: [Tags.CLICKJACKING, Tags.X_FRAME_OPTIONS],
-      severities: [Severity.MEDIUM],
+      severities: [Severity.LOW],
       aggressivity: {
         minRequests: 0,
         maxRequests: 0
@@ -4728,6 +4739,7 @@ var csp_evaluation_default = defineCheck(({ step }) => {
     if (response === void 0) {
       return done({ state });
     }
+    if (!response.getHeader("content-type")?.[0]?.toLowerCase().includes("text/html")) return done({ state });
     const findings = [];
     const push = (name, description, severity) => {
       findings.push({
@@ -4802,13 +4814,6 @@ ${csp}
       push(
         "CSP missing object-src 'none'",
         "The CSP does not define `object-src 'none'`. Without it, legacy plugin content (`<object>`, `<embed>`) can be used to bypass script restrictions.",
-        Severity.LOW
-      );
-    }
-    if (!directives.has("frame-ancestors")) {
-      push(
-        "CSP missing frame-ancestors",
-        "The CSP does not define a `frame-ancestors` directive, so the page may be framed by other origins (clickjacking) unless `X-Frame-Options` is set.",
         Severity.LOW
       );
     }
@@ -7360,58 +7365,40 @@ var cookie_samesite_default = defineCheck(({ step }) => {
     if (setCookieHeaders === void 0 || setCookieHeaders.length === 0) {
       return done({ state });
     }
-    const findings = [];
+    const affectedCookies = [];
     for (const header of setCookieHeaders) {
       const cookieName3 = parseCookieName(header);
       if (cookieName3 === "") continue;
       if (!hasSameSite(header)) {
-        findings.push({
-          name: `Missing SameSite attribute on cookie '${cookieName3}'`,
-          description: `The cookie \`${cookieName3}\` does not have the \`SameSite\` attribute set. Without this attribute, the browser defaults to \`SameSite=Lax\` in modern browsers, but older browsers may treat it as \`None\`, making the cookie susceptible to cross-site request forgery (CSRF) attacks.
-
-**Set-Cookie header:**
-\`\`\`
-${header}
-\`\`\``,
-          severity: Severity.LOW,
-          correlation: {
-            requestID: request.getId(),
-            locations: []
-          }
-        });
+        affectedCookies.push({ name: cookieName3, issue: "missing-samesite", requestID: request.getId(), path: request.getPath() });
       } else {
         const sameSiteValue = getSameSiteValue(header);
         if (sameSiteValue === "none" && !hasSecureFlag(header)) {
-          findings.push({
-            name: `SameSite=None without Secure on cookie '${cookieName3}'`,
-            description: `The cookie \`${cookieName3}\` has \`SameSite=None\` but lacks the \`Secure\` flag. Browsers will reject cookies with \`SameSite=None\` that are not also marked \`Secure\`, but this misconfiguration indicates the developer intended cross-site usage without proper transport security.
-
-**Set-Cookie header:**
-\`\`\`
-${header}
-\`\`\``,
-            severity: Severity.MEDIUM,
-            correlation: {
-              requestID: request.getId(),
-              locations: []
-            }
-          });
+          affectedCookies.push({ name: cookieName3, issue: "none-without-secure", requestID: request.getId(), path: request.getPath() });
         }
       }
     }
-    if (findings.length === 0) {
+    if (affectedCookies.length === 0) {
       return done({ state });
     }
-    return done({ findings, state });
+    return done({ findings: [{
+      name: "Cookie SameSite configuration",
+      description: "One or more cookies on this host have no explicit SameSite attribute or use SameSite=None without Secure. Modern browsers normally default an omitted SameSite to Lax and reject None without Secure. This is a configuration signal; a CSRF vulnerability requires a separate, reproduced cross-site action. Cookie values are intentionally omitted.",
+      severity: Severity.LOW,
+      validationStatus: "suspected",
+      groupKey: "same-site-policy",
+      affectedCookies,
+      correlation: { requestID: request.getId(), locations: [] }
+    }], state });
   });
   return {
     metadata: {
       id: "cookie-samesite",
       name: "Cookie SameSite Attribute",
-      description: "Detects cookies missing the SameSite attribute or using SameSite=None without the Secure flag",
+      description: "Groups cookies missing SameSite or using SameSite=None without Secure into one host-level configuration signal",
       type: "passive",
       tags: [Tags.COOKIES, Tags.CSRF],
-      severities: [Severity.MEDIUM, Severity.LOW],
+      severities: [Severity.LOW],
       aggressivity: {
         minRequests: 0,
         maxRequests: 0
@@ -7477,7 +7464,7 @@ function createOriginTests(host, scheme) {
   return tests;
 }
 function assessSeverity(allowCredentials) {
-  return allowCredentials ? Severity.HIGH : Severity.LOW;
+  return allowCredentials ? Severity.MEDIUM : Severity.INFO;
 }
 var cors_advanced_default = defineCheck(({ step }) => {
   step("passiveCheck", (state, context) => {
@@ -7492,11 +7479,12 @@ var cors_advanced_default = defineCheck(({ step }) => {
         findings: [
           {
             name: "CORS Wildcard with Credentials",
-            description: `The server responds with \`Access-Control-Allow-Origin: *\` AND \`Access-Control-Allow-Credentials: true\`. This configuration is forbidden by browsers and indicates a serious misconfiguration.
+            description: `The server responds with \`Access-Control-Allow-Origin: *\` AND \`Access-Control-Allow-Credentials: true\`. Browsers reject this combination for credentialed cross-origin reads. This is a configuration observation, not proof of data exposure.
 
 **Access-Control-Allow-Origin:** \`${allowOriginHeader}\`
 **Access-Control-Allow-Credentials:** \`${allowCredentialsHeader}\``,
-            severity: Severity.MEDIUM,
+            severity: Severity.INFO,
+            validationStatus: "informational",
             correlation: {
               requestID: request.getId(),
               locations: []
@@ -7506,30 +7494,16 @@ var cors_advanced_default = defineCheck(({ step }) => {
         state
       });
     }
-    if (allowOriginHeader !== void 0) {
-      const url = new URL(request.getUrl());
-      const originTests = createOriginTests(
-        url.hostname,
-        url.protocol.slice(0, -1)
-      );
-      let maxTests;
-      if (context.config.aggressivity === ScanAggressivity.LOW) {
-        maxTests = 3;
-      } else if (context.config.aggressivity === ScanAggressivity.MEDIUM) {
-        maxTests = 6;
-      } else {
-        maxTests = originTests.length;
-      }
-      return continueWith({
-        nextStep: "testOrigin",
-        state: {
-          originTests: originTests.slice(0, maxTests),
-          requestHost: url.hostname,
-          requestScheme: url.protocol.slice(0, -1)
-        }
-      });
-    }
-    return done({ state });
+    const url = new URL(request.getUrl());
+    const originTests = createOriginTests(url.hostname, url.protocol.slice(0, -1));
+    let maxTests;
+    if (context.config.aggressivity === ScanAggressivity.LOW) maxTests = 3;
+    else if (context.config.aggressivity === ScanAggressivity.MEDIUM) maxTests = 6;
+    else maxTests = originTests.length;
+    return continueWith({
+      nextStep: "testOrigin",
+      state: { originTests: originTests.slice(0, maxTests), requestHost: url.hostname, requestScheme: url.protocol.slice(0, -1) }
+    });
   });
   step("testOrigin", async (state, context) => {
     if (state.originTests.length === 0) {
@@ -7565,10 +7539,11 @@ var cors_advanced_default = defineCheck(({ step }) => {
 
 **Tested Origin:** \`${currentTest.origin}\`
 **Server Response:** \`Access-Control-Allow-Origin: ${allowOriginHeader}\`
-**Credentials Allowed:** ${hasCredentials ? "Yes \u2014 attacker can read authenticated responses" : "No"}
+**Credentials Allowed:** ${hasCredentials ? "Header present; browser/session impact not yet verified" : "No"}
 
-${hasCredentials ? "\u26A0\uFE0F **High Impact:** With credentials allowed, an attacker can steal sensitive data from authenticated sessions via a malicious page." : "Impact is limited because credentials are not forwarded."}`,
+${hasCredentials ? "A browser proof with an authenticated session and sensitive response is still required before confirming a vulnerability." : "Origin reflection without credentials is generally an informational policy observation."}`,
                 severity,
+                validationStatus: hasCredentials ? "suspected" : "informational",
                 correlation: {
                   requestID: request.getId(),
                   locations: []
@@ -7593,7 +7568,7 @@ ${hasCredentials ? "\u26A0\uFE0F **High Impact:** With credentials allowed, an a
       description: "Detects CORS misconfigurations including origin reflection, null origin, regex bypass, backtick bypass, backslash bypass, and credential impact analysis",
       type: "active",
       tags: [Tags.CORS],
-      severities: [Severity.HIGH, Severity.MEDIUM, Severity.LOW],
+      severities: [Severity.MEDIUM, Severity.INFO],
       aggressivity: {
         minRequests: 0,
         maxRequests: 9
@@ -9594,15 +9569,15 @@ ${payloadConfig.payload}
 var HEADER_CHECKS = [
   {
     header: "strict-transport-security",
-    severity: Severity.MEDIUM,
+    severity: Severity.LOW,
     name: "Missing Strict-Transport-Security (HSTS)",
-    description: "The response does not include the `Strict-Transport-Security` header. Without HSTS, the browser may allow insecure HTTP connections, making the application vulnerable to protocol downgrade and man-in-the-middle attacks."
+    description: "The HTTPS HTML response lacks Strict-Transport-Security. This is a defense-in-depth gap; a downgrade attack has not been demonstrated."
   },
   {
     header: "x-content-type-options",
     severity: Severity.LOW,
     name: "Missing or Incorrect X-Content-Type-Options",
-    description: "The response does not include `X-Content-Type-Options: nosniff`. Without this header, browsers may MIME-sniff responses, potentially interpreting non-executable content as executable, leading to XSS or other attacks.",
+    description: "The HTML response lacks X-Content-Type-Options: nosniff. This is a hardening signal; it does not establish an exploitable MIME-sniffing path.",
     validate: (value) => value.toLowerCase().trim() === "nosniff"
   },
   {
@@ -9625,11 +9600,12 @@ var security_headers_missing_default = defineCheck(({ step }) => {
       return done({ state });
     }
     const contentType = response.getHeader("content-type")?.[0]?.toLowerCase();
-    if (contentType !== void 0 && !contentType.includes("text/html")) {
+    if (!contentType?.includes("text/html")) {
       return done({ state });
     }
     const findings = [];
     for (const check of HEADER_CHECKS) {
+      if (check.header === "strict-transport-security" && !request.getUrl().startsWith("https://")) continue;
       const values = response.getHeader(check.header);
       const value = values?.[0];
       if (value === void 0) {
@@ -9654,32 +9630,6 @@ var security_headers_missing_default = defineCheck(({ step }) => {
         });
       }
     }
-    const xFrameOptions = response.getHeader("x-frame-options")?.[0];
-    const csp = response.getHeader("content-security-policy")?.[0];
-    const hasFrameAncestors = csp !== void 0 && csp.toLowerCase().includes("frame-ancestors");
-    if (xFrameOptions === void 0 && !hasFrameAncestors) {
-      findings.push({
-        name: "Missing X-Frame-Options",
-        description: "The response does not include `X-Frame-Options` and no CSP `frame-ancestors` directive was found. The page may be embeddable in iframes, allowing clickjacking attacks.",
-        severity: Severity.LOW,
-        correlation: {
-          requestID: request.getId(),
-          locations: []
-        }
-      });
-    }
-    const xssProtection = response.getHeader("x-xss-protection")?.[0];
-    if (xssProtection === void 0 || xssProtection.trim() === "0") {
-      findings.push({
-        name: "Missing or Disabled X-XSS-Protection",
-        description: "The response does not include the `X-XSS-Protection` header or it is set to `0`. While modern browsers have deprecated this header, its absence may indicate outdated security posture.",
-        severity: Severity.INFO,
-        correlation: {
-          requestID: request.getId(),
-          locations: []
-        }
-      });
-    }
     if (findings.length === 0) {
       return done({ state });
     }
@@ -9689,10 +9639,10 @@ var security_headers_missing_default = defineCheck(({ step }) => {
     metadata: {
       id: "security-headers-missing",
       name: "Missing Security Headers",
-      description: "Detects missing security headers such as HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, and Permissions-Policy",
+      description: "Reports hardening gaps in HTML responses; HSTS is checked only over HTTPS and framing has a dedicated check",
       type: "passive",
       tags: [Tags.SECURITY_HEADERS],
-      severities: [Severity.MEDIUM, Severity.LOW, Severity.INFO],
+      severities: [Severity.LOW, Severity.INFO],
       aggressivity: {
         minRequests: 0,
         maxRequests: 0

@@ -1,4 +1,4 @@
-# Arquitetura do pacote 2.0.9
+# Arquitetura do pacote 2.0.10
 
 ## Componentes
 
@@ -14,7 +14,7 @@ flowchart LR
   G[Frontend: Scan, Checks, Dashboard, Findings, Logs] <--> B
 ```
 
-O `manifest.json` identifica o plugin `offensia-scanner`, versão `2.0.9`, e aponta para `backend/index.js` e `frontend/index.js`. O backend é derivado do bundle 2.0.1; o frontend é compilado de `frontend/source.js` com Anime.js. As fontes TypeScript originais não estão disponíveis.
+O `manifest.json` identifica o plugin `offensia-scanner`, versão `2.0.10`, e aponta para `backend/index.js` e `frontend/index.js`. O backend é derivado do bundle 2.0.1; o frontend é compilado de `frontend/source.js` com Anime.js. As fontes TypeScript originais não estão disponíveis.
 
 ## Fluxos
 

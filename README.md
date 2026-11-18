@@ -6,19 +6,19 @@
 
 ### Scanner web e API para Caido com escopo, limites e evidências
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-2.0.9%20em%20teste-EA6B24?style=flat-square) ![Caido](https://img.shields.io/badge/plataforma-Caido-26364A?style=flat-square) ![Distribuição](https://img.shields.io/badge/distribui%C3%A7%C3%A3o-pacote%20compilado-26364A?style=flat-square)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-2.0.10%20em%20teste-EA6B24?style=flat-square) ![Caido](https://img.shields.io/badge/plataforma-Caido-26364A?style=flat-square) ![Distribuição](https://img.shields.io/badge/distribui%C3%A7%C3%A3o-pacote%20compilado-26364A?style=flat-square)
 
 [Instalar](#instalação-rápida) · [Usar](#fluxo-de-uso) · [Checks](docs/COVERAGE.md) · [Documentação](#documentação)
 
 </div>
 
-O **OffensIA Scanner 2.0.9** analisa respostas interceptadas por checks passivos e executa checks ativos sob demanda a partir de requests salvas no Caido. O passivo destaca no HTTP History a request original que produziu um achado. Antes de cada scan ativo, você escolhe os checks; crawling e descoberta por wordlist começam desligados. Java4Shell e Spring4Shell têm detecções passivas separadas; a prova de JSP pertence somente a Spring4Shell e exige opt-in próprio. O Dashboard mostra scans ativos em andamento, contagem de informativos e vulnerabilidades confirmadas por severidade. Findings separa possibilidades informativas de vulnerabilidades confirmadas, agrupa achados repetidos por host e lista as chamadas afetadas; os Findings nativos confirmados também são agrupados por host no reporter. Logs relaciona as chamadas feitas pelos checks. A aba Setup configura a zona OOB usada pelos módulos ativos com callback DNS. Esta versão é derivada do ZIP 2.0.1 recebido. Consulte [o conteúdo disponível para manutenção](docs/DEVELOPMENT.md).
+O **OffensIA Scanner 2.0.10** analisa respostas interceptadas por checks passivos e executa checks ativos sob demanda a partir de requests salvas no Caido. O passivo destaca no HTTP History a request original que produziu um achado. Antes de cada scan ativo, você escolhe os checks; crawling e descoberta por wordlist começam desligados. Java4Shell e Spring4Shell têm detecções passivas separadas; a prova de JSP pertence somente a Spring4Shell e exige opt-in próprio. O Dashboard mostra scans ativos em andamento, contagem de informativos e vulnerabilidades confirmadas por severidade. Findings separa possibilidades, observações informativas e vulnerabilidades confirmadas, agrupa achados repetidos por host e lista as chamadas afetadas; os Findings nativos confirmados também são agrupados por host no reporter. Logs relaciona as chamadas feitas pelos checks. A aba Setup configura a zona OOB usada pelos módulos ativos com callback DNS. Esta versão é derivada do ZIP 2.0.1 recebido. Consulte [o conteúdo disponível para manutenção](docs/DEVELOPMENT.md).
 
 > Execute checks ativos somente em alvos para os quais você tenha autorização. Achados sem prova reproduzida são possibilidades informativas; a prova JSP confirmada exige revisão do impacto e limpeza no servidor.
 
 ## Instalação rápida
 
-1. Baixe [`dist/offensia-scanner-v2.0.9.zip`](dist/offensia-scanner-v2.0.9.zip). A [documentação completa também está disponível em ZIP](dist/offensia-scanner-documentation-v2.0.9.zip). A [release 2.0.1](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.1) preserva o pacote original.
+1. Baixe [`dist/offensia-scanner-v2.0.10.zip`](dist/offensia-scanner-v2.0.10.zip). A [documentação completa também está disponível em ZIP](dist/offensia-scanner-documentation-v2.0.10.zip). A [release 2.0.1](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.1) preserva o pacote original.
 2. No Caido, abra **Plugins → Install Package** e selecione o ZIP.
 3. Configure o scope no projeto do Caido antes de monitorar ou iniciar scans.
 4. Abra **OffensIA Scanner → Scan** e escolha o perfil. No menu da request, selecione as ações desta execução antes de iniciar. A aba **Checks** controla quais ficam disponíveis.
@@ -33,9 +33,17 @@ O [guia de instalação](docs/INSTALL.md) detalha perfis, controles e solução 
 | Observar | Navegar pelo proxy em escopo | Executa checks passivos quando habilitados e destaca requests com achados no HTTP History |
 | Testar | Clicar com o botão direito em uma request salva e escolher **Plugins → OffensIA Scanner → Scan with OffensIA** | Abre a seleção de checks; nada é marcado automaticamente |
 | Acompanhar | Abrir **Dashboard** e **Logs** | Mostra scans em andamento, gráfico de vulnerabilidades confirmadas e chamadas ativas/passivas |
-| Revisar | Abrir **Findings** | Separa possibilidades informativas de vulnerabilidades confirmadas; permite confirmar manualmente com criticidade e prova |
+| Revisar | Abrir **Findings** | Separa possibilidades, informativos e vulnerabilidades confirmadas; agrupa cookies SameSite por host e permite confirmar suspeitas com prova |
 
 Uma request em rascunho precisa ser enviada ou salva antes do scan; o plugin usa a versão registrada no Caido. **Pause**, **Resume** e **Stop** atuam entre etapas e requests: uma request já enviada pode terminar depois de Stop.
+
+### Critérios de classificação
+
+**Informativo** registra um fato sem evidência de falha explorável, como número de telefone ou comentário no código fonte. **Possibilidade** registra uma condição que merece validação, mas ainda não demonstra impacto. Esses dois grupos mantêm severidade `info` no Caido. **Vulnerabilidade confirmada** requer prova automática reproduzida pelo check ou confirmação manual com evidência de impacto; somente então recebe severidade baixa, média, alta ou crítica e vai aos Findings nativos.
+
+CORS com origem refletida e credenciais é uma possibilidade de severidade sugerida média: é preciso demonstrar leitura de resposta sensível com sessão autenticada no navegador. `Access-Control-Allow-Origin: *` com credenciais não prova vazamento, pois o navegador bloqueia a leitura credenciada. Falta de proteção contra clickjacking é possibilidade baixa somente em HTML; uma ação sensível em frame precisa ser reproduzida. Headers de segurança ausentes são sinais de endurecimento, não prova de exploração. O check de SameSite apresenta uma única possibilidade por host, com nomes dos cookies e todas as chamadas afetadas; ausência do atributo pode receber `Lax` por padrão em navegadores modernos. Uma falha CSRF requer prova independente. Valores de cookies não são exibidos nesse agrupamento.
+
+**Ver no History** filtra a request original por ID no HTTP History. Requests geradas pelo plugin continuam disponíveis em Search com a origem Plugin habilitada.
 
 ### Cores no HTTP History
 
@@ -61,7 +69,7 @@ Do [PR #3](https://github.com/eep0x10/offensia-scanner/pull/3), foram adaptados 
 
 ### Spring4Shell (CVE-2022-22965)
 
-O check **Spring4Shell Passive Watch** observa parâmetros `class.module.classLoader` em query e formulários. Uma correspondência aparece em **Possibilidades · Informativo** e colore a request original de cinza. Um nome de parâmetro, erro ou versão exposta não comprova exploração; o [aviso oficial do Spring](https://spring.io/security/cve-2022-22965/) descreve as condições de JDK, container, WAR e versão afetada.
+O check **Spring4Shell Passive Watch** observa parâmetros `class.module.classLoader` em query e formulários. Uma correspondência aparece em **Possibilidades** e colore a request original de cinza. Um nome de parâmetro, erro ou versão exposta não comprova exploração; o [aviso oficial do Spring](https://spring.io/security/cve-2022-22965/) descreve as condições de JDK, container, WAR e versão afetada.
 
 Para uma prova autorizada, selecione **Spring4Shell JSP Proof** no diálogo do scan e marque separadamente **Permitir prova Spring4Shell com gravação de JSP**. O botão **Marcar visíveis** não escolhe esse check. A PoC tenta escrever um JSP que imprime apenas um marcador exclusivo e se remove; não aceita comandos. Só um retorno HTTP 200 com o marcador esperado produz vulnerabilidade confirmada. A técnica altera temporariamente o AccessLogValve e a restauração usa valores comuns do Tomcat, que podem sobrescrever configuração customizada. Verifique e restaure os logs e remova o JSP se permanecer. Consulte [operação](docs/INSTALL.md) e [privacidade/segurança](docs/SECURITY.md).
 
@@ -73,11 +81,11 @@ backend/index.js                Backend compilado e registro de 58 checks
 frontend/index.js               Interface compilada e texto de Ajuda embutido
 THIRD-PARTY-NOTICES.md          Licença da dependência incluída no frontend
 dist/offensia-scanner-v2.0.1.zip Baseline original, preservado
-dist/offensia-scanner-v2.0.9.zip Pacote candidato gerado pelo build
+dist/offensia-scanner-v2.0.10.zip Pacote candidato gerado pelo build
 docs/                           Guias deste repositório
 ```
 
-O ZIP original **não inclui** o monorepo TypeScript, testes ou lockfile citados em seu README antigo. Para esta versão, o frontend foi reconstruído a partir do bundle 2.0.1, com Anime.js, e um build verificável foi adicionado ao repositório. O backend ainda é editado no bundle derivado. Execute `npm ci`, `npm test` e `npm run build` para produzir o pacote 2.0.9. Veja [limitações e proveniência](docs/DEVELOPMENT.md).
+O ZIP original **não inclui** o monorepo TypeScript, testes ou lockfile citados em seu README antigo. Para esta versão, o frontend foi reconstruído a partir do bundle 2.0.1, com Anime.js, e um build verificável foi adicionado ao repositório. O backend ainda é editado no bundle derivado. Execute `npm ci`, `npm test` e `npm run build` para produzir o pacote 2.0.10. Veja [limitações e proveniência](docs/DEVELOPMENT.md).
 
 ## Segurança e limites
 
