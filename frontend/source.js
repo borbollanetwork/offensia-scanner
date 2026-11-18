@@ -829,7 +829,7 @@ function ke(s) {
     const logs = result.entries;
     m.replaceChildren(), m.append(M("Tráfego do scan"), o("p", {
       style: `color:${e.muted};font-size:12px;margin:0 0 14px;`
-    }, [`${result.total} chamadas de checks ativos e passivos neste projeto. Cada linha mostra método, host, path, status, duração e ID salvo no Caido; corpos e query strings não são duplicados neste log.`]));
+    }, [`${result.total} chamadas de checks ativos e passivos neste projeto. Cada linha mostra método, host, path, status, duração e ID salvo no Caido; corpos e query strings não são duplicados neste log. Para ver a request no Caido, abra Search → Advanced → Source e marque Plugin. Requests do plugin não aparecem no HTTP History.`]));
     const h = [...logs].sort((a, n) => n.at - a.at || n.id - a.id);
     if (h.length === 0) {
       m.append(N("Nenhuma chamada do plugin registrada neste projeto."));

@@ -59,6 +59,7 @@ O ZIP original **não inclui** o monorepo TypeScript, testes ou lockfile citados
 - Todo sinal sem confirmação, inclusive paths ocultos, arquivos, senhas, secrets e `jsf_tree`, aparece como **Informativo** apenas no painel do plugin. O envio ao Findings nativo do Caido requer confirmação manual documentada ou prova automática marcada pelo check. O bundle atual não marca provas automáticas; confira [limites](docs/ARCHITECTURE.md).
 - Findings de dados sensíveis podem guardar **valores completos** no painel do plugin e, quando confirmados, no projeto do Caido e em exports. Restrinja acesso e saneie material antes de compartilhar. Veja [privacidade](docs/SECURITY.md).
 - Marcadores de serialização, tokens, paths e respostas diferentes são hipóteses; valide e contextualize o impacto.
+- Requests geradas pelo plugin ficam em **Search → Advanced → Source → Plugin**; essa origem vem desmarcada por padrão. No teste isolado com Caido 0.59.1, elas não apareceram no **HTTP History**. Veja [operação](docs/INSTALL.md).
 
 ## Documentação
 

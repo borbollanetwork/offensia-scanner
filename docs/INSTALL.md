@@ -41,7 +41,7 @@ Com o plugin habilitado, respostas interceptadas em scope passam pelos checks pa
 
 O perfil **Passivo** impede o início do scan ativo. O scan ativo inclui apenas checks ativos e passivos selecionados no diálogo. Crawling e wordlist só entram quando marcados explicitamente para aquela execução. O crawler de conteúdo respeita mesma origem, profundidade, scope e orçamento. Os probes opcionais de SQLi em login POST geram até quatro requests por campo com credenciais sintéticas; podem disparar rate limit ou bloqueio.
 
-Os Logs exibem chamadas feitas pelos checks ativos e passivos, incluindo o ID da request salva pelo Caido. A lista carrega 200 itens por vez com **Mostrar mais** até alcançar todo o registro em memória do projeto. A persistência via SDK é solicitada explicitamente. Verifique no seu Caido se essas requests aparecem em **HTTP History**; a documentação do SDK garante visibilidade na aba **Search**, mas não documenta a apresentação em HTTP History para requests enviadas pelo plugin.
+Os Logs exibem chamadas feitas pelos checks ativos e passivos, incluindo o ID da request salva pelo Caido. A lista carrega 200 itens por vez com **Mostrar mais** até alcançar todo o registro em memória do projeto. Para abrir o tráfego na interface nativa, vá a **Search → Advanced → Source** e marque **Plugin**, que vem desmarcado por padrão. Use o ID exibido em Logs para filtrar a request. No Caido 0.59.1, o teste isolado confirmou que a request do plugin aparece em Search com essa opção e **não** em HTTP History; essa aba mostra tráfego passado pelo proxy. O SDK do Caido não expõe uma opção para publicar requests geradas pelo plugin em HTTP History.
 
 ## Diagnóstico
 
