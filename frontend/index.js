@@ -1,2724 +1,480 @@
-// node_modules/animejs/dist/modules/core/consts.js
-var isBrowser = typeof window !== "undefined";
-var win = isBrowser ? (
-  /** @type {AnimeJSWindow} */
-  /** @type {unknown} */
-  window
-) : null;
-var doc = isBrowser ? document : null;
-var tweenTypes = {
-  OBJECT: 0,
-  ATTRIBUTE: 1,
-  CSS: 2,
-  TRANSFORM: 3,
-  CSS_VAR: 4
-};
-var valueTypes = {
-  NUMBER: 0,
-  UNIT: 1,
-  COLOR: 2,
-  COMPLEX: 3
-};
-var tickModes = {
-  NONE: 0,
-  AUTO: 1,
-  FORCE: 2
-};
-var compositionTypes = {
-  replace: 0,
-  none: 1,
-  blend: 2
-};
-var isRegisteredTargetSymbol = /* @__PURE__ */ Symbol();
-var isDomSymbol = /* @__PURE__ */ Symbol();
-var isSvgSymbol = /* @__PURE__ */ Symbol();
-var transformsSymbol = /* @__PURE__ */ Symbol();
-var proxyTargetSymbol = /* @__PURE__ */ Symbol();
-var minValue = 1e-11;
-var maxValue = 1e12;
-var K = 1e3;
-var maxFps = 240;
-var emptyString = "";
-var cssVarPrefix = "var(";
-var emptyArray = [];
-var shortTransforms = /* @__PURE__ */ (() => {
-  const map = /* @__PURE__ */ new Map();
-  map.set("x", "translateX");
-  map.set("y", "translateY");
-  map.set("z", "translateZ");
-  return map;
-})();
-var validTransforms = [
-  "perspective",
-  "translateX",
-  "translateY",
-  "translateZ",
-  "rotate",
-  "rotateX",
-  "rotateY",
-  "rotateZ",
-  "scale",
-  "scaleX",
-  "scaleY",
-  "scaleZ",
-  "skew",
-  "skewX",
-  "skewY"
-];
-var transformsFragmentStrings = /* @__PURE__ */ validTransforms.reduce((a, v) => ({ ...a, [v]: v + "(" }), {});
-var noop = () => {
-};
-var noopModifier = (v) => v;
-var validRgbHslRgx = /\)\s*[-.\d]/;
-var hexTestRgx = /(^#([\da-f]{3}){1,2}$)|(^#([\da-f]{4}){1,2}$)/i;
-var rgbExecRgx = /rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/i;
-var rgbaExecRgx = /rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(-?\d+|-?\d*.\d+)\s*\)/i;
-var hslExecRgx = /hsl\(\s*(-?\d+|-?\d*.\d+)\s*,\s*(-?\d+|-?\d*.\d+)%\s*,\s*(-?\d+|-?\d*.\d+)%\s*\)/i;
-var hslaExecRgx = /hsla\(\s*(-?\d+|-?\d*.\d+)\s*,\s*(-?\d+|-?\d*.\d+)%\s*,\s*(-?\d+|-?\d*.\d+)%\s*,\s*(-?\d+|-?\d*.\d+)\s*\)/i;
-var digitWithExponentRgx = /[-+]?\d*\.?\d+(?:e[-+]?\d)?/gi;
-var unitsExecRgx = /^([-+]?\d*\.?\d+(?:e[-+]?\d+)?)([a-z]+|%)$/i;
-var lowerCaseRgx = /([a-z])([A-Z])/g;
-var cssVariableMatchRgx = /var\(\s*(--[\w-]+)(?:\s*,\s*([^)]+))?\s*\)/;
+const Ae = `# ◉ OffensIA Scanner
 
-// node_modules/animejs/dist/modules/core/globals.js
-var defaults = {
-  id: null,
-  keyframes: null,
-  playbackEase: null,
-  playbackRate: 1,
-  frameRate: maxFps,
-  loop: 0,
-  reversed: false,
-  alternate: false,
-  autoplay: true,
-  persist: false,
-  duration: K,
-  delay: 0,
-  loopDelay: 0,
-  ease: "out(2)",
-  composition: compositionTypes.replace,
-  modifier: noopModifier,
-  onBegin: noop,
-  onBeforeUpdate: noop,
-  onUpdate: noop,
-  onLoop: noop,
-  onPause: noop,
-  onComplete: noop,
-  onRender: noop
-};
-var scope = {
-  /** @type {Scope} */
-  current: null,
-  /** @type {Document|DOMTarget} */
-  root: doc
-};
-var globals = {
-  /** @type {DefaultsParams} */
-  defaults,
-  /** @type {Number} */
-  precision: 4,
-  /** @type {Number} equals 1 in ms mode, 0.001 in s mode */
-  timeScale: 1,
-  /** @type {Number} */
-  tickThreshold: 200,
-  /** @type {EditorGlobals|null} */
-  editor: null
-};
-var globalVersions = { version: "4.5.0", engine: null };
-if (isBrowser) {
-  if (!win.AnimeJS) win.AnimeJS = [];
-  win.AnimeJS.push(globalVersions);
+**Visibilidade contínua. Validação dirigida. Evidência antes de severidade.**
+
+## Autoria e manutenção
+
+O autor do OffensIA Scanner é **Renato Borbolla**. Quem editar, corrigir ou ampliar o plugin deve preservar os dados de autoria no \`caido.config.ts\`, no manifesto do pacote e nesta documentação:
+
+- Nome: **Renato Borbolla**
+- E-mail: \`borbolla@simulacaoadversarial.com\`
+- Site: **https://renatoborbolla.com**
+
+Contribuições podem ser creditadas separadamente. Não substitua o autor original por quem fez uma edição ou por uma ferramenta de IA.
+
+Plugin web/API para Caido com análise passiva, checks ativos sob demanda e discovery limitado. O painel mostra progresso, controles de execução e detalhes dos achados.
+
+| Ação | Onde | Resultado |
+| --- | --- | --- |
+| Monitorar respostas | Proxy em escopo | Checks passivos |
+| Iniciar scan | Clique direito na linha do HTTP History ou dentro do editor da request | Checks ativos e passivos habilitados |
+| Ajustar intensidade | Aba Scan | Seis perfis, de Passivo a Bug Bounty |
+| Revisar evidência | Aba Findings | Sinal, descrição e motivo do check |
+
+> O editor precisa de uma request salva no banco do Caido. Para um draft sem ID, envie ou salve a request primeiro. O scan usa a versão salva.
+
+## Motor 3.0.4
+
+A versão 3.0.4 preserva o scanner ofensivo ampliado e corrige sua execução no runtime QuickJS do Caido:
+
+- **33 famílias + RichFaces** com baseline, controle negativo, oráculo e cobertura explícita.
+- **Payload Forge** determinístico por seed, gerando milhares de variantes sem exceder o orçamento do scan.
+- **OOB/OAST automático** com provisionamento do token Webhook.site/DNSHook sob demanda e reutilização da mesma zona durante o scan, sem formulário de massa de teste.
+- **Browser CDP real** para XSS, CORS, CSRF, clickjacking e fluxos federados, sem Playwright nem dependência \`ws\`.
+- **WebSocket sobre \`net\`** para conexões \`ws://\`; \`wss://\` e raw TLS são recusados explicitamente porque o QuickJS do Caido não oferece o módulo \`tls\`.
+- **RichFaces** com \`/DATA/\`, \`do\`, JSF, URL64, URLDNS canônico e CC6 separado de desserialização, usando compressão pura em JavaScript em vez de \`node:zlib\`.
+- **Cobertura** no frontend para acompanhar células testadas, negativas, validadas e bloqueadas.
+- **Highlight** no HTTP History com Finding correspondente \`[HIGHLIGHT]\`, sem alterar a validação técnica.
+
+Não há aba Motor nem campos obrigatórios de configuração. O scan é iniciado diretamente pela request salva, e a infraestrutura OOB é criada pelo plugin somente quando um check compatível precisa dela. Uma API key de DNSHook continua opcional no Environment para contas que exigem autenticação; ela não é exibida.
+
+## Instalação e uso
+
+1. Importe o ZIP em **Plugins → Install Package**.
+2. Defina o scope no Caido e escolha um perfil em **OffensIA Scanner → Scan**.
+3. Ajuste checks individuais na aba **Checks**.
+4. Clique com o botão direito na request e escolha **Plugins → OffensIA Scanner → Scan with OffensIA**.
+5. Acompanhe **Dashboard**; abra **Findings** para revisar os sinais.
+
+Os probes de SQLi em login POST são opcionais na aba Scan e ficam desligados por padrão. Eles usam credenciais sintéticas, fazem até quatro requests por campo e podem acionar bloqueio por rate limit. O achado é potencial: o plugin não confirma identidade autenticada. Formulários com CSRF de uso único podem exigir uma request salva no HTTP History.
+
+O scan ativo e o crawler respeitam o scope do Caido. A aba Scan mostra apenas o controle numérico de threads de checks (1 a 4). O perfil determina o orçamento interno de tráfego e de alvos descobertos: Leve 600/5, Médio 2.500/20, Agressivo 5.000/50, Try Harder 8.000/75 e Bug Bounty 10.000/100. O Dashboard mostra requests enviadas e threads ativas. Findings de sensitive-discoverer e secrets-disclosure mostram os matches completos. Esses valores ficam no projeto do Caido e podem constar de exports; restrinja acesso ao projeto e saneie relatórios antes de compartilhar. O crawler segue links da mesma origem, com limites de profundidade e volume por perfil. Pause, Resume e Stop atuam entre etapas e requests; uma request em andamento pode terminar antes da parada.
+
+## Interpretação
+
+O sensitive-discoverer analisa corpos de respostas em escopo, sem filtrar extensão ou Content-Type, até 5 MB por resposta. Isso cobre texto presente em HTML, JSON, JavaScript, XML, CSV, logs e arquivos servidos pelo alvo. Formatos comprimidos, cifrados ou com texto encapsulado exigem parser específico. O crawler continua limitado pelo perfil, scope e orçamento de requests; referências a subdomínios são apenas sinais e não ampliam o scope.
+
+As regras foram selecionadas e adaptadas para JavaScript a partir de [Trendyol awesome-regex-list](https://github.com/Trendyol/awesome-regex-list), [Gitleaks](https://github.com/gitleaks/gitleaks) e dos conceitos de seção/refiner do [PortSwigger Sensitive Discoverer](https://github.com/PortSwigger/sensitive-discoverer). Magic bytes seguem a [Web Security Academy](https://portswigger.net/web-security/deserialization/exploiting). Um marcador de serialização não comprova deserialization insegura.
+
+O pacote local \`JavaDeserializationTools-main.zip\` foi inspecionado estaticamente. Seus JARs são ponteiros Git LFS, sem binários executáveis no ZIP. O scanner usa assinaturas passivas de streams Java em bytes, Base64 e hex, inclusive em parâmetros URL-encoded. Não executa geradores de gadget nem testa RCE automaticamente.
+
+
+**Sinal → hipótese → reprodução controlada → falsificação independente → impacto contextual.** Um match de regex, um banner ou um path acessível não confirma exploração. Checks automáticos não substituem validação manual de autorização e lógica de negócio.
+
+## Histórico recente
+
+- **3.0.4:** validação do artefato empacotado e interrupção do polling após três falhas, exibindo o erro real do backend.
+- **3.0.3:** correção da resolução de \`fflate\` para \`fflate/browser\`, eliminando o erro \`could not load module 'module'\` no QuickJS.
+- **3.0.2:** compatibilidade do backend com QuickJS/Caido, remoção da aba Motor e provisioning automático de DNSHook/Webhook durante o scan.
+- **3.0.1:** exemplos de preenchimento e guia rápido na aba Motor, com orientação sobre campos opcionais, request IDs e laboratório.
+- **3.0.0:** motor completo com 33 famílias + RichFaces, Payload Forge, OOB/DNSHook, browser CDP, WebSocket/raw HTTP, scheduler global, cobertura e highlight no HTTP History.
+
+- **2.0.3:** banner em três áreas, radar maior, apresentação do OffensIA MCP e marca Caido.
+
+- **2.0.2:** banner com visual de radar e fluxo de descoberta, validação e evidência.
+
+- **2.0.1:** valores completos nos findings de dados sensíveis; detecção passiva de streams Java URL-encoded e hex; pacote Java revisado sem executar JARs.
+
+- **1.7.0:** somente Threads como controle numérico; orçamento interno por perfil; status de validação separado da severidade; dedupe por path.
+
+- **1.6.0:** URLs parametrizadas descobertas entram em fila limitada e passam por sete checks de injeção; amostras sensíveis mascaradas. Inventário e lacunas em \`SCANNER-ARCHITECTURE.md\` e \`COVERAGE.md\`.
+- **1.5.5:** probe opcional e limitado de SQLi em login POST, com baseline e repetição.
+- **1.5.4:** validação booleana numérica de SQLi com repetição dos pares de controle.
+- **1.5.3:** crawler com query e JS, mais valores de parâmetros e teto padrão de 2.000 requests.
+- **1.5.2:** 43 regras de dados sensíveis, dedupe por path/valor e detecção passiva de magic bytes de serialização.
+
+- **1.5.1:** painel em toda a largura; limites e contadores de requests e threads; evidências completas no sensitive-discoverer.
+
+- **1.5.0:** banner de segurança web com fluxo HTTP ilustrativo; site do autor destacado no README.
+- **1.4.6:** orientação explícita para preservar a autoria e os dados do autor durante manutenção.
+- **1.4.5:** mostra a causa de scans com status FAILED no Dashboard e no log do Caido.
+- **1.4.4:** aba Logs com requests e resumo das respostas, aba Sobre com README/Changelog, Stop com estado de parada e botão Apagar.
+- **1.4.3:** mantém sessões e scans em andamento quando o Caido seleciona novamente o mesmo projeto.
+- **1.4.2:** menu de scan no editor da request, aviso para drafts sem ID e documentação atualizada.
+- **1.4.1:** crawler recursivo limitado, sensitive discovery, perfis, Pause/Resume/Stop, progresso por check e ajuste de layout.
+
+O histórico completo está em \`CHANGELOG.md\` no código-fonte.
+
+---
+
+Advanced passive and active vulnerability scanner plugin for [Caido](https://caido.io), built on the architecture of the [community scanner](https://github.com/caido-community/scanner) and expanded with detection logic derived from PayloadsAllTheThings, InternalAllTheThings, HackTricks, and field pentest knowledge.
+
+## Architecture
+
+Monorepo (pnpm workspaces):
+
+\`\`\`
+packages/
+  shared/    shared types (Severity, Finding, CheckMetadata, config, session)
+  engine/    step-based check execution engine (defineCheck, continueWith, done)
+  backend/   check registry, passive/active scan orchestration, API, checks/
+  frontend/  dashboard, findings, checks, perfis e menu de request
+\`\`\`
+
+### How a check works
+
+Each check is a folder under \`packages/backend/src/checks/<id>/index.ts\` using the
+step-based state machine from the engine:
+
+\`\`\`ts
+import { continueWith, defineCheck, done, Severity } from "engine";
+import { extractParameters, hasParameters, keyStrategy } from "../../utils";
+import { Tags } from "../tags";
+
+export default defineCheck<State>(({ step }) => {
+  step("findParameters", (state, context) => { /* ... */ });
+  step("testPayloads", async (state, context) => {
+    const { request, response } = await context.sdk.requests.send(spec);
+    // inspect response, return done({ findings: [...] }) or continueWith(...)
+  });
+  return { metadata: { /* id, name, type, tags, severities, aggressivity */ },
+           dedupeKey: keyStrategy().withMethod().withHost().withPort().withPath().build(),
+           initState: () => ({ ... }),
+           when: (target) => hasParameters(target) };
+});
+\`\`\`
+
+- **Passive checks** run automatically on in-scope proxied responses.
+- **Active checks** run on demand via the request context menu ("Scan with OffensIA").
+- Payload volume scales with \`context.config.aggressivity\` (low / medium / high).
+
+## Check coverage
+
+**Injection e parsers:** SSRF, XXE, SQLi booleano/temporal, command injection,
+SSTI, NoSQL, LDAP, XPath, SSI, deserialization, path traversal e exceptional
+conditions.
+
+**HTTP e intermediários:** desync em lab, cache poisoning/deception, CRLF,
+prototype pollution, Host header e API inventory/schema/content-type/HPP.
+
+**Cliente e browser:** reflected/stored/DOM XSS, CORS, clickjacking, CSRF,
+OAuth/OIDC/SAML, WebSocket, postMessage, SSE e source maps.
+
+**Identidade e negócio:** BOLA/BFLA/BOPLA, mass assignment, JWT, sessão/MFA,
+rate limit limitado, webhooks, race/idempotência e business logic.
+
+**Arquivos e exposição:** upload inerte, backups/debug/errors, secrets e
+source maps, com dados completos no projeto do Caido.
+
+**Componentes:** fingerprint para CVE/advisory/KEV com pré-condições, sem afirmar
+exploração por banner isolado.
+
+**RichFaces:** \`/DATA/\`, \`do\`, \`jsf_tree_64\`, streams em formulários, URL64,
+padding, URLDNS canônico, CC6 com marcador + saída e isolamento A/B.
+
+Checks que leem arquivos reais, credenciais de metadata, fazem DoS, brute force,
+overwrite ou exfiltração de dado real não são registrados para execução automática.
+Desync, CC6 e upload executável permanecem lab-gated com canários e limites explícitos.
+
+The Scan tab selects one of six profiles. The Checks tab enables individual
+checks for new scans. Pause and Resume suspend new steps and requests; Stop
+cancels after any request already in flight returns.
+
+Content discovery reads \`robots.txt\` and \`sitemap.xml\`, follows same-origin HTML
+links within depth/path caps, and scans fetched response bodies for sensitive
+signals. A listed or reachable path alone is not a confirmed vulnerability.
+
+## Build
+
+\`\`\`bash
+pnpm install
+pnpm build        # produces plugin_package.zip
+\`\`\`
+
+Install the resulting \`dist/plugin_package.zip\` in Caido via Plugins → Install Package.
+
+> Only run active checks against targets you are authorized to test.
+`, Te = `# Changelog
+
+## 3.0.4 — 2026-11-18
+
+- Adiciona validação do backend empacotado e do ZIP versionado, restringindo imports aos módulos suportados pelo QuickJS do Caido e verificando manifest, autoria e igualdade dos artefatos.
+- Interrompe o polling do frontend após três falhas consecutivas do backend, apresentando a mensagem de erro real em vez de um loop infinito de reconexão.
+- Exibe falhas reais de carregamento dos checks na aba correspondente.
+- Atualiza manifest e documentação para 3.0.4.
+
+## 3.0.3 — 2026-11-18
+
+- Corrige a resolução de \`fflate\` para \`fflate/browser\`, removendo do bundle o \`createRequire\` de \`module\` e o shim de \`worker_threads\` que impediam o backend de iniciar no Caido.
+- Adiciona teste de regressão exigindo que todos os imports de compressão usem a variante browser e mantém RichFaces/GZIP sem alteração comportamental.
+- Atualiza manifest e documentação para 3.0.3.
+
+## 3.0.2 — 2026-11-17
+
+- Corrige a inicialização do backend no runtime QuickJS do Caido, removendo os imports de \`ws\`, \`tls\` e \`node:zlib\` que impediam a conexão.
+- Implementa WebSocket \`ws://\` sobre \`net\`, com handshake, frames, fragmentação e ping/pong; recusa explicitamente \`wss://\` e raw TLS por ausência de suporte no runtime.
+- Substitui a compressão Node por \`fflate\`, preservando RichFaces e o limite de descompressão.
+- Remove a aba Motor e provisiona automaticamente um token Webhook.site/DNSHook sob demanda, reutilizando a zona durante o scan e sem campos de massa de teste.
+- Adiciona testes de regressão para compatibilidade, provisioning e interface; valida 156 testes, typecheck, lint e carregamento do backend empacotado.
+- A importação no app exige usuário autorizado; a tentativa com a conta convidada da API local foi recusada com \`PERMISSION_DENIED\` e não foi contornada.
+
+## 3.0.1 — 2026-11-17
+
+- Adiciona placeholders com exemplos fictícios e dicas persistentes em todos os campos da aba Motor.
+- Inclui quadro Configuração rápida com o mínimo para scan básico, localização de request IDs e aviso de segurança do laboratório.
+- Associa dicas aos campos com \`aria-describedby\` e preserva a configuração existente do motor.
+- Atualiza versão do manifest e documentação para 3.0.1.
+
+## 3.0.0 — 2026-11-17
+
+- Implementa o motor completo com 33 famílias de vulnerabilidades e módulo dedicado RichFaces.
+- Adiciona scheduler global com cap, delay por host, backoff, circuit breaker, timeouts e escopo efetivo.
+- Introduz Payload Forge determinístico com milhares de variantes por encoding, parser, método, content-type, identidade e canal.
+- Integra OOB/DNSHook e JSON genérico com health check, correlação exata e rate limiting.
+- Adiciona browser CDP real para XSS, CORS, CSRF e clickjacking, WebSocket e raw HTTP em lab.
+- Implementa RichFaces \`/DATA/\`, \`do\`, JSF, URL64, padding, URLDNS canônico e CC6 separado de desserialização/RCE.
+- Entrega baseline, controle negativo, oráculos, perturbação e cobertura por superfície para todas as famílias.
+- Adiciona áreas Motor e Cobertura no frontend, identidades por request ID e highlight com Finding \`[HIGHLIGHT]\` deduplicado.
+- Atualiza README, arquitetura, playbook e matriz de cobertura. Preserva autoria original de Renato Borbolla.
+- Valida 126 testes, typecheck dos quatro pacotes e build em \`dist/offensia-scanner-v3.0.0.zip\` e \`dist/plugin_package.zip\`.
+
+## 2.0.3 — 2026-11-17
+
+- Ocupa o centro do banner com uma apresentação do OffensIA MCP e link para o projeto.
+- Amplia o radar e adiciona detalhes visuais de descoberta, validação e evidência.
+- Inclui a marca original do Caido no rodapé do banner, com identificação de plugin comunitário.
+- Ajusta a grade do banner para larguras menores.
+
+## 2.0.2 — 2026-11-16
+
+- Redesenha o banner com radar animado, pontos de sinal e etapas de descoberta, validação e evidência.
+- Adiciona suporte a \`prefers-reduced-motion\` para desativar a animação do radar.
+
+## 2.0.1 — 2026-11-16
+
+- Alinha os testes e a documentação aos findings que mostram os matches completos de secrets e PII no Caido.
+- Preserva valores literais em blocos Markdown mesmo quando contêm crases.
+- Detecta streams Java em Base64 URL-encoded e hex, validando magic bytes e token inicial do stream.
+- Revisa estaticamente \`JavaDeserializationTools-main.zip\`; seus JARs são ponteiros Git LFS. Nenhum gerador de gadget é executado ou empacotado.
+
+## 1.7.0 — 2026-11-16
+
+- Remove controles numéricos de requests e alvos descobertos da aba Scan; mantém apenas Threads.
+- Define orçamentos internos por perfil para evitar tráfego ilimitado; documenta os limites.
+- Adiciona \`validationStatus\` aos findings e renomeia o instante para \`detectedAt\`; severidade não implica validação.
+- Evita dedupe indevido de achados ativos em paths diferentes.
+
+## 1.6.0 — 2026-11-16
+
+- Liga URLs parametrizadas descobertas por \`content-discovery\` a uma fila limitada de novos alvos.
+- Executa sete checks de injeção nesses alvos, mantendo scope e limite global de requests.
+- Expõe limite configurável de alvos descobertos (0–100; padrão 20) e atualiza a contagem de alvos/checks.
+- Mascara amostras de secrets e PII em \`sensitive-discoverer\` e \`secrets-disclosure\`; preserva o ID da request para revisão no Caido.
+- Adiciona inventário, lacunas e matriz de cobertura com estados parciais e ausentes.
+
+## 1.5.5 — 2026-11-16
+
+- Adiciona opção explícita para probes de SQLi em formulários POST de login. Desabilitada por padrão.
+- Testa o payload \`' OR 1=1 --\` separadamente em username e password com credenciais sintéticas, baseline repetido e confirmação de sinal.
+- Restringe os probes a formulários de login identificados e mantém campos ocultos, inclusive tokens presentes no HTML.
+- Reporta apenas erro SQL diferencial ou redirect de autenticação reproduzível como achado potencial; identidade autenticada não é confirmada.
+
+## 1.5.4 — 2026-11-16
+
+- Prioriza payload booleano numérico quando o valor original é numérico.
+- Repete baseline e pares TRUE/FALSE antes de registrar um diferencial de SQLi.
+- Classifica o diferencial como potencial até confirmar controle da consulta e impacto.
+
+## 1.5.3 — 2026-11-16
+
+- Preserva até dois valores distintos por parâmetro encontrado em links; prioriza valores não zero.
+- Compara erro SQL com a resposta base para evitar classificar mensagens preexistentes como SQLi.
+- Amplia o crawler para URLs com query, scripts JavaScript e redirects no mesmo origin, com limites por perfil.
+- Aumenta o teto padrão de requests para 2.000; o limite configurado continua obrigatório.
+- Testa XSS refletido em todos os parâmetros e exige reprodução antes do finding; execução no navegador permanece pendente.
+
+## 1.5.2 — 2026-11-16
+
+- Amplia o sensitive-discoverer para 43 regras selecionadas, com filtros de contexto, entropia, CPF/CNPJ, Luhn, IPv4 e IBAN.
+- Analisa corpos de resposta sem filtro por extensão ou Content-Type, até 5 MB por resposta; informa limites no README.
+- Mantém achados distintos por path e valor, sem duplicar respostas idênticas.
+- Adiciona sinais passivos de serialização Java, PHP, Python, Ruby e .NET em bytes, Base64 e texto.
+- Retira do registro o check ativo de deserialization que alterava parâmetros e elevava magic bytes a vulnerabilidade.
+
+
+## 1.5.1 — 2026-11-16
+
+- Remove o limite de 1200px do painel para ocupar toda a área disponível no Caido.
+- Adiciona limite configurável de requests por scan (1 a 10.000), threads de checks (1 a 4) e contadores no Dashboard.
+- Aplica os limites no executor e encerra a sessão quando o teto de requests é atingido.
+- Mostra os valores completos detectados por sensitive-discoverer e secrets-disclosure nos findings; os valores passam a ficar armazenados no projeto do Caido.
+
+## 1.5.0 — 2026-11-16
+
+- Destaca o site do autor em negrito na seção de autoria do README.
+- Redesenha o banner com visual de segurança web, grid técnico e painel ilustrativo de request/response.
+- Corrige \`FAILED 0/50\`: o SDK do Caido não aceita \`undefined\` como segundo argumento de \`inScope\`.
+- Aplica a mesma correção ao filtro do scan passivo e adiciona teste de regressão.
+
+## 1.4.6 — 2026-11-16
+
+- Documenta a preservação do nome, e-mail e site do autor original nas futuras edições do plugin.
+
+## 1.4.5 — 2026-11-16
+
+- Exibe o erro de sessões \`FAILED\` no Dashboard e no log do backend do Caido.
+- Mostra até três erros recentes de checks no cartão da sessão.
+- Isola falhas de \`when()\` e \`dedupeKey()\` por check, sem derrubar a sessão inteira.
+- Informa perda de conexão após três falhas consecutivas de polling.
+
+## 1.4.4 — 2026-11-16
+
+- Adiciona aba Logs com método, host, path, status, tamanho e duração das últimas 200 requests por sessão. Corpos e query strings não são armazenados no log.
+- Adiciona aba Sobre com README e Changelog renderizados dos arquivos do projeto.
+- Stop mostra estado \`stopping\` imediatamente, bloqueia novos envios e limita requests em curso a 30 segundos.
+- Adiciona botão Apagar para remover uma sessão; scans ativos recebem cancelamento antes da remoção.
+
+## 1.4.3 — 2026-11-16
+
+- Evita limpar sessões e cancelar scans quando o Caido emite \`ProjectChange\` para o projeto já selecionado.
+- Mantém a limpeza e o cancelamento quando o ID do projeto realmente muda.
+
+## 1.4.2 — 2026-11-16
+
+- Registra **Scan with OffensIA** no menu do editor de request, além do menu das linhas no HTTP History.
+- Aceita o ID da request salva; mostra aviso quando um draft ainda não tem ID.
+- Atualiza README com início rápido, perfis e interpretação dos achados.
+
+## 1.4.1 — 2026-11-16
+
+- Crawler recursivo limitado à mesma origem, com HTML, \`robots.txt\` e \`sitemap.xml\`.
+- Busca de dados sensíveis nas respostas obtidas durante discovery.
+- Controles Pause, Resume e Stop; progresso por check e etapa.
+- Seis perfis de scan e controles individuais dos checks.
+- Ajuste de altura e rolagem para evitar sobreposição ao rodapé do Caido.
+- Retira do registro automático checks com leitura de arquivos, metadata cloud, mutação ou potencial de DoS.
+
+## 1.3.1 — 2026-11-16
+
+- Identidade visual OffensIA e dados do autor atualizados.
+- Painel de detalhes dos findings.
+
+## 1.2.0
+
+- Ataque a insertion points descobertos em formulários e links.
+- Detecção de versões obsoletas do servidor.
+`, oe = "#e6e9ef", te = "#aab4c3", j = "#30394a", ze = "#171c26", xe = "#fb923c";
+function P(n, d) {
+  const c = document.createElement(n);
+  return c.style.cssText = d, c;
 }
-
-// node_modules/animejs/dist/modules/core/helpers.js
-var toLowerCase = (str) => str.replace(lowerCaseRgx, "$1-$2").toLowerCase();
-var stringStartsWith = (str, sub) => str.indexOf(sub) === 0;
-var now = Date.now;
-var isArr = Array.isArray;
-var isObj = (a) => a && a.constructor === Object;
-var isNum = (a) => typeof a === "number" && !isNaN(a);
-var isStr = (a) => typeof a === "string";
-var isFnc = (a) => typeof a === "function";
-var isUnd = (a) => typeof a === "undefined";
-var isNil = (a) => isUnd(a) || a === null;
-var isSvg = (a) => isBrowser && a instanceof SVGElement;
-var isHex = (a) => hexTestRgx.test(a);
-var isRgb = (a) => stringStartsWith(a, "rgb");
-var isHsl = (a) => stringStartsWith(a, "hsl");
-var isCol = (a) => isHex(a) || (isRgb(a) || isHsl(a)) && (a[a.length - 1] === ")" || !validRgbHslRgx.test(a));
-var isKey = (a) => !globals.defaults.hasOwnProperty(a);
-var svgCssReservedProperties = ["opacity", "rotate", "overflow", "color"];
-var isValidSVGAttribute = (el, propertyName) => {
-  if (svgCssReservedProperties.includes(propertyName)) return false;
-  if (el.getAttribute(propertyName) || propertyName in el) {
-    if (propertyName === "scale") {
-      const elParentNode = (
-        /** @type {SVGGeometryElement} */
-        /** @type {DOMTarget} */
-        el.parentNode
-      );
-      return elParentNode && elParentNode.tagName === "filter";
-    }
-    return true;
-  }
-};
-var pow = Math.pow;
-var sqrt = Math.sqrt;
-var sin = Math.sin;
-var cos = Math.cos;
-var floor = Math.floor;
-var asin = Math.asin;
-var PI = Math.PI;
-var _round = Math.round;
-var clamp = (v, min, max) => v < min ? min : v > max ? max : v;
-var round = (v, decimalLength) => {
-  if (decimalLength < 0) return v;
-  if (!decimalLength) return _round(v);
-  const p = 10 ** decimalLength;
-  return _round(v * p) / p;
-};
-var lerp = (start, end, factor) => factor === 1 ? end : factor === 0 ? start : start + (end - start) * factor;
-var clampInfinity = (v) => v === Infinity ? maxValue : v === -Infinity ? -maxValue : v;
-var normalizeTime = (v) => v <= minValue ? minValue : clampInfinity(round(v, 11));
-var cloneArray = (a) => isArr(a) ? [...a] : a;
-var mergeObjects = (o1, o2) => {
-  const merged = (
-    /** @type {T & U} */
-    { ...o1 }
-  );
-  for (let p in o2) {
-    const o1p = (
-      /** @type {T & U} */
-      o1[p]
-    );
-    merged[p] = isUnd(o1p) ? (
-      /** @type {T & U} */
-      o2[p]
-    ) : o1p;
-  }
-  return merged;
-};
-var forEachChildren = (parent, callback, reverse, prevProp = "_prev", nextProp = "_next") => {
-  let next = parent._head;
-  let adjustedNextProp = nextProp;
-  if (reverse) {
-    next = parent._tail;
-    adjustedNextProp = prevProp;
-  }
-  while (next) {
-    const currentNext = next[adjustedNextProp];
-    callback(next);
-    next = currentNext;
-  }
-};
-var removeChild = (parent, child, prevProp = "_prev", nextProp = "_next") => {
-  const prev = child[prevProp];
-  const next = child[nextProp];
-  prev ? prev[nextProp] = next : parent._head = next;
-  next ? next[prevProp] = prev : parent._tail = prev;
-  child[prevProp] = null;
-  child[nextProp] = null;
-};
-var addChild = (parent, child, sortMethod, prevProp = "_prev", nextProp = "_next") => {
-  let prev = parent._tail;
-  while (prev && sortMethod && sortMethod(prev, child)) prev = prev[prevProp];
-  const next = prev ? prev[nextProp] : parent._head;
-  prev ? prev[nextProp] = child : parent._head = child;
-  next ? next[prevProp] = child : parent._tail = child;
-  child[prevProp] = prev;
-  child[nextProp] = next;
-};
-
-// node_modules/animejs/dist/modules/core/transforms.js
-var parseInlineTransforms = (target, propName, animationInlineStyles) => {
-  const inlineTransforms = target.style.transform;
-  if (inlineTransforms) {
-    const cachedTransforms = target[transformsSymbol];
-    let pos = 0;
-    const len = inlineTransforms.length;
-    let fullTranslateValue;
-    while (pos < len) {
-      while (pos < len && inlineTransforms.charCodeAt(pos) === 32) pos++;
-      if (pos >= len) break;
-      const nameStart = pos;
-      while (pos < len && inlineTransforms.charCodeAt(pos) !== 40) pos++;
-      if (pos >= len) break;
-      const name = inlineTransforms.substring(nameStart, pos);
-      let depth = 1;
-      const valueStart = pos + 1;
-      let c1 = -1, c2 = -1;
-      pos++;
-      while (pos < len && depth > 0) {
-        const c = inlineTransforms.charCodeAt(pos);
-        if (c === 40) depth++;
-        else if (c === 41) depth--;
-        else if (c === 44 && depth === 1) {
-          if (c1 === -1) c1 = pos;
-          else if (c2 === -1) c2 = pos;
-        }
-        pos++;
-      }
-      const valueEnd = pos - 1;
-      if (name === "translate" || name === "translate3d") {
-        if (c1 === -1) {
-          cachedTransforms.translateX = inlineTransforms.substring(valueStart, valueEnd).trim();
-        } else {
-          cachedTransforms.translateX = inlineTransforms.substring(valueStart, c1).trim();
-          if (c2 === -1) {
-            cachedTransforms.translateY = inlineTransforms.substring(c1 + 1, valueEnd).trim();
-          } else {
-            cachedTransforms.translateY = inlineTransforms.substring(c1 + 1, c2).trim();
-            cachedTransforms.translateZ = inlineTransforms.substring(c2 + 1, valueEnd).trim();
-          }
-        }
-        fullTranslateValue = inlineTransforms.substring(valueStart, valueEnd);
-      } else if (name === "scale" || name === "scale3d") {
-        if (c1 === -1) {
-          cachedTransforms.scale = inlineTransforms.substring(valueStart, valueEnd).trim();
-        } else {
-          cachedTransforms.scaleX = inlineTransforms.substring(valueStart, c1).trim();
-          if (c2 === -1) {
-            cachedTransforms.scaleY = inlineTransforms.substring(c1 + 1, valueEnd).trim();
-          } else {
-            cachedTransforms.scaleY = inlineTransforms.substring(c1 + 1, c2).trim();
-            cachedTransforms.scaleZ = inlineTransforms.substring(c2 + 1, valueEnd).trim();
-          }
-        }
-      } else {
-        cachedTransforms[name] = inlineTransforms.substring(valueStart, valueEnd);
-      }
-    }
-    if (propName === "translate3d" && fullTranslateValue) {
-      if (animationInlineStyles) animationInlineStyles[propName] = fullTranslateValue;
-      return fullTranslateValue;
-    }
-    const cached = cachedTransforms[propName];
-    if (!isUnd(cached)) {
-      if (animationInlineStyles) animationInlineStyles[propName] = cached;
-      return cached;
-    }
-  }
-  return propName === "translate3d" ? "0px, 0px, 0px" : propName === "rotate3d" ? "0, 0, 0, 0deg" : stringStartsWith(propName, "scale") ? "1" : stringStartsWith(propName, "rotate") || stringStartsWith(propName, "skew") ? "0deg" : "0px";
-};
-var buildTransformString = (props) => {
-  let str = emptyString;
-  for (let i = 0, l = validTransforms.length; i < l; i++) {
-    const key2 = validTransforms[i];
-    const val = props[key2];
-    if (val !== void 0) {
-      if (key2 === "translateX") {
-        const next = props.translateY;
-        if (next !== void 0) {
-          const next2 = props.translateZ;
-          if (next2 !== void 0) {
-            str += `translate3d(${val},${next},${next2}) `;
-            i += 2;
-          } else {
-            str += `translate(${val},${next}) `;
-            i += 1;
-          }
-          continue;
-        }
-      }
-      if (key2 === "scaleX" && props.scale === void 0) {
-        const next = props.scaleY;
-        if (next !== void 0) {
-          const next2 = props.scaleZ;
-          if (next2 !== void 0) {
-            str += `scale3d(${val},${next},${next2}) `;
-            i += 2;
-          } else {
-            str += `scale(${val},${next}) `;
-            i += 1;
-          }
-          continue;
-        }
-      }
-      str += `${transformsFragmentStrings[key2]}${val}) `;
-    }
-    if (key2 === "rotateZ") {
-      if (props.rotate3d !== void 0) str += `rotate3d(${props.rotate3d}) `;
-    }
-  }
-  if (props.matrix !== void 0) str += `matrix(${props.matrix}) `;
-  if (props.matrix3d !== void 0) str += `matrix3d(${props.matrix3d}) `;
-  return str;
-};
-
-// node_modules/animejs/dist/modules/adapters/registry.js
-var adapters = (
-  /** @type {Adapter[]} */
-  []
-);
-function resolveAdapterEntry(target, name) {
-  if (!target) return null;
-  const al = adapters.length;
-  outer: for (let i = 0; i < al; i++) {
-    const a = adapters[i];
-    if (a.detect && !a.detect(target)) continue;
-    const tas = a.targetAdapters;
-    for (let j = 0, m = tas.length; j < m; j++) {
-      const ta = tas[j];
-      if (ta.detect(target)) {
-        const entry = ta.props[name];
-        if (entry && (!entry.gate || entry.gate(target))) return entry;
-        break outer;
-      }
-    }
-  }
-  for (let i = 0; i < al; i++) {
-    const a = adapters[i];
-    if (a.detect && !a.detect(target)) continue;
-    const rs = a.propertyResolvers;
-    for (let j = 0, m = rs.length; j < m; j++) {
-      const entry = rs[j](target, name);
-      if (entry) return entry;
-    }
-  }
-  return null;
-}
-
-// node_modules/animejs/dist/modules/core/colors.js
-var rgbToRgba = (rgbValue) => {
-  const rgba = rgbExecRgx.exec(rgbValue) || rgbaExecRgx.exec(rgbValue);
-  const a = !isUnd(rgba[4]) ? +rgba[4] : 1;
-  return [
-    +rgba[1],
-    +rgba[2],
-    +rgba[3],
-    a
-  ];
-};
-var hexToRgba = (hexValue) => {
-  const hexLength = hexValue.length;
-  const isShort = hexLength === 4 || hexLength === 5;
-  return [
-    +("0x" + hexValue[1] + hexValue[isShort ? 1 : 2]),
-    +("0x" + hexValue[isShort ? 2 : 3] + hexValue[isShort ? 2 : 4]),
-    +("0x" + hexValue[isShort ? 3 : 5] + hexValue[isShort ? 3 : 6]),
-    hexLength === 5 || hexLength === 9 ? +(+("0x" + hexValue[isShort ? 4 : 7] + hexValue[isShort ? 4 : 8]) / 255).toFixed(3) : 1
-  ];
-};
-var hue2rgb = (p, q, t) => {
-  if (t < 0) t += 1;
-  if (t > 1) t -= 1;
-  return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p;
-};
-var hslToRgba = (hslValue) => {
-  const hsla = hslExecRgx.exec(hslValue) || hslaExecRgx.exec(hslValue);
-  const h = +hsla[1] / 360;
-  const s = +hsla[2] / 100;
-  const l = +hsla[3] / 100;
-  const a = !isUnd(hsla[4]) ? +hsla[4] : 1;
-  let r, g, b;
-  if (s === 0) {
-    r = g = b = l;
-  } else {
-    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-    const p = 2 * l - q;
-    r = round(hue2rgb(p, q, h + 1 / 3) * 255, 0);
-    g = round(hue2rgb(p, q, h) * 255, 0);
-    b = round(hue2rgb(p, q, h - 1 / 3) * 255, 0);
-  }
-  return [r, g, b, a];
-};
-var convertColorStringValuesToRgbaArray = (colorString) => {
-  return isRgb(colorString) ? rgbToRgba(colorString) : isHex(colorString) ? hexToRgba(colorString) : isHsl(colorString) ? hslToRgba(colorString) : [0, 0, 0, 1];
-};
-
-// node_modules/animejs/dist/modules/core/values.js
-var setValue = (targetValue, defaultValue) => {
-  return isUnd(targetValue) ? defaultValue : targetValue;
-};
-var resolveCssVar = (value, target) => {
-  const match = value.match(cssVariableMatchRgx);
-  const el = target[isDomSymbol] ? target : document.documentElement;
-  let computed = getComputedStyle(
-    /** @type {HTMLElement} */
-    el
-  )?.getPropertyValue(match[1]);
-  if ((!computed || computed.trim() === emptyString) && match[2]) computed = match[2].trim();
-  return computed || 0;
-};
-var getFunctionValue = (value, target, index, targets, store, prevTween) => {
-  if (isFnc(value)) {
-    if (!store) {
-      const computed = (
-        /** @type {Function} */
-        value(target, index, targets, prevTween)
-      );
-      return !isNaN(+computed) ? +computed : computed || 0;
-    }
-    const func = () => {
-      const computed = (
-        /** @type {Function} */
-        value(target, index, targets, prevTween)
-      );
-      return !isNaN(+computed) ? +computed : computed || 0;
-    };
-    store.func = func;
-    return func();
-  }
-  if (isStr(value) && stringStartsWith(value, cssVarPrefix)) {
-    if (!store) return resolveCssVar(
-      /** @type {String} */
-      value,
-      target
-    );
-    const func = () => resolveCssVar(
-      /** @type {String} */
-      value,
-      target
-    );
-    store.func = func;
-    return func();
-  }
-  return value;
-};
-var getTweenType = (target, prop) => {
-  return !target[isDomSymbol] ? tweenTypes.OBJECT : (
-    // Handle SVG attributes
-    target[isSvgSymbol] && isValidSVGAttribute(target, prop) ? tweenTypes.ATTRIBUTE : (
-      // Handle CSS Transform properties differently than CSS to allow individual animations
-      validTransforms.includes(prop) || shortTransforms.get(prop) ? tweenTypes.TRANSFORM : (
-        // CSS variables
-        stringStartsWith(prop, "--") ? tweenTypes.CSS_VAR : (
-          // All other CSS properties
-          prop in /** @type {DOMTarget} */
-          target.style ? tweenTypes.CSS : (
-            // Handle other DOM Attributes
-            prop in target ? tweenTypes.OBJECT : tweenTypes.ATTRIBUTE
-          )
-        )
-      )
-    )
-  );
-};
-var getCSSValue = (target, propName, animationInlineStyles) => {
-  const inlineStyles = target.style[propName];
-  if (inlineStyles && animationInlineStyles) {
-    animationInlineStyles[propName] = inlineStyles;
-  }
-  const value = inlineStyles || getComputedStyle(target[proxyTargetSymbol] || target).getPropertyValue(propName);
-  return value === "auto" ? "0" : value;
-};
-var getOriginalAnimatableValue = (target, propName, tweenType, animationInlineStyles) => {
-  const type = !isUnd(tweenType) ? tweenType : getTweenType(target, propName);
-  const adapterProp = resolveAdapterEntry(target, propName);
-  if (adapterProp) {
-    const value = adapterProp.get(target);
-    if (value && animationInlineStyles) animationInlineStyles[propName] = value;
-    return value == null ? 0 : value;
-  }
-  if (type === tweenTypes.OBJECT) {
-    const value = target[propName];
-    if (value && animationInlineStyles) animationInlineStyles[propName] = value;
-    return value || 0;
-  }
-  if (type === tweenTypes.ATTRIBUTE) {
-    const value = (
-      /** @type {DOMTarget} */
-      target.getAttribute(propName)
-    );
-    if (value && animationInlineStyles) animationInlineStyles[propName] = value;
-    return value;
-  }
-  return type === tweenTypes.TRANSFORM ? parseInlineTransforms(
-    /** @type {DOMTarget} */
-    target,
-    propName,
-    animationInlineStyles
-  ) : type === tweenTypes.CSS_VAR ? getCSSValue(
-    /** @type {DOMTarget} */
-    target,
-    propName,
-    animationInlineStyles
-  ).trimStart() : getCSSValue(
-    /** @type {DOMTarget} */
-    target,
-    propName,
-    animationInlineStyles
-  );
-};
-var getRelativeValue = (x, y, operator) => {
-  return operator === "-" ? x - y : operator === "+" ? x + y : x * y;
-};
-var createDecomposedValueTargetObject = () => {
-  return {
-    /** @type {valueTypes} */
-    t: valueTypes.NUMBER,
-    n: 0,
-    u: null,
-    o: null,
-    d: null,
-    s: null
-  };
-};
-var decomposeRawValue = (rawValue, targetObject) => {
-  targetObject.t = valueTypes.NUMBER;
-  targetObject.n = 0;
-  targetObject.u = null;
-  targetObject.o = null;
-  targetObject.d = null;
-  targetObject.s = null;
-  if (!rawValue) return targetObject;
-  const num = +rawValue;
-  if (!isNaN(num)) {
-    targetObject.n = num;
-    return targetObject;
-  }
-  let str = (
-    /** @type {String} */
-    rawValue
-  );
-  if (str[1] === "=") {
-    targetObject.o = str[0];
-    str = str.slice(2);
-  }
-  const unitMatch = str.includes(" ") ? false : unitsExecRgx.exec(str);
-  if (unitMatch) {
-    targetObject.t = valueTypes.UNIT;
-    targetObject.n = +unitMatch[1];
-    targetObject.u = unitMatch[2];
-    return targetObject;
-  } else if (targetObject.o) {
-    targetObject.n = +str;
-    return targetObject;
-  } else if (isCol(str)) {
-    targetObject.t = valueTypes.COLOR;
-    targetObject.d = convertColorStringValuesToRgbaArray(str);
-    return targetObject;
-  } else {
-    const matchedNumbers = str.match(digitWithExponentRgx);
-    targetObject.t = valueTypes.COMPLEX;
-    targetObject.d = matchedNumbers ? matchedNumbers.map(Number) : [];
-    targetObject.s = str.split(digitWithExponentRgx) || [];
-    return targetObject;
-  }
-};
-var decomposeTweenValue = (tween, targetObject) => {
-  targetObject.t = tween._valueType;
-  targetObject.n = tween._toNumber;
-  targetObject.u = tween._unit;
-  targetObject.o = null;
-  targetObject.d = cloneArray(tween._toNumbers);
-  targetObject.s = cloneArray(tween._strings);
-  return targetObject;
-};
-var decomposedOriginalValue = createDecomposedValueTargetObject();
-var composeComplexValue = (tween, progress, precision) => {
-  const mod = tween._modifier;
-  const fn = tween._fromNumbers;
-  const tn = tween._toNumbers;
-  const ts = tween._strings;
-  let v = ts[0];
-  for (let j = 0, l = tn.length; j < l; j++) {
-    const n = (
-      /** @type {Number} */
-      mod(round(lerp(fn[j], tn[j], progress), precision))
-    );
-    const s = ts[j + 1];
-    v += `${s ? n + s : n}`;
-    tween._numbers[j] = n;
-  }
-  return v;
-};
-
-// node_modules/animejs/dist/modules/core/render.js
-var render = (tickable, time, muteCallbacks, internalRender, tickMode) => {
-  const parent = tickable.parent;
-  const duration = tickable.duration;
-  const completed = tickable.completed;
-  const iterationDuration = tickable.iterationDuration;
-  const iterationCount = tickable.iterationCount;
-  const _currentIteration = tickable._currentIteration;
-  const _loopDelay = tickable._loopDelay;
-  const _reversed = tickable._reversed;
-  const _alternate = tickable._alternate;
-  const _hasChildren = tickable._hasChildren;
-  const tickableDelay = tickable._delay;
-  const tickablePrevAbsoluteTime = tickable._currentTime;
-  const tickableEndTime = tickableDelay + iterationDuration;
-  const tickableAbsoluteTime = time - tickableDelay;
-  const tickablePrevTime = clamp(tickablePrevAbsoluteTime, -tickableDelay, duration);
-  const tickableCurrentTime = clamp(tickableAbsoluteTime, -tickableDelay, duration);
-  const deltaTime = tickableAbsoluteTime - tickablePrevAbsoluteTime;
-  const isCurrentTimeAboveZero = tickableCurrentTime > 0;
-  const isCurrentTimeEqualOrAboveDuration = tickableCurrentTime >= duration;
-  const isSetter = duration <= minValue;
-  const forcedTick = tickMode === tickModes.FORCE;
-  let isOdd = 0;
-  let iterationElapsedTime = tickableAbsoluteTime;
-  let hasRendered = 0;
-  if (iterationCount > 1) {
-    const period = iterationDuration + (isCurrentTimeEqualOrAboveDuration ? 0 : _loopDelay);
-    const currentIteration = ~~(tickableCurrentTime / period);
-    tickable._currentIteration = clamp(currentIteration, 0, iterationCount);
-    if (isCurrentTimeEqualOrAboveDuration) tickable._currentIteration--;
-    isOdd = tickable._currentIteration % 2;
-    iterationElapsedTime = tickableCurrentTime - currentIteration * period || 0;
-  }
-  const isReversed = _reversed ^ (_alternate && isOdd);
-  const _ease = (
-    /** @type {Renderable} */
-    tickable._ease
-  );
-  let iterationTime = isCurrentTimeEqualOrAboveDuration ? isReversed ? 0 : duration : isReversed ? iterationDuration - iterationElapsedTime : iterationElapsedTime;
-  if (_ease) iterationTime = iterationDuration * _ease(iterationTime / iterationDuration) || 0;
-  const isRunningBackwards = (parent ? parent.backwards : tickableAbsoluteTime < tickablePrevAbsoluteTime) ? !isReversed : !!isReversed;
-  tickable._currentTime = tickableAbsoluteTime;
-  tickable._iterationTime = iterationTime;
-  tickable.backwards = isRunningBackwards;
-  if (isCurrentTimeAboveZero && !tickable.began) {
-    tickable.began = true;
-    if (!muteCallbacks && !(parent && (isRunningBackwards || !parent.began))) {
-      tickable.onBegin(
-        /** @type {CallbackArgument} */
-        tickable
-      );
-    }
-  } else if (tickableAbsoluteTime <= 0) {
-    tickable.began = false;
-  }
-  if (!muteCallbacks && !_hasChildren && isCurrentTimeAboveZero && tickable._currentIteration !== _currentIteration) {
-    tickable.onLoop(
-      /** @type {CallbackArgument} */
-      tickable
-    );
-  }
-  if (forcedTick || tickMode === tickModes.AUTO && // Timeline children render from their offset instead of their delay so the gap left by a truncated sibling is covered on seek.
-  (time >= (parent && tickableDelay > 0 ? 0 : tickableDelay) && time <= tickableEndTime || // Normal render
-  time <= tickableDelay && tickablePrevTime > tickableDelay || // Playhead is before the animation start time so make sure the animation is at its initial state
-  time >= tickableEndTime && tickablePrevTime !== duration) || iterationTime >= tickableEndTime && tickablePrevTime !== duration || // iterationTime is per-iteration, compared to the delay to catch a backward seek into a looped iteration's delay region. Exclude the final settled end, where iterationTime clamps to duration and would falsely match the delay region when the delay exceeds the duration.
-  iterationTime <= tickableDelay && tickablePrevTime > 0 && !isCurrentTimeEqualOrAboveDuration || time <= tickablePrevTime && tickablePrevTime === duration && completed || // Force a render if a seek occurs on an completed animation
-  isCurrentTimeEqualOrAboveDuration && !completed && isSetter) {
-    if (isCurrentTimeAboveZero) {
-      tickable.computeDeltaTime(tickablePrevTime);
-      if (!muteCallbacks) tickable.onBeforeUpdate(
-        /** @type {CallbackArgument} */
-        tickable
-      );
-    }
-    if (!_hasChildren) {
-      const forcedRender = forcedTick || (isRunningBackwards ? deltaTime * -1 : deltaTime) >= globals.tickThreshold;
-      const absoluteTime = round(tickable._offset + (parent ? parent._offset : 0) + tickableDelay + iterationTime, 12);
-      let tween = (
-        /** @type {Tween} */
-        /** @type {JSAnimation} */
-        tickable._head
-      );
-      let tweenTarget;
-      let tweenStyle;
-      let tweenTargetTransforms;
-      let tweenTargetTransformsProperties;
-      let tweenTransformsNeedUpdate = 0;
-      while (tween) {
-        const tweenComposition = tween._composition;
-        const tweenCurrentTime = tween._currentTime;
-        const tweenChangeDuration = tween._changeDuration;
-        const tweenAbsEndTime = tween._absoluteStartTime + tween._changeDuration;
-        const tweenNextRep = tween._nextRep;
-        const tweenPrevRep = tween._prevRep;
-        const tweenHasComposition = tweenComposition !== compositionTypes.none;
-        const tweenPrevRepEndTime = tweenPrevRep ? tweenPrevRep._absoluteStartTime + tweenPrevRep._changeDuration : 0;
-        const tweenPrevRepIsCrossParent = tweenPrevRep && tweenPrevRep.parent !== tween.parent;
-        const tweenNextRepTakeover = !tweenNextRep || tweenNextRep._isOverridden ? tweenAbsEndTime : tweenNextRep.parent === tween.parent ? tweenAbsEndTime + tweenNextRep._delay : tweenNextRep._absoluteStartTime < tweenNextRep._absoluteUpdateStartTime ? tweenNextRep._absoluteStartTime : tweenNextRep._absoluteUpdateStartTime;
-        if ((forcedRender || // Tail keyframes always re-evaluate the gate so an earlier keyframe cannot leave the target stale by writing past its own range after a backward seek.
-        (tweenCurrentTime !== tweenChangeDuration || absoluteTime <= tweenNextRepTakeover || tweenPrevRep && !tweenPrevRepIsCrossParent && (!tweenNextRep || tweenNextRep.parent !== tween.parent)) && // A cross parent tween re-renders its from value from the previous sibling truncated end so the handoff gap holds.
-        // A keyframe re-renders its from revert while the next keyframe time is stale so a backward jump over its range cannot leave the next value in place.
-        (tweenCurrentTime !== 0 || absoluteTime >= tween._absoluteStartTime || tweenPrevRepIsCrossParent && !tween._hasFromValue && !tweenPrevRep._isOverridden && absoluteTime >= tweenPrevRepEndTime || tweenNextRep && !tweenNextRep._isOverridden && tweenNextRep.parent === tween.parent && tweenNextRep._currentTime !== 0 && iterationTime < tweenNextRep._startTime)) && // Non-first keyframes wait until the iteration reaches their own start before rendering, so the previous keyframe can handle the from-revert when scrubbed backward past this tween's range.
-        (!tweenPrevRep || tweenPrevRepIsCrossParent || iterationTime >= tween._startTime) && (!tweenHasComposition || !tween._isOverridden && (!tween._isOverlapped || absoluteTime <= tweenAbsEndTime) && // The next sibling owns the value past its takeover point, so yielding there keeps writes single owner in both directions.
-        (!tweenNextRep || tweenNextRep._isOverridden || absoluteTime <= tweenNextRepTakeover) && // The previous sibling owns the value up to its truncated end.
-        // Cross parent tweens take over the hold from that point, explicit from values wait for their own start.
-        (!tweenPrevRep || (tweenPrevRep._isOverridden || (!tweenPrevRepIsCrossParent ? absoluteTime >= tweenPrevRepEndTime + tween._delay : absoluteTime >= tween._absoluteStartTime || !tween._hasFromValue && absoluteTime >= tweenPrevRepEndTime))))) {
-          const tweenNewTime = tween._currentTime = clamp(iterationTime - tween._startTime, 0, tweenChangeDuration);
-          const tweenProgress = tween._ease(tweenNewTime / tween._updateDuration);
-          const tweenModifier = tween._modifier;
-          const tweenValueType = tween._valueType;
-          const tweenType = tween._tweenType;
-          const tweenIsObject = tweenType === tweenTypes.OBJECT;
-          const tweenIsNumber = tweenValueType === valueTypes.NUMBER;
-          const tweenPrecision = tweenIsNumber && tweenIsObject || tweenProgress === 0 || tweenProgress === 1 ? -1 : globals.precision;
-          let value;
-          let number;
-          if (tweenIsNumber) {
-            value = number = /** @type {Number} */
-            tweenModifier(round(lerp(tween._fromNumber, tween._toNumber, tweenProgress), tweenPrecision));
-          } else if (tweenValueType === valueTypes.UNIT) {
-            number = /** @type {Number} */
-            tweenModifier(round(lerp(tween._fromNumber, tween._toNumber, tweenProgress), tweenPrecision));
-            value = `${number}${tween._unit}`;
-          } else if (tweenValueType === valueTypes.COLOR) {
-            const ns = tween._numbers;
-            const fn = tween._fromNumbers;
-            const tn = tween._toNumbers;
-            const omt = 1 - tweenProgress;
-            const fr = fn[0], fg = fn[1], fb = fn[2];
-            const tr = tn[0], tg = tn[1], tb = tn[2];
-            ns[0] = /** @type {Number} */
-            tweenModifier(Math.sqrt(fr * fr * omt + tr * tr * tweenProgress));
-            ns[1] = /** @type {Number} */
-            tweenModifier(Math.sqrt(fg * fg * omt + tg * tg * tweenProgress));
-            ns[2] = /** @type {Number} */
-            tweenModifier(Math.sqrt(fb * fb * omt + tb * tb * tweenProgress));
-            ns[3] = /** @type {Number} */
-            tweenModifier(lerp(fn[3], tn[3], tweenProgress));
-            if (!tween._setter || internalRender) {
-              value = `rgba(${round(ns[0], 0)},${round(ns[1], 0)},${round(ns[2], 0)},${ns[3]})`;
-            }
-          } else if (tweenValueType === valueTypes.COMPLEX) {
-            value = composeComplexValue(tween, tweenProgress, tweenPrecision);
-          }
-          if (tweenHasComposition) {
-            tween._number = number;
-          }
-          if (!internalRender && tweenComposition !== compositionTypes.blend) {
-            const tweenProperty = tween.property;
-            tweenTarget = tween.target;
-            if (tween._setter) {
-              tween._setter(tweenTarget, number, tween);
-            } else if (tweenIsObject) {
-              tweenTarget[tweenProperty] = value;
-            } else if (tweenType === tweenTypes.ATTRIBUTE) {
-              tweenTarget.setAttribute(
-                tweenProperty,
-                /** @type {String} */
-                value
-              );
-            } else {
-              tweenStyle = /** @type {DOMTarget} */
-              tweenTarget.style;
-              if (tweenType === tweenTypes.TRANSFORM) {
-                if (tweenTarget !== tweenTargetTransforms) {
-                  tweenTargetTransforms = tweenTarget;
-                  tweenTargetTransformsProperties = tweenTarget[transformsSymbol];
-                }
-                tweenTargetTransformsProperties[tweenProperty] = value;
-                tweenTransformsNeedUpdate = 1;
-              } else if (tweenType === tweenTypes.CSS) {
-                tweenStyle[tweenProperty] = value;
-              } else if (tweenType === tweenTypes.CSS_VAR) {
-                tweenStyle.setProperty(
-                  tweenProperty,
-                  /** @type {String} */
-                  value
-                );
-              }
-            }
-            if (isCurrentTimeAboveZero) hasRendered = 1;
-          } else {
-            tween._value = value;
-          }
-        } else if (tweenCurrentTime && tweenPrevRep && !tweenPrevRepIsCrossParent && iterationTime < tween._startTime) {
-          tween._currentTime = 0;
-        }
-        if (tweenTransformsNeedUpdate && tween._renderTransforms) {
-          tweenStyle.transform = buildTransformString(tweenTargetTransformsProperties);
-          tweenTransformsNeedUpdate = 0;
-        }
-        tween = tween._next;
-      }
-      if (!muteCallbacks && hasRendered) {
-        tickable.onRender(
-          /** @type {JSAnimation} */
-          tickable
-        );
-      }
-    }
-    if (!muteCallbacks && isCurrentTimeAboveZero) {
-      tickable.onUpdate(
-        /** @type {CallbackArgument} */
-        tickable
-      );
-    }
-  }
-  if (parent && isSetter) {
-    if (!muteCallbacks && // (tickableAbsoluteTime > 0 instead) of (tickableAbsoluteTime >= duration) to prevent floating point precision issues
-    // see: https://github.com/juliangarnier/anime/issues/1088
-    (parent.began && !isRunningBackwards && tickableAbsoluteTime > 0 && !completed || isRunningBackwards && tickableAbsoluteTime <= minValue && completed)) {
-      tickable.onComplete(
-        /** @type {CallbackArgument} */
-        tickable
-      );
-      tickable.completed = !isRunningBackwards;
-    }
-  } else if (isCurrentTimeAboveZero && isCurrentTimeEqualOrAboveDuration) {
-    if (iterationCount === Infinity) {
-      tickable._startTime += tickable.duration;
-    } else if (tickable._currentIteration >= iterationCount - 1) {
-      tickable.paused = true;
-      if (!completed && !_hasChildren) {
-        tickable.completed = true;
-        if (!muteCallbacks && !(parent && (isRunningBackwards || !parent.began))) {
-          tickable.onComplete(
-            /** @type {CallbackArgument} */
-            tickable
-          );
-          tickable._resolve(
-            /** @type {CallbackArgument} */
-            tickable
-          );
-        }
-      }
-    }
-  } else {
-    tickable.completed = false;
-  }
-  return hasRendered;
-};
-var tick = (tickable, time, muteCallbacks, internalRender, tickMode) => {
-  const _currentIteration = tickable._currentIteration;
-  render(tickable, time, muteCallbacks, internalRender, tickMode);
-  if (tickable._hasChildren) {
-    const tl = (
-      /** @type {Timeline} */
-      tickable
-    );
-    const tlIsRunningBackwards = tl.backwards;
-    const tlChildrenTime = internalRender ? time : tl._iterationTime;
-    const tlCildrenTickTime = now();
-    let tlChildrenHasRendered = 0;
-    let tlChildrenHaveCompleted = true;
-    if (!internalRender && tl._currentIteration !== _currentIteration) {
-      const tlIterationDuration = tl.iterationDuration;
-      forEachChildren(tl, (child) => {
-        if (!tlIsRunningBackwards) {
-          if (!child.completed && !child.backwards && child._currentTime < child.iterationDuration) {
-            render(child, tlIterationDuration, muteCallbacks, 1, tickModes.FORCE);
-          }
-          child.began = false;
-          child.completed = false;
-        } else {
-          const childDuration = child.duration;
-          const childStartTime = child._offset + child._delay;
-          const childEndTime = childStartTime + childDuration;
-          if (!muteCallbacks && childDuration <= minValue && (!childStartTime || childEndTime === tlIterationDuration)) {
-            child.onComplete(child);
-          }
-        }
-      });
-      if (!muteCallbacks) tl.onLoop(
-        /** @type {CallbackArgument} */
-        tl
-      );
-    }
-    forEachChildren(tl, (child) => {
-      const childTime = round((tlChildrenTime - child._offset) * child._speed, 12);
-      if (tlIsRunningBackwards && childTime > child._delay + child.duration) return;
-      const childTickMode = child._fps < tl._fps ? child.requestTick(tlCildrenTickTime) : tickMode;
-      tlChildrenHasRendered += render(child, childTime, muteCallbacks, internalRender, childTickMode);
-      if (!child.completed && tlChildrenHaveCompleted) tlChildrenHaveCompleted = false;
-    }, tlIsRunningBackwards);
-    if (!muteCallbacks && tlChildrenHasRendered) tl.onRender(
-      /** @type {CallbackArgument} */
-      tl
-    );
-    if ((tlChildrenHaveCompleted || tlIsRunningBackwards) && tl._currentTime >= tl.duration) {
-      tl.paused = true;
-      if (!tl.completed) {
-        tl.completed = true;
-        if (!muteCallbacks) {
-          tl.onComplete(
-            /** @type {CallbackArgument} */
-            tl
-          );
-          tl._resolve(
-            /** @type {CallbackArgument} */
-            tl
-          );
-        }
-      }
-    }
-  }
-};
-
-// node_modules/animejs/dist/modules/core/styles.js
-var propertyNamesCache = {};
-var sanitizePropertyName = (propertyName, target, tweenType) => {
-  if (tweenType === tweenTypes.TRANSFORM) {
-    const t = shortTransforms.get(propertyName);
-    return t ? t : propertyName;
-  } else if (tweenType === tweenTypes.CSS || // Handle special cases where properties like "strokeDashoffset" needs to be set as "stroke-dashoffset"
-  // but properties like "baseFrequency" should stay in lowerCamelCase
-  tweenType === tweenTypes.ATTRIBUTE && (isSvg(target) && propertyName in /** @type {DOMTarget} */
-  target.style)) {
-    const cachedPropertyName = propertyNamesCache[propertyName];
-    if (cachedPropertyName) {
-      return cachedPropertyName;
-    } else {
-      const lowerCaseName = propertyName ? toLowerCase(propertyName) : propertyName;
-      propertyNamesCache[propertyName] = lowerCaseName;
-      return lowerCaseName;
-    }
-  } else {
-    return propertyName;
-  }
-};
-var revertValues = (renderable, inlineStylesOnly = false) => {
-  if (renderable._hasChildren) {
-    forEachChildren(renderable, (child) => revertValues(child, inlineStylesOnly), true);
-  } else {
-    const animation = (
-      /** @type {JSAnimation} */
-      renderable
-    );
-    animation.pause();
-    forEachChildren(animation, (tween) => {
-      const tweenProperty = tween.property;
-      const tweenTarget = tween.target;
-      const tweenType = tween._tweenType;
-      const originalInlinedValue = tween._inlineValue;
-      const tweenHadNoInlineValue = isNil(originalInlinedValue) || originalInlinedValue === emptyString;
-      if (tween._setter) {
-        if (!inlineStylesOnly && !tweenHadNoInlineValue) {
-          decomposeRawValue(originalInlinedValue, decomposedOriginalValue);
-          if (decomposedOriginalValue.d) {
-            const src = decomposedOriginalValue.d;
-            const dst = tween._numbers;
-            for (let i = 0, l = src.length; i < l; i++) dst[i] = src[i];
-          } else {
-            tween._number = decomposedOriginalValue.n;
-          }
-          tween._setter(tween.target, tween._number, tween);
-        }
-      } else if (tweenType === tweenTypes.OBJECT) {
-        if (!inlineStylesOnly && !tweenHadNoInlineValue) {
-          tweenTarget[tweenProperty] = originalInlinedValue;
-        }
-      } else if (tweenTarget[isDomSymbol]) {
-        if (tweenType === tweenTypes.ATTRIBUTE) {
-          if (!inlineStylesOnly) {
-            if (tweenHadNoInlineValue) {
-              tweenTarget.removeAttribute(tweenProperty);
-            } else {
-              tweenTarget.setAttribute(
-                tweenProperty,
-                /** @type {String} */
-                originalInlinedValue
-              );
-            }
-          }
-        } else {
-          const targetStyle = (
-            /** @type {DOMTarget} */
-            tweenTarget.style
-          );
-          if (tweenType === tweenTypes.TRANSFORM) {
-            const cachedTransforms = tweenTarget[transformsSymbol];
-            if (tweenHadNoInlineValue) {
-              delete cachedTransforms[tweenProperty];
-            } else {
-              cachedTransforms[tweenProperty] = originalInlinedValue;
-            }
-            if (tween._renderTransforms) {
-              if (!Object.keys(cachedTransforms).length) {
-                targetStyle.removeProperty("transform");
-              } else {
-                targetStyle.transform = buildTransformString(cachedTransforms);
-              }
-            }
-          } else {
-            if (tweenHadNoInlineValue) {
-              targetStyle.removeProperty(toLowerCase(tweenProperty));
-            } else {
-              targetStyle[tweenProperty] = originalInlinedValue;
-            }
-          }
-        }
-      }
-      if (tweenTarget[isDomSymbol] && animation._tail === tween) {
-        animation.targets.forEach((t) => {
-          if (t.getAttribute && t.getAttribute("style") === emptyString) {
-            t.removeAttribute("style");
-          }
-        });
-      }
-    });
-  }
-  return renderable;
-};
-
-// node_modules/animejs/dist/modules/core/clock.js
-var Clock = class {
-  /** @param {Number} [initTime] */
-  constructor(initTime = 0) {
-    this.deltaTime = 0;
-    this._currentTime = initTime;
-    this._lastTickTime = initTime;
-    this._startTime = initTime;
-    this._lastTime = initTime;
-    this._frameDuration = K / maxFps;
-    this._fps = maxFps;
-    this._speed = 1;
-    this._hasChildren = false;
-    this._head = null;
-    this._tail = null;
-  }
-  get fps() {
-    return this._fps;
-  }
-  set fps(frameRate) {
-    const fr = +frameRate;
-    const fps = fr < minValue ? minValue : fr;
-    const frameDuration = K / fps;
-    if (fps > defaults.frameRate) defaults.frameRate = fps;
-    this._fps = fps;
-    this._frameDuration = frameDuration;
-  }
-  get speed() {
-    return this._speed;
-  }
-  set speed(playbackRate) {
-    const pbr = +playbackRate;
-    this._speed = pbr < minValue ? minValue : pbr;
-  }
-  /**
-   * @param  {Number} time
-   * @return {tickModes}
-   */
-  requestTick(time) {
-    const frameDuration = this._frameDuration;
-    const elapsed = time - this._lastTickTime;
-    const scaled = frameDuration * 0.25;
-    const tolerance = scaled < 4 ? scaled : 4;
-    if (elapsed + tolerance < frameDuration) return tickModes.NONE;
-    this._lastTickTime = elapsed >= frameDuration ? time - elapsed % frameDuration : time;
-    return tickModes.AUTO;
-  }
-  /**
-   * @param  {Number} time
-   * @return {Number}
-   */
-  computeDeltaTime(time) {
-    const delta = time - this._lastTime;
-    this.deltaTime = delta;
-    this._lastTime = time;
-    return delta;
-  }
-};
-
-// node_modules/animejs/dist/modules/animation/additive.js
-var additive = {
-  animation: null,
-  update: noop
-};
-var addAdditiveAnimation = (lookups2) => {
-  let animation = additive.animation;
-  if (!animation) {
-    animation = {
-      duration: minValue,
-      computeDeltaTime: noop,
-      _offset: 0,
-      _delay: 0,
-      _head: null,
-      _tail: null
-    };
-    additive.animation = animation;
-    additive.update = () => {
-      lookups2.forEach((propertyAnimation) => {
-        for (let propertyName in propertyAnimation) {
-          const tweens = propertyAnimation[propertyName];
-          const lookupTween = tweens._head;
-          if (lookupTween) {
-            const valueType = lookupTween._valueType;
-            const additiveValues = valueType === valueTypes.COMPLEX || valueType === valueTypes.COLOR ? cloneArray(lookupTween._fromNumbers) : null;
-            let additiveValue = lookupTween._fromNumber;
-            let tween = tweens._tail;
-            while (tween && tween !== lookupTween) {
-              if (additiveValues) {
-                for (let i = 0, l = tween._numbers.length; i < l; i++) additiveValues[i] += tween._numbers[i];
-              } else {
-                additiveValue += tween._number;
-              }
-              tween = tween._prevAdd;
-            }
-            lookupTween._toNumber = additiveValue;
-            lookupTween._toNumbers = additiveValues;
-          }
-        }
-      });
-      render(animation, 1, 1, 0, tickModes.FORCE);
-    };
-  }
-  return animation;
-};
-
-// node_modules/animejs/dist/modules/engine/engine.js
-var engineTickMethod = /* @__PURE__ */ (() => isBrowser ? requestAnimationFrame : setImmediate)();
-var engineCancelMethod = /* @__PURE__ */ (() => isBrowser ? cancelAnimationFrame : clearImmediate)();
-var Engine = class extends Clock {
-  /** @param {Number} [initTime] */
-  constructor(initTime) {
-    super(initTime);
-    this.useDefaultMainLoop = true;
-    this.pauseOnDocumentHidden = true;
-    this.defaults = defaults;
-    this.paused = true;
-    this.reqId = 0;
-  }
-  update() {
-    const time = this._currentTime = now();
-    if (this.requestTick(time)) {
-      this.computeDeltaTime(time);
-      const engineSpeed = this._speed;
-      const engineFps = this._fps;
-      let activeTickable = (
-        /** @type {Tickable} */
-        this._head
-      );
-      while (activeTickable) {
-        const nextTickable = activeTickable._next;
-        if (!activeTickable.paused) {
-          tick(
-            activeTickable,
-            (time - activeTickable._startTime) * activeTickable._speed * engineSpeed,
-            0,
-            // !muteCallbacks
-            0,
-            // !internalRender
-            activeTickable._fps < engineFps ? activeTickable.requestTick(time) : tickModes.AUTO
-          );
-        } else {
-          removeChild(this, activeTickable);
-          this._hasChildren = !!this._tail;
-          activeTickable._running = false;
-          if (activeTickable.completed && !activeTickable._cancelled) {
-            activeTickable.cancel();
-          }
-        }
-        activeTickable = nextTickable;
-      }
-      additive.update();
-    }
-  }
-  wake() {
-    if (this.useDefaultMainLoop && !this.reqId) {
-      this.requestTick(now());
-      this.reqId = engineTickMethod(tickEngine);
-    }
-    return this;
-  }
-  pause() {
-    if (!this.reqId) return;
-    this.paused = true;
-    return killEngine();
-  }
-  resume() {
-    if (!this.paused) return;
-    this.paused = false;
-    forEachChildren(this, (child) => child.resetTime());
-    return this.wake();
-  }
-  // Getter and setter for speed
-  get speed() {
-    return this._speed * (globals.timeScale === 1 ? 1 : K);
-  }
-  set speed(playbackRate) {
-    const speed = playbackRate * globals.timeScale;
-    if (this._speed === speed) return;
-    this._speed = speed;
-    forEachChildren(this, (child) => child.speed = child._speed);
-  }
-  // Getter and setter for timeUnit
-  get timeUnit() {
-    return globals.timeScale === 1 ? "ms" : "s";
-  }
-  set timeUnit(unit) {
-    const secondsScale = 1e-3;
-    const isSecond = unit === "s";
-    const newScale = isSecond ? secondsScale : 1;
-    if (globals.timeScale !== newScale) {
-      globals.timeScale = newScale;
-      globals.tickThreshold = 200 * newScale;
-      const scaleFactor = isSecond ? secondsScale : K;
-      this.defaults.duration *= scaleFactor;
-      this._speed *= scaleFactor;
-    }
-  }
-  // Getter and setter for precision
-  get precision() {
-    return globals.precision;
-  }
-  set precision(precision) {
-    globals.precision = precision;
-  }
-};
-var engine = /* @__PURE__ */ (() => {
-  const engine2 = new Engine(now());
-  if (isBrowser) {
-    globalVersions.engine = engine2;
-    doc.addEventListener("visibilitychange", () => {
-      if (!engine2.pauseOnDocumentHidden) return;
-      doc.hidden ? engine2.pause() : engine2.resume();
-    });
-  }
-  return engine2;
-})();
-var tickEngine = () => {
-  if (engine._head) {
-    engine.reqId = engineTickMethod(tickEngine);
-    engine.update();
-  } else {
-    engine.reqId = 0;
-  }
-};
-var killEngine = () => {
-  engineCancelMethod(
-    /** @type {NodeJS.Immediate & Number} */
-    engine.reqId
-  );
-  engine.reqId = 0;
-  return engine;
-};
-
-// node_modules/animejs/dist/modules/animation/composition.js
-var lookups = {
-  /** @type {TweenReplaceLookups} */
-  _rep: /* @__PURE__ */ new WeakMap(),
-  /** @type {TweenAdditiveLookups} */
-  _add: /* @__PURE__ */ new Map()
-};
-var getTweenSiblings = (target, property, lookup = "_rep") => {
-  const lookupMap = lookups[lookup];
-  let targetLookup = lookupMap.get(target);
-  if (!targetLookup) {
-    targetLookup = {};
-    lookupMap.set(target, targetLookup);
-  }
-  return targetLookup[property] ? targetLookup[property] : targetLookup[property] = {
-    _head: null,
-    _tail: null
-  };
-};
-var addTweenSortMethod = (p, c) => {
-  return p._isOverridden || p._absoluteStartTime > c._absoluteStartTime;
-};
-var overrideTween = (tween) => {
-  tween._isOverlapped = 1;
-  tween._isOverridden = 1;
-  tween._changeDuration = minValue;
-  tween._currentTime = minValue;
-};
-var composeTween = (tween, siblings) => {
-  const tweenCompositionType = tween._composition;
-  if (tweenCompositionType === compositionTypes.replace) {
-    const tweenAbsStartTime = tween._absoluteStartTime;
-    addChild(siblings, tween, addTweenSortMethod, "_prevRep", "_nextRep");
-    const prevSibling = tween._prevRep;
-    if (prevSibling) {
-      const prevParent = prevSibling.parent;
-      const prevAbsEndTime = prevSibling._absoluteEndTime;
-      if (
-        // Check if the previous tween is from a different animation
-        tween.parent.id !== prevParent.id && // Check if the animation has loops
-        prevParent.iterationCount > 1 && // Check if _absoluteChangeEndTime of last loop overlaps the current tween
-        prevAbsEndTime + (prevParent.duration - prevParent.iterationDuration) > tweenAbsStartTime
-      ) {
-        overrideTween(prevSibling);
-        let prevPrevSibling = prevSibling._prevRep;
-        while (prevPrevSibling && prevPrevSibling.parent.id === prevParent.id) {
-          overrideTween(prevPrevSibling);
-          prevPrevSibling = prevPrevSibling._prevRep;
-        }
-      }
-      const absoluteUpdateStartTime = tween._absoluteUpdateStartTime;
-      if (prevAbsEndTime > absoluteUpdateStartTime) {
-        const prevChangeStartTime = prevSibling._startTime;
-        const prevTLOffset = prevAbsEndTime - (prevChangeStartTime + prevSibling._updateDuration);
-        const updatedPrevChangeDuration = round(absoluteUpdateStartTime - prevTLOffset - prevChangeStartTime, 12);
-        prevSibling._changeDuration = updatedPrevChangeDuration;
-        prevSibling._currentTime = updatedPrevChangeDuration;
-        prevSibling._isOverlapped = 1;
-        if (updatedPrevChangeDuration < minValue) {
-          overrideTween(prevSibling);
-        }
-      }
-      const tweenParentTL = tween.parent.parent;
-      if (!tweenParentTL || tweenParentTL !== prevParent.parent) {
-        let pausePrevParentAnimation = true;
-        forEachChildren(prevParent, (t) => {
-          if (!t._isOverlapped) pausePrevParentAnimation = false;
-        });
-        if (pausePrevParentAnimation) {
-          const prevParentTL = prevParent.parent;
-          if (prevParentTL) {
-            let pausePrevParentTL = true;
-            forEachChildren(prevParentTL, (a) => {
-              if (a !== prevParent) {
-                forEachChildren(a, (t) => {
-                  if (!t._isOverlapped) pausePrevParentTL = false;
-                });
-              }
-            });
-            if (pausePrevParentTL) {
-              prevParentTL.cancel();
-            }
-          } else {
-            prevParent.cancel();
-          }
-        }
-      }
-    }
-  } else if (tweenCompositionType === compositionTypes.blend) {
-    const additiveTweenSiblings = getTweenSiblings(tween.target, tween.property, "_add");
-    const additiveAnimation = addAdditiveAnimation(lookups._add);
-    let lookupTween = additiveTweenSiblings._head;
-    if (!lookupTween) {
-      lookupTween = { ...tween };
-      lookupTween._composition = compositionTypes.replace;
-      lookupTween._updateDuration = minValue;
-      lookupTween._startTime = 0;
-      lookupTween._numbers = cloneArray(tween._fromNumbers);
-      lookupTween._number = 0;
-      lookupTween._next = null;
-      lookupTween._prev = null;
-      addChild(additiveTweenSiblings, lookupTween);
-      addChild(additiveAnimation, lookupTween);
-    }
-    const toNumber = tween._toNumber;
-    tween._fromNumber = lookupTween._fromNumber - toNumber;
-    tween._toNumber = 0;
-    tween._numbers = cloneArray(tween._fromNumbers);
-    tween._number = 0;
-    lookupTween._fromNumber = toNumber;
-    if (tween._toNumbers.length) {
-      const toNumbers = cloneArray(tween._toNumbers);
-      toNumbers.forEach((value, i) => {
-        tween._fromNumbers[i] = lookupTween._fromNumbers[i] - value;
-        tween._toNumbers[i] = 0;
-      });
-      lookupTween._fromNumbers = toNumbers;
-    }
-    addChild(additiveTweenSiblings, tween, null, "_prevAdd", "_nextAdd");
-  }
-  return tween;
-};
-var removeTweenSliblings = (tween) => {
-  const tweenComposition = tween._composition;
-  if (tweenComposition !== compositionTypes.none) {
-    const tweenTarget = tween.target;
-    const tweenProperty = tween.property;
-    const replaceTweensLookup = lookups._rep;
-    const replaceTargetProps = replaceTweensLookup.get(tweenTarget);
-    const tweenReplaceSiblings = replaceTargetProps[tweenProperty];
-    removeChild(tweenReplaceSiblings, tween, "_prevRep", "_nextRep");
-    if (tweenComposition === compositionTypes.blend) {
-      const addTweensLookup = lookups._add;
-      const addTargetProps = addTweensLookup.get(tweenTarget);
-      if (!addTargetProps) return;
-      const additiveTweenSiblings = addTargetProps[tweenProperty];
-      const additiveAnimation = additive.animation;
-      removeChild(additiveTweenSiblings, tween, "_prevAdd", "_nextAdd");
-      const lookupTween = additiveTweenSiblings._head;
-      if (lookupTween && lookupTween === additiveTweenSiblings._tail) {
-        removeChild(additiveTweenSiblings, lookupTween, "_prevAdd", "_nextAdd");
-        removeChild(additiveAnimation, lookupTween);
-        let shouldClean = true;
-        for (let prop in addTargetProps) {
-          if (addTargetProps[prop]._head) {
-            shouldClean = false;
-            break;
-          }
-        }
-        if (shouldClean) {
-          addTweensLookup.delete(tweenTarget);
-        }
-      }
-    }
-  }
-  return tween;
-};
-
-// node_modules/animejs/dist/modules/timer/timer.js
-var resetTimerProperties = (timer) => {
-  timer.paused = true;
-  timer.began = false;
-  timer.completed = false;
-  return timer;
-};
-var reviveTimer = (timer) => {
-  if (!timer._cancelled) return timer;
-  if (timer._hasChildren) {
-    forEachChildren(timer, reviveTimer);
-  } else {
-    forEachChildren(timer, (tween) => {
-      if (tween._composition !== compositionTypes.none) {
-        composeTween(tween, getTweenSiblings(tween.target, tween.property));
-      }
-    });
-  }
-  timer._cancelled = 0;
-  return timer;
-};
-var timerId = 0;
-var sortByPriority = (prev, child) => prev._priority > child._priority;
-var Timer = class extends Clock {
-  /**
-   * @param {TimerParams} [parameters]
-   * @param {Timeline} [parent]
-   * @param {Number} [parentPosition]
-   */
-  constructor(parameters = {}, parent = null, parentPosition = 0) {
-    super(0);
-    ++timerId;
-    const {
-      id,
-      delay,
-      duration,
-      reversed,
-      alternate,
-      loop,
-      loopDelay,
-      autoplay,
-      frameRate,
-      playbackRate,
-      priority,
-      onComplete,
-      onLoop,
-      onPause,
-      onBegin,
-      onBeforeUpdate,
-      onUpdate
-    } = parameters;
-    if (scope.current) scope.current.register(this);
-    const timerInitTime = parent ? 0 : engine._lastTickTime;
-    const timerDefaults = parent ? parent.defaults : globals.defaults;
-    const timerDelay = (
-      /** @type {Number} */
-      isFnc(delay) || isUnd(delay) ? timerDefaults.delay : +delay
-    );
-    const timerDuration = isFnc(duration) || isUnd(duration) ? Infinity : +duration;
-    const timerLoop = setValue(loop, timerDefaults.loop);
-    const timerLoopDelay = setValue(loopDelay, timerDefaults.loopDelay);
-    let timerIterationCount = timerLoop === true || timerLoop === Infinity || /** @type {Number} */
-    timerLoop < 0 ? Infinity : (
-      /** @type {Number} */
-      timerLoop + 1
-    );
-    let offsetPosition = 0;
-    if (parent) {
-      offsetPosition = parentPosition;
-    } else {
-      if (!engine.reqId) engine.requestTick(now());
-      offsetPosition = (engine._lastTickTime - engine._startTime) * globals.timeScale;
-    }
-    this.id = !isUnd(id) ? id : timerId;
-    this.parent = parent;
-    this.duration = clampInfinity((timerDuration + timerLoopDelay) * timerIterationCount - timerLoopDelay) || minValue;
-    this.backwards = false;
-    this.paused = true;
-    this.began = false;
-    this.completed = false;
-    this.onBegin = onBegin || timerDefaults.onBegin;
-    this.onBeforeUpdate = onBeforeUpdate || timerDefaults.onBeforeUpdate;
-    this.onUpdate = onUpdate || timerDefaults.onUpdate;
-    this.onLoop = onLoop || timerDefaults.onLoop;
-    this.onPause = onPause || timerDefaults.onPause;
-    this.onComplete = onComplete || timerDefaults.onComplete;
-    this.iterationDuration = timerDuration;
-    this.iterationCount = timerIterationCount;
-    this._autoplay = parent ? false : setValue(autoplay, timerDefaults.autoplay);
-    this._offset = offsetPosition;
-    this._delay = timerDelay;
-    this._loopDelay = timerLoopDelay;
-    this._iterationTime = 0;
-    this._currentIteration = 0;
-    this._resolve = noop;
-    this._running = false;
-    this._reversed = +setValue(reversed, timerDefaults.reversed);
-    this._reverse = this._reversed;
-    this._cancelled = 0;
-    this._alternate = setValue(alternate, timerDefaults.alternate);
-    this._prev = null;
-    this._next = null;
-    this._lastTickTime = timerInitTime;
-    this._startTime = timerInitTime;
-    this._lastTime = timerInitTime;
-    this._fps = setValue(frameRate, timerDefaults.frameRate);
-    this._speed = setValue(playbackRate, timerDefaults.playbackRate);
-    this._priority = +setValue(priority, 1);
-  }
-  get cancelled() {
-    return !!this._cancelled;
-  }
-  set cancelled(cancelled) {
-    cancelled ? this.cancel() : this.reset(true).play();
-  }
-  get currentTime() {
-    return clamp(round(this._currentTime, globals.precision), -this._delay, this.duration);
-  }
-  set currentTime(time) {
-    const paused = this.paused;
-    this.pause().seek(+time);
-    if (!paused) this.resume();
-  }
-  get iterationCurrentTime() {
-    return clamp(round(this._iterationTime, globals.precision), 0, this.iterationDuration);
-  }
-  set iterationCurrentTime(time) {
-    this.currentTime = this.iterationDuration * this._currentIteration + time;
-  }
-  get progress() {
-    return clamp(round(this._currentTime / this.duration, 10), 0, 1);
-  }
-  set progress(progress) {
-    this.currentTime = this.duration * progress;
-  }
-  get iterationProgress() {
-    return clamp(round(this._iterationTime / this.iterationDuration, 10), 0, 1);
-  }
-  set iterationProgress(progress) {
-    const iterationDuration = this.iterationDuration;
-    this.currentTime = iterationDuration * this._currentIteration + iterationDuration * progress;
-  }
-  get currentIteration() {
-    return this._currentIteration;
-  }
-  set currentIteration(iterationCount) {
-    this.currentTime = this.iterationDuration * clamp(+iterationCount, 0, this.iterationCount - 1);
-  }
-  get reversed() {
-    return !!this._reversed;
-  }
-  set reversed(reverse) {
-    reverse ? this.reverse() : this.play();
-  }
-  get speed() {
-    return super.speed;
-  }
-  set speed(playbackRate) {
-    super.speed = playbackRate;
-    this.resetTime();
-  }
-  /**
-   * @param  {Boolean} [softReset]
-   * @return {this}
-   */
-  reset(softReset = false) {
-    reviveTimer(this);
-    if (this._reversed && !this._reverse) this.reversed = false;
-    this._iterationTime = this.iterationDuration;
-    tick(this, 0, 1, ~~softReset, tickModes.FORCE);
-    resetTimerProperties(this);
-    if (this._hasChildren) {
-      forEachChildren(this, resetTimerProperties);
-    }
-    return this;
-  }
-  /**
-   * @param  {Boolean} internalRender
-   * @return {this}
-   */
-  init(internalRender = false) {
-    this.fps = this._fps;
-    this.speed = this._speed;
-    if (!internalRender && this._hasChildren) {
-      tick(this, this.duration, 1, ~~internalRender, tickModes.FORCE);
-    }
-    this.reset(internalRender);
-    const autoplay = this._autoplay;
-    if (autoplay === true) {
-      this.resume();
-    } else if (autoplay && !isUnd(
-      /** @type {ScrollObserver} */
-      autoplay.linked
-    )) {
-      autoplay.link(this);
-    }
-    return this;
-  }
-  /** @return {this} */
-  resetTime() {
-    const timeScale = 1 / (this._speed * engine._speed);
-    this._startTime = now() - (this._currentTime + this._delay) * timeScale;
-    return this;
-  }
-  /** @return {this} */
-  pause() {
-    if (this.paused) return this;
-    this.paused = true;
-    this.onPause(this);
-    return this;
-  }
-  /** @return {this} */
-  resume() {
-    if (!this.paused) return this;
-    this.paused = false;
-    if (this.duration <= minValue && !this._hasChildren) {
-      tick(this, minValue, 0, 0, tickModes.FORCE);
-    } else {
-      if (!this._running) {
-        addChild(engine, this, sortByPriority);
-        engine._hasChildren = true;
-        this._running = true;
-      }
-      this.resetTime();
-      this._startTime -= 12;
-      engine.wake();
-    }
-    return this;
-  }
-  /** @return {this} */
-  restart() {
-    return this.reset().resume();
-  }
-  /**
-   * @param  {Number} time
-   * @param  {Boolean|Number} [muteCallbacks]
-   * @param  {Boolean|Number} [internalRender]
-   * @return {this}
-   */
-  seek(time, muteCallbacks = 0, internalRender = 0) {
-    reviveTimer(this);
-    this.completed = false;
-    const isPaused = this.paused;
-    this.paused = true;
-    tick(this, time + this._delay, ~~muteCallbacks, ~~internalRender, tickModes.AUTO);
-    return isPaused ? this : this.resume();
-  }
-  /** @return {this} */
-  alternate() {
-    const reversed = this._reversed;
-    const count = this.iterationCount;
-    const duration = this.iterationDuration;
-    const iterations = count === Infinity ? floor(maxValue / duration) : count;
-    this._reversed = +(this._alternate && !(iterations % 2) ? reversed : !reversed);
-    if (count === Infinity) {
-      this.iterationProgress = this._reversed ? 1 - this.iterationProgress : this.iterationProgress;
-    } else {
-      this.seek(duration * iterations - this._currentTime);
-    }
-    this.resetTime();
-    return this;
-  }
-  /** @return {this} */
-  play() {
-    if (this._reversed) this.alternate();
-    return this.resume();
-  }
-  /** @return {this} */
-  reverse() {
-    if (!this._reversed) this.alternate();
-    return this.resume();
-  }
-  // TODO: Move all the animation / tweens / children related code to Animation / Timeline
-  /** @return {this} */
-  cancel() {
-    if (this._hasChildren) {
-      forEachChildren(this, (child) => child.cancel(), true);
-    } else {
-      forEachChildren(this, removeTweenSliblings);
-    }
-    this._cancelled = 1;
-    return this.pause();
-  }
-  /**
-   * @param  {Number} newDuration
-   * @return {this}
-   */
-  stretch(newDuration) {
-    const currentDuration = this.duration;
-    const normlizedDuration = normalizeTime(newDuration);
-    if (currentDuration === normlizedDuration) return this;
-    const timeScale = newDuration / currentDuration;
-    const isSetter = newDuration <= minValue;
-    this.duration = isSetter ? minValue : normlizedDuration;
-    this.iterationDuration = isSetter ? minValue : normalizeTime(this.iterationDuration * timeScale);
-    this._offset *= timeScale;
-    this._delay *= timeScale;
-    this._loopDelay *= timeScale;
-    return this;
-  }
-  /**
-    * Cancels the timer by seeking it back to 0 and reverting the attached scroller if necessary
-    * @return {this}
-    */
-  revert() {
-    tick(this, 0, 1, 0, tickModes.AUTO);
-    const ap = (
-      /** @type {ScrollObserver} */
-      this._autoplay
-    );
-    if (ap && ap.linked && ap.linked === this) ap.revert();
-    return this.cancel();
-  }
-  /**
-    * Imediatly completes the timer, cancels it and triggers the onComplete callback
-    * @param  {Boolean|Number} [muteCallbacks]
-    * @return {this}
-    */
-  complete(muteCallbacks = 0) {
-    return this.seek(this.duration, muteCallbacks).cancel();
-  }
-  /**
-   * @typedef {this & {then: null}} ResolvedTimer
-   */
-  /**
-   * @param  {Callback<ResolvedTimer>} [callback]
-   * @return Promise<this>
-   */
-  then(callback = noop) {
-    const then = this.then;
-    const onResolve = () => {
-      this.then = null;
-      callback(
-        /** @type {ResolvedTimer} */
-        this
-      );
-      this.then = then;
-      this._resolve = noop;
-    };
-    return new Promise((r) => {
-      this._resolve = () => r(onResolve());
-      if (this.completed) this._resolve();
-      return this;
-    });
-  }
-};
-
-// node_modules/animejs/dist/modules/core/targets.js
-function getNodeList(v) {
-  const n = isStr(v) ? scope.root.querySelectorAll(v) : v;
-  if (n instanceof NodeList || n instanceof HTMLCollection) return n;
-}
-function parseTargets(targets) {
-  if (isNil(targets)) return (
-    /** @type {TargetsArray} */
-    []
-  );
-  if (!isBrowser) return (
-    /** @type {JSTargetsArray} */
-    isArr(targets) && targets.flat(Infinity) || [targets]
-  );
-  if (isArr(targets)) {
-    const flattened = targets.flat(Infinity);
-    const parsed = [];
-    for (let i = 0, l = flattened.length; i < l; i++) {
-      const item = flattened[i];
-      if (!isNil(item)) {
-        const nodeList2 = getNodeList(item);
-        if (nodeList2) {
-          for (let j = 0, jl = nodeList2.length; j < jl; j++) {
-            const subItem = nodeList2[j];
-            if (!isNil(subItem)) {
-              let isDuplicate = false;
-              for (let k2 = 0, kl = parsed.length; k2 < kl; k2++) {
-                if (parsed[k2] === subItem) {
-                  isDuplicate = true;
-                  break;
-                }
-              }
-              if (!isDuplicate) {
-                parsed.push(subItem);
-              }
-            }
-          }
-        } else {
-          let isDuplicate = false;
-          for (let j = 0, jl = parsed.length; j < jl; j++) {
-            if (parsed[j] === item) {
-              isDuplicate = true;
-              break;
-            }
-          }
-          if (!isDuplicate) {
-            parsed.push(item);
-          }
-        }
-      }
-    }
-    return parsed;
-  }
-  const nodeList = getNodeList(targets);
-  if (nodeList) return (
-    /** @type {DOMTargetsArray} */
-    Array.from(nodeList)
-  );
-  return (
-    /** @type {TargetsArray} */
-    [targets]
-  );
-}
-function registerTargets(targets) {
-  const parsedTargetsArray = parseTargets(targets);
-  const parsedTargetsLength = parsedTargetsArray.length;
-  for (let i = 0; i < parsedTargetsLength; i++) {
-    const target = parsedTargetsArray[i];
-    if (!target[isRegisteredTargetSymbol]) {
-      target[isRegisteredTargetSymbol] = true;
-      const isSvgType = isSvg(target);
-      const isDom = (
-        /** @type {DOMTarget} */
-        target.nodeType || isSvgType
-      );
-      if (isDom) {
-        target[isDomSymbol] = true;
-        target[isSvgSymbol] = isSvgType;
-        target[transformsSymbol] = {};
-      }
-    }
-  }
-  return parsedTargetsArray;
-}
-
-// node_modules/animejs/dist/modules/core/units.js
-var angleUnitsMap = { "deg": 1, "rad": 180 / PI, "turn": 360 };
-var convertedValuesCache = {};
-var convertValueUnit = (el, decomposedValue, unit, force = false) => {
-  const currentUnit = decomposedValue.u;
-  const currentNumber = decomposedValue.n;
-  if (decomposedValue.t === valueTypes.UNIT && currentUnit === unit) {
-    return decomposedValue;
-  }
-  const cachedKey = currentNumber + currentUnit + unit;
-  const cached = convertedValuesCache[cachedKey];
-  if (!isUnd(cached) && !force) {
-    decomposedValue.n = cached;
-  } else {
-    let convertedValue;
-    if (currentUnit in angleUnitsMap) {
-      convertedValue = currentNumber * angleUnitsMap[currentUnit] / angleUnitsMap[unit];
-    } else {
-      const baseline = 100;
-      const tempEl = (
-        /** @type {DOMTarget} */
-        el.cloneNode()
-      );
-      const parentNode = el.parentNode;
-      const parentEl = parentNode && parentNode !== doc ? parentNode : doc.body;
-      parentEl.appendChild(tempEl);
-      const elStyle = tempEl.style;
-      elStyle.width = baseline + currentUnit;
-      const currentUnitWidth = (
-        /** @type {HTMLElement} */
-        tempEl.offsetWidth || baseline
-      );
-      elStyle.width = baseline + unit;
-      const newUnitWidth = (
-        /** @type {HTMLElement} */
-        tempEl.offsetWidth || baseline
-      );
-      const factor = currentUnitWidth / newUnitWidth;
-      parentEl.removeChild(tempEl);
-      convertedValue = factor * currentNumber;
-    }
-    decomposedValue.n = convertedValue;
-    convertedValuesCache[cachedKey] = convertedValue;
-  }
-  decomposedValue.t === valueTypes.UNIT;
-  decomposedValue.u = unit;
-  return decomposedValue;
-};
-
-// node_modules/animejs/dist/modules/easings/none.js
-var none = (t) => t;
-
-// node_modules/animejs/dist/modules/easings/eases/parser.js
-var easeInPower = (p = 1.68) => (t) => pow(t, +p);
-var easeTypes = {
-  in: (easeIn) => (t) => easeIn(t),
-  out: (easeIn) => (t) => 1 - easeIn(1 - t),
-  inOut: (easeIn) => (t) => t < 0.5 ? easeIn(t * 2) / 2 : 1 - easeIn(t * -2 + 2) / 2,
-  outIn: (easeIn) => (t) => t < 0.5 ? (1 - easeIn(1 - t * 2)) / 2 : (easeIn(t * 2 - 1) + 1) / 2
-};
-var halfPI = PI / 2;
-var doublePI = PI * 2;
-var easeInFunctions = {
-  [emptyString]: easeInPower,
-  Quad: easeInPower(2),
-  Cubic: easeInPower(3),
-  Quart: easeInPower(4),
-  Quint: easeInPower(5),
-  /** @type {EasingFunction} */
-  Sine: (t) => 1 - cos(t * halfPI),
-  /** @type {EasingFunction} */
-  Circ: (t) => 1 - sqrt(1 - t * t),
-  /** @type {EasingFunction} */
-  Expo: (t) => t ? pow(2, 10 * t - 10) : 0,
-  /** @type {EasingFunction} */
-  Bounce: (t) => {
-    let pow2, b = 4;
-    while (t < ((pow2 = pow(2, --b)) - 1) / 11) ;
-    return 1 / pow(4, 3 - b) - 7.5625 * pow((pow2 * 3 - 2) / 22 - t, 2);
-  },
-  /** @type {BackEasing} */
-  Back: (overshoot = 1.7) => (t) => (+overshoot + 1) * t * t * t - +overshoot * t * t,
-  /** @type {ElasticEasing} */
-  Elastic: (amplitude = 1, period = 0.3) => {
-    const a = clamp(+amplitude, 1, 10);
-    const p = clamp(+period, minValue, 2);
-    const s = p / doublePI * asin(1 / a);
-    const e2 = doublePI / p;
-    return (t) => t === 0 || t === 1 ? t : -a * pow(2, -10 * (1 - t)) * sin((1 - t - s) * e2);
-  }
-};
-var eases = /* @__PURE__ */ (() => {
-  const list = { linear: none, none };
-  for (let type in easeTypes) {
-    for (let name in easeInFunctions) {
-      const easeIn = easeInFunctions[name];
-      const easeType = easeTypes[type];
-      list[type + name] = /** @type {EasingFunctionWithParams|EasingFunction} */
-      name === emptyString || name === "Back" || name === "Elastic" ? (a, b) => easeType(
-        /** @type {EasingFunctionWithParams} */
-        easeIn(a, b)
-      ) : easeType(
-        /** @type {EasingFunction} */
-        easeIn
-      );
-    }
-  }
-  return (
-    /** @type {EasesFunctions} */
-    list
-  );
-})();
-var easesLookups = { linear: none, none };
-var parseEaseString = (string) => {
-  if (easesLookups[string]) return easesLookups[string];
-  if (string.indexOf("(") <= -1) {
-    const hasParams = easeTypes[string] || string.includes("Back") || string.includes("Elastic");
-    const parsedFn = (
-      /** @type {EasingFunction} */
-      hasParams ? (
-        /** @type {EasingFunctionWithParams} */
-        eases[string]()
-      ) : eases[string]
-    );
-    return parsedFn ? easesLookups[string] = parsedFn : none;
-  } else {
-    const split = string.slice(0, -1).split("(");
-    const parsedFn = (
-      /** @type {EasingFunctionWithParams} */
-      eases[split[0]]
-    );
-    return parsedFn ? easesLookups[string] = parsedFn(...split[1].split(",")) : none;
-  }
-};
-var deprecated = ["steps(", "irregular(", "linear(", "cubicBezier("];
-var parseEase = (ease) => {
-  if (isStr(ease)) {
-    for (let i = 0, l = deprecated.length; i < l; i++) {
-      if (stringStartsWith(ease, deprecated[i])) {
-        console.warn(`String syntax for \`ease: "${ease}"\` has been removed from the core and replaced by importing and passing the easing function directly: \`ease: ${ease}\``);
-        return none;
-      }
-    }
-  }
-  const easeFunc = isFnc(ease) ? ease : isStr(ease) ? parseEaseString(
-    /** @type {String} */
-    ease
-  ) : none;
-  return easeFunc;
-};
-
-// node_modules/animejs/dist/modules/animation/animation.js
-var fromTargetObject = createDecomposedValueTargetObject();
-var toTargetObject = createDecomposedValueTargetObject();
-var inlineStylesStore = {};
-var toFunctionStore = { func: null };
-var fromFunctionStore = { func: null };
-var keyframesTargetArray = [null];
-var fastSetValuesArray = [null, null];
-var keyObjectTarget = { to: null };
-var tweenId = 0;
-var JSAnimationId = 0;
-var keyframes;
-var key;
-var generateKeyframes = (keyframes2, parameters) => {
-  const properties = {};
-  if (isArr(keyframes2)) {
-    const propertyNames = [].concat(.../** @type {DurationKeyframes} */
-    keyframes2.map((key2) => Object.keys(key2))).filter(isKey);
-    for (let i = 0, l = propertyNames.length; i < l; i++) {
-      const propName = propertyNames[i];
-      const propArray = (
-        /** @type {DurationKeyframes} */
-        keyframes2.map((key2) => {
-          const newKey = {};
-          for (let p in key2) {
-            const keyValue = (
-              /** @type {TweenPropValue} */
-              key2[p]
-            );
-            if (isKey(p)) {
-              if (p === propName) {
-                newKey.to = keyValue;
-              }
-            } else {
-              newKey[p] = keyValue;
-            }
-          }
-          return newKey;
-        })
-      );
-      properties[propName] = /** @type {ArraySyntaxValue} */
-      propArray;
-    }
-  } else {
-    const totalDuration = (
-      /** @type {Number} */
-      setValue(parameters.duration, globals.defaults.duration)
-    );
-    const keys = Object.keys(keyframes2).map((key2) => {
-      return { o: parseFloat(key2) / 100, p: keyframes2[key2] };
-    }).sort((a, b) => a.o - b.o);
-    keys.forEach((key2) => {
-      const offset = key2.o;
-      const prop = key2.p;
-      for (let name in prop) {
-        if (isKey(name)) {
-          let propArray = (
-            /** @type {Array} */
-            properties[name]
-          );
-          if (!propArray) propArray = properties[name] = [];
-          const duration = offset * totalDuration;
-          let length = propArray.length;
-          let prevKey = propArray[length - 1];
-          const keyObj = { to: prop[name] };
-          let durProgress = 0;
-          for (let i = 0; i < length; i++) {
-            durProgress += propArray[i].duration;
-          }
-          if (length === 1) {
-            keyObj.from = prevKey.to;
-          }
-          if (prop.ease) {
-            keyObj.ease = prop.ease;
-          }
-          keyObj.duration = duration - (length ? durProgress : 0);
-          propArray.push(keyObj);
-        }
-      }
-      return key2;
-    });
-    for (let name in properties) {
-      const propArray = (
-        /** @type {Array} */
-        properties[name]
-      );
-      let prevEase;
-      for (let i = 0, l = propArray.length; i < l; i++) {
-        const prop = propArray[i];
-        const currentEase = prop.ease;
-        prop.ease = prevEase ? prevEase : void 0;
-        prevEase = currentEase;
-      }
-      if (!propArray[0].duration) {
-        propArray.shift();
-      }
-    }
-  }
-  return properties;
-};
-var JSAnimation = class extends Timer {
-  /**
-   * @param {TargetsParam} targets
-   * @param {AnimationParams} parameters
-   * @param {Timeline} [parent]
-   * @param {Number} [parentPosition]
-   * @param {Boolean} [fastSet=false]
-   * @param {Number} [index=0]
-   * @param {TargetsArray} [allTargets]
-   */
-  constructor(targets, parameters, parent, parentPosition, fastSet = false, index = 0, allTargets) {
-    super(
-      /** @type {TimerParams & AnimationParams} */
-      parameters,
-      parent,
-      parentPosition
-    );
-    this._head;
-    this._tail;
-    ++JSAnimationId;
-    const parsedTargets = registerTargets(targets);
-    const targetsLength = parsedTargets.length;
-    const kfParams = (
-      /** @type {AnimationParams} */
-      parameters.keyframes
-    );
-    const params = (
-      /** @type {AnimationParams} */
-      kfParams ? mergeObjects(generateKeyframes(
-        /** @type {DurationKeyframes} */
-        kfParams,
-        parameters
-      ), parameters) : parameters
-    );
-    const {
-      id,
-      delay,
-      duration,
-      ease,
-      playbackEase,
-      modifier,
-      composition,
-      onRender
-    } = params;
-    const animDefaults = parent ? parent.defaults : globals.defaults;
-    const animEase = setValue(ease, animDefaults.ease);
-    const animPlaybackEase = setValue(playbackEase, animDefaults.playbackEase);
-    const parsedAnimPlaybackEase = animPlaybackEase ? parseEase(animPlaybackEase) : null;
-    const hasSpring = !isUnd(
-      /** @type {Spring} */
-      animEase.ease
-    );
-    const tEasing = hasSpring ? (
-      /** @type {Spring} */
-      animEase.ease
-    ) : setValue(ease, parsedAnimPlaybackEase ? "linear" : animDefaults.ease);
-    const tDuration = hasSpring ? (
-      /** @type {Spring} */
-      animEase.settlingDuration
-    ) : setValue(duration, animDefaults.duration);
-    const tDelay = setValue(delay, animDefaults.delay);
-    const tModifier = modifier || animDefaults.modifier;
-    const tComposition = isUnd(composition) && targetsLength >= K ? compositionTypes.none : !isUnd(composition) ? composition : animDefaults.composition;
-    const absoluteOffsetTime = this._offset + (parent ? parent._offset : 0);
-    if (hasSpring) animEase.parent = this;
-    let iterationDuration = NaN;
-    let iterationDelay = NaN;
-    let animationAnimationLength = 0;
-    let shouldTriggerRender = 0;
-    for (let targetIndex = 0; targetIndex < targetsLength; targetIndex++) {
-      const target = parsedTargets[targetIndex];
-      const ti = index || targetIndex;
-      const tl = allTargets || parsedTargets;
-      let lastTransformGroupIndex = NaN;
-      let lastTransformGroupLength = NaN;
-      for (let p in params) {
-        if (isKey(p)) {
-          const tweenType = getTweenType(target, p);
-          const adapterProp = resolveAdapterEntry(target, p);
-          const propName = sanitizePropertyName(p, target, tweenType);
-          let propValue = params[p];
-          const isPropValueArray = isArr(propValue);
-          if (fastSet && !isPropValueArray) {
-            fastSetValuesArray[0] = propValue;
-            fastSetValuesArray[1] = propValue;
-            propValue = fastSetValuesArray;
-          }
-          if (isPropValueArray) {
-            const arrayLength = (
-              /** @type {Array} */
-              propValue.length
-            );
-            const isNotObjectValue = !isObj(propValue[0]);
-            if (arrayLength === 2 && isNotObjectValue) {
-              keyObjectTarget.to = /** @type {TweenParamValue} */
-              /** @type {unknown} */
-              propValue;
-              keyframesTargetArray[0] = keyObjectTarget;
-              keyframes = keyframesTargetArray;
-            } else if (arrayLength > 2 && isNotObjectValue) {
-              keyframes = [];
-              propValue.forEach((v, i) => {
-                if (!i) {
-                  fastSetValuesArray[0] = v;
-                } else if (i === 1) {
-                  fastSetValuesArray[1] = v;
-                  keyframes.push(fastSetValuesArray);
-                } else {
-                  keyframes.push(v);
-                }
-              });
-            } else {
-              keyframes = /** @type {Array.<TweenKeyValue>} */
-              propValue;
-            }
-          } else {
-            keyframesTargetArray[0] = propValue;
-            keyframes = keyframesTargetArray;
-          }
-          let siblings = null;
-          let prevTween = null;
-          let firstTweenChangeStartTime = NaN;
-          let lastTweenChangeEndTime = 0;
-          let tweenIndex = 0;
-          for (let l = keyframes.length; tweenIndex < l; tweenIndex++) {
-            const keyframe = keyframes[tweenIndex];
-            if (isObj(keyframe)) {
-              key = keyframe;
-            } else {
-              keyObjectTarget.to = /** @type {TweenParamValue} */
-              keyframe;
-              key = keyObjectTarget;
-            }
-            toFunctionStore.func = null;
-            fromFunctionStore.func = null;
-            const computedComposition = getFunctionValue(setValue(key.composition, tComposition), target, ti, tl, null, null);
-            const tweenComposition = isNum(computedComposition) ? computedComposition : compositionTypes[computedComposition];
-            if (!siblings && tweenComposition !== compositionTypes.none) siblings = getTweenSiblings(target, propName);
-            const tailTween = siblings ? siblings._tail : null;
-            const prevSiblingTween = parent && tailTween && tailTween.parent.parent === parent ? tailTween : prevTween;
-            const computedToValue = getFunctionValue(key.to, target, ti, tl, toFunctionStore, prevSiblingTween);
-            let tweenToValue;
-            if (isObj(computedToValue) && !isUnd(computedToValue.to)) {
-              key = computedToValue;
-              tweenToValue = computedToValue.to;
-            } else {
-              tweenToValue = computedToValue;
-            }
-            const tweenFromValue = getFunctionValue(key.from, target, ti, tl, fromFunctionStore, prevSiblingTween);
-            const easeToParse = key.ease || tEasing;
-            const easeFunctionResult = getFunctionValue(easeToParse, target, ti, tl, null, prevSiblingTween);
-            const keyEasing = isFnc(easeFunctionResult) || isStr(easeFunctionResult) ? easeFunctionResult : easeToParse;
-            const hasSpring2 = !isUnd(keyEasing) && !isUnd(
-              /** @type {Spring} */
-              keyEasing.ease
-            );
-            const tweenEasing = hasSpring2 ? (
-              /** @type {Spring} */
-              keyEasing.ease
-            ) : keyEasing;
-            const tweenDuration = hasSpring2 ? (
-              /** @type {Spring} */
-              keyEasing.settlingDuration
-            ) : getFunctionValue(setValue(key.duration, l > 1 ? getFunctionValue(tDuration, target, ti, tl, null, prevSiblingTween) / l : tDuration), target, ti, tl, null, prevSiblingTween);
-            const tweenDelay = getFunctionValue(setValue(key.delay, !tweenIndex ? tDelay : 0), target, ti, tl, null, prevSiblingTween);
-            const tweenModifier = key.modifier || tModifier;
-            const hasFromvalue = !isUnd(tweenFromValue);
-            const hasToValue = !isUnd(tweenToValue);
-            const isFromToArray = isArr(tweenToValue);
-            const isFromToValue = isFromToArray || hasFromvalue && hasToValue;
-            const tweenUpdateStartLocal = prevTween ? lastTweenChangeEndTime : 0;
-            const tweenStartTime = prevTween ? lastTweenChangeEndTime + tweenDelay : tweenDelay;
-            const absoluteStartTime = round(absoluteOffsetTime + tweenStartTime, 12);
-            const absoluteUpdateStartTime = round(absoluteOffsetTime + tweenUpdateStartLocal, 12);
-            if (!shouldTriggerRender && (hasFromvalue || isFromToArray)) shouldTriggerRender = 1;
-            let prevSibling = prevTween;
-            if (tweenComposition !== compositionTypes.none) {
-              let nextSibling = siblings._head;
-              while (nextSibling && nextSibling._absoluteStartTime <= absoluteStartTime) {
-                if (!nextSibling._isOverridden) prevSibling = nextSibling;
-                nextSibling = nextSibling._nextRep;
-                if (nextSibling && nextSibling._absoluteStartTime >= absoluteStartTime) {
-                  while (nextSibling) {
-                    overrideTween(nextSibling);
-                    nextSibling = nextSibling._nextRep;
-                  }
-                }
-              }
-            }
-            if (isFromToValue) {
-              decomposeRawValue(isFromToArray ? getFunctionValue(tweenToValue[0], target, ti, tl, fromFunctionStore, prevSiblingTween) : tweenFromValue, fromTargetObject);
-              decomposeRawValue(isFromToArray ? getFunctionValue(tweenToValue[1], target, ti, tl, toFunctionStore, prevSiblingTween) : tweenToValue, toTargetObject);
-              const originalValue = getOriginalAnimatableValue(target, propName, tweenType, inlineStylesStore);
-              if (fromTargetObject.t === valueTypes.NUMBER) {
-                if (prevSibling) {
-                  if (prevSibling._valueType === valueTypes.UNIT) {
-                    fromTargetObject.t = valueTypes.UNIT;
-                    fromTargetObject.u = prevSibling._unit;
-                  }
-                } else {
-                  decomposeRawValue(
-                    originalValue,
-                    decomposedOriginalValue
-                  );
-                  if (decomposedOriginalValue.t === valueTypes.UNIT) {
-                    fromTargetObject.t = valueTypes.UNIT;
-                    fromTargetObject.u = decomposedOriginalValue.u;
-                  }
-                }
-              }
-            } else {
-              if (hasToValue) {
-                decomposeRawValue(tweenToValue, toTargetObject);
-              } else {
-                if (prevTween) {
-                  decomposeTweenValue(prevTween, toTargetObject);
-                } else {
-                  decomposeRawValue(parent && prevSibling && prevSibling.parent.parent === parent ? prevSibling._value : getOriginalAnimatableValue(target, propName, tweenType, inlineStylesStore), toTargetObject);
-                }
-              }
-              if (hasFromvalue) {
-                decomposeRawValue(tweenFromValue, fromTargetObject);
-              } else {
-                if (prevTween) {
-                  decomposeTweenValue(prevTween, fromTargetObject);
-                } else {
-                  decomposeRawValue(parent && prevSibling && prevSibling.parent.parent === parent ? prevSibling._value : getOriginalAnimatableValue(target, propName, tweenType, inlineStylesStore), fromTargetObject);
-                }
-              }
-            }
-            if (fromTargetObject.o) {
-              fromTargetObject.n = getRelativeValue(
-                !prevSibling ? decomposeRawValue(
-                  getOriginalAnimatableValue(target, propName, tweenType, inlineStylesStore),
-                  decomposedOriginalValue
-                ).n : prevSibling._toNumber,
-                fromTargetObject.n,
-                fromTargetObject.o
-              );
-            }
-            if (toTargetObject.o) {
-              toTargetObject.n = getRelativeValue(fromTargetObject.n, toTargetObject.n, toTargetObject.o);
-            }
-            if (fromTargetObject.t !== toTargetObject.t) {
-              if (fromTargetObject.t === valueTypes.COMPLEX || toTargetObject.t === valueTypes.COMPLEX) {
-                const complexValue = fromTargetObject.t === valueTypes.COMPLEX ? fromTargetObject : toTargetObject;
-                const notComplexValue = fromTargetObject.t === valueTypes.COMPLEX ? toTargetObject : fromTargetObject;
-                notComplexValue.t = valueTypes.COMPLEX;
-                notComplexValue.s = cloneArray(complexValue.s);
-                notComplexValue.d = complexValue.d.map(() => notComplexValue.n);
-              } else if (fromTargetObject.t === valueTypes.UNIT || toTargetObject.t === valueTypes.UNIT) {
-                const unitValue = fromTargetObject.t === valueTypes.UNIT ? fromTargetObject : toTargetObject;
-                const notUnitValue = fromTargetObject.t === valueTypes.UNIT ? toTargetObject : fromTargetObject;
-                notUnitValue.t = valueTypes.UNIT;
-                notUnitValue.u = unitValue.u;
-              } else if (fromTargetObject.t === valueTypes.COLOR || toTargetObject.t === valueTypes.COLOR) {
-                const colorValue = fromTargetObject.t === valueTypes.COLOR ? fromTargetObject : toTargetObject;
-                const notColorValue = fromTargetObject.t === valueTypes.COLOR ? toTargetObject : fromTargetObject;
-                notColorValue.t = valueTypes.COLOR;
-                notColorValue.d = colorValue.d.map(() => 0);
-              }
-            }
-            if (fromTargetObject.u !== toTargetObject.u) {
-              let valueToConvert = toTargetObject.u ? fromTargetObject : toTargetObject;
-              valueToConvert = convertValueUnit(
-                /** @type {DOMTarget} */
-                target,
-                valueToConvert,
-                toTargetObject.u ? toTargetObject.u : fromTargetObject.u,
-                false
-              );
-            }
-            if (toTargetObject.d && fromTargetObject.d && toTargetObject.d.length !== fromTargetObject.d.length) {
-              const longestValue = fromTargetObject.d.length > toTargetObject.d.length ? fromTargetObject : toTargetObject;
-              const shortestValue = longestValue === fromTargetObject ? toTargetObject : fromTargetObject;
-              shortestValue.d = longestValue.d.map((_, i) => isUnd(shortestValue.d[i]) ? 0 : shortestValue.d[i]);
-              shortestValue.s = cloneArray(longestValue.s);
-            }
-            const tweenUpdateDuration = round(+tweenDuration || minValue, 12);
-            let inlineValue = inlineStylesStore[propName];
-            if (!isNil(inlineValue)) inlineStylesStore[propName] = null;
-            const tweenSetter = adapterProp ? adapterProp.set : null;
-            lastTweenChangeEndTime = round(tweenStartTime + tweenUpdateDuration, 12);
-            const fromD = fromTargetObject.d;
-            const toD = toTargetObject.d;
-            const toS = toTargetObject.s;
-            const tween = {
-              parent: this,
-              id: tweenId++,
-              property: propName,
-              target,
-              _value: null,
-              _toFunc: toFunctionStore.func,
-              _fromFunc: fromFunctionStore.func,
-              _ease: parseEase(tweenEasing),
-              _fromNumbers: fromD ? cloneArray(fromD) : emptyArray,
-              _toNumbers: toD ? cloneArray(toD) : emptyArray,
-              _strings: toS ? cloneArray(toS) : emptyArray,
-              _fromNumber: fromTargetObject.n,
-              _toNumber: toTargetObject.n,
-              _numbers: fromD ? cloneArray(fromD) : emptyArray,
-              // For additive tween and animatables
-              _number: fromTargetObject.n,
-              // For additive tween and animatables
-              _unit: toTargetObject.u,
-              _modifier: tweenModifier,
-              _currentTime: 0,
-              _startTime: tweenStartTime,
-              _delay: +tweenDelay,
-              _updateDuration: tweenUpdateDuration,
-              _changeDuration: tweenUpdateDuration,
-              _absoluteStartTime: absoluteStartTime,
-              _absoluteUpdateStartTime: absoluteUpdateStartTime,
-              _absoluteEndTime: round(absoluteOffsetTime + lastTweenChangeEndTime, 12),
-              _hasFromValue: hasFromvalue || isFromToArray ? 1 : 0,
-              // NOTE: Investigate bit packing to stores ENUM / BOOL
-              _tweenType: tweenType,
-              _setter: tweenSetter,
-              _valueType: toTargetObject.t,
-              _composition: tweenComposition,
-              _isOverlapped: 0,
-              _isOverridden: 0,
-              _renderTransforms: 0,
-              _inlineValue: inlineValue,
-              _prevRep: null,
-              // For replaced tween
-              _nextRep: null,
-              // For replaced tween
-              _prevAdd: null,
-              // For additive tween
-              _nextAdd: null,
-              // For additive tween
-              _prev: null,
-              _next: null
-            };
-            if (tweenComposition !== compositionTypes.none) {
-              composeTween(tween, siblings);
-            }
-            const vt = tween._valueType;
-            if (vt === valueTypes.COMPLEX) {
-              tween._value = composeComplexValue(tween, 1, -1);
-            } else if (vt === valueTypes.UNIT) {
-              tween._value = `${tweenModifier(tween._toNumber)}${tween._unit}`;
-            } else if (vt === valueTypes.COLOR) {
-              const d = toTargetObject.d;
-              tween._value = `rgba(${round(d[0], 0)},${round(d[1], 0)},${round(d[2], 0)},${d[3]})`;
-            } else {
-              tween._value = tweenModifier(tween._toNumber);
-            }
-            if (isNaN(firstTweenChangeStartTime)) {
-              firstTweenChangeStartTime = tween._startTime;
-            }
-            prevTween = tween;
-            animationAnimationLength++;
-            addChild(this, tween);
-          }
-          if (isNaN(iterationDelay) || firstTweenChangeStartTime < iterationDelay) {
-            iterationDelay = firstTweenChangeStartTime;
-          }
-          if (isNaN(iterationDuration) || lastTweenChangeEndTime > iterationDuration) {
-            iterationDuration = lastTweenChangeEndTime;
-          }
-          if (tweenType === tweenTypes.TRANSFORM) {
-            lastTransformGroupIndex = animationAnimationLength - tweenIndex;
-            lastTransformGroupLength = animationAnimationLength;
-          }
-        }
-      }
-      if (!isNaN(lastTransformGroupIndex)) {
-        let i = 0;
-        forEachChildren(this, (tween) => {
-          if (i >= lastTransformGroupIndex && i < lastTransformGroupLength) {
-            tween._renderTransforms = 1;
-            if (tween._composition === compositionTypes.blend) {
-              forEachChildren(additive.animation, (additiveTween) => {
-                if (additiveTween.id === tween.id) {
-                  additiveTween._renderTransforms = 1;
-                }
-              });
-            }
-          }
-          i++;
-        });
-      }
-    }
-    if (!targetsLength) {
-      console.warn(`No target found. Make sure the element you're trying to animate is accessible before creating your animation.`);
-    }
-    if (iterationDelay) {
-      forEachChildren(this, (tween) => {
-        if (!(tween._startTime - tween._delay)) {
-          tween._delay -= iterationDelay;
-        }
-        tween._startTime -= iterationDelay;
-      });
-      iterationDuration -= iterationDelay;
-    } else {
-      iterationDelay = 0;
-    }
-    if (!iterationDuration) {
-      iterationDuration = minValue;
-      this.iterationCount = 0;
-    }
-    this.targets = parsedTargets;
-    this.id = !isUnd(id) ? id : JSAnimationId;
-    this.duration = iterationDuration === minValue ? minValue : clampInfinity((iterationDuration + this._loopDelay) * this.iterationCount - this._loopDelay) || minValue;
-    this.onRender = onRender || animDefaults.onRender;
-    this._ease = parsedAnimPlaybackEase;
-    this._delay = iterationDelay;
-    this.iterationDuration = iterationDuration;
-    if (!this._autoplay && shouldTriggerRender) this.onRender(this);
-  }
-  /**
-   * @param  {Number} newDuration
-   * @return {this}
-   */
-  stretch(newDuration) {
-    const currentDuration = this.duration;
-    if (currentDuration === normalizeTime(newDuration)) return this;
-    const timeScale = newDuration / currentDuration;
-    forEachChildren(this, (tween) => {
-      tween._updateDuration = normalizeTime(tween._updateDuration * timeScale);
-      tween._changeDuration = normalizeTime(tween._changeDuration * timeScale);
-      tween._currentTime *= timeScale;
-      tween._delay *= timeScale;
-      tween._startTime *= timeScale;
-      tween._absoluteStartTime *= timeScale;
-      tween._absoluteUpdateStartTime *= timeScale;
-      tween._absoluteEndTime *= timeScale;
-    });
-    return super.stretch(newDuration);
-  }
-  /**
-   * @return {this}
-   */
-  refresh() {
-    forEachChildren(this, (tween) => {
-      const toFunc = tween._toFunc;
-      const fromFunc = tween._fromFunc;
-      if (toFunc || fromFunc) {
-        if (fromFunc) {
-          decomposeRawValue(fromFunc(), fromTargetObject);
-          if (fromTargetObject.u !== tween._unit && tween.target[isDomSymbol]) {
-            convertValueUnit(
-              /** @type {DOMTarget} */
-              tween.target,
-              fromTargetObject,
-              tween._unit,
-              true
-            );
-          }
-          tween._fromNumbers = cloneArray(fromTargetObject.d);
-          tween._fromNumber = fromTargetObject.n;
-        } else if (toFunc) {
-          decomposeRawValue(getOriginalAnimatableValue(tween.target, tween.property, tween._tweenType), decomposedOriginalValue);
-          tween._fromNumbers = cloneArray(decomposedOriginalValue.d);
-          tween._fromNumber = decomposedOriginalValue.n;
-        }
-        if (toFunc) {
-          decomposeRawValue(toFunc(), toTargetObject);
-          tween._toNumbers = cloneArray(toTargetObject.d);
-          tween._strings = cloneArray(toTargetObject.s);
-          tween._toNumber = toTargetObject.o ? getRelativeValue(tween._fromNumber, toTargetObject.n, toTargetObject.o) : toTargetObject.n;
-        }
-      }
-    });
-    if (this.duration === minValue) this.restart();
-    return this;
-  }
-  /**
-   * Cancel the animation and revert all the values affected by this animation to their original state
-   * @return {this}
-   */
-  revert() {
-    super.revert();
-    return revertValues(this);
-  }
-  /**
-   * @typedef {this & {then: null}} ResolvedJSAnimation
-   */
-  /**
-   * @param  {Callback<ResolvedJSAnimation>} [callback]
-   * @return Promise<this>
-   */
-  then(callback) {
-    return super.then(callback);
-  }
-};
-var animate = (targets, parameters) => {
-  if (globals.editor) {
-    return globals.editor.addAnimation(targets, parameters);
-  } else {
-    return new JSAnimation(targets, parameters, null, 0, false).init();
-  }
-};
-
-// frontend/source.js
-var xe = '<div align="center">\n\n<img src="docs/assets/banner.svg" alt="OffensIA Scanner: requisi\xE7\xF5es analisadas at\xE9 gerar evid\xEAncias" width="100%">\n\n# OffensIA Scanner\n\n### Scanner web e API para Caido com escopo, limites e evid\xEAncias\n\n![Vers\xE3o](https://img.shields.io/badge/vers%C3%A3o-2.0.3%20em%20teste-EA6B24?style=flat-square) ![Caido](https://img.shields.io/badge/plataforma-Caido-26364A?style=flat-square) ![Distribui\xE7\xE3o](https://img.shields.io/badge/distribui%C3%A7%C3%A3o-pacote%20compilado-26364A?style=flat-square)\n\n[Instalar](#instala\xE7\xE3o-r\xE1pida) \xB7 [Usar](#fluxo-de-uso) \xB7 [Checks](docs/COVERAGE.md) \xB7 [Documenta\xE7\xE3o](#documenta\xE7\xE3o)\n\n</div>\n\nO **OffensIA Scanner 2.0.3** analisa respostas interceptadas por checks passivos e executa checks ativos sob demanda a partir de requests salvas no Caido. Antes de cada scan ativo, voc\xEA escolhe os checks; crawling e descoberta por wordlist come\xE7am desligados. O Dashboard mostra scans ativos em andamento e vulnerabilidades confirmadas por severidade. Findings separa possibilidades informativas de vulnerabilidades confirmadas, e Logs relaciona as chamadas feitas pelos checks. Esta vers\xE3o \xE9 uma candidata constru\xEDda sobre o ZIP 2.0.1 recebido. Consulte [o conte\xFAdo dispon\xEDvel para manuten\xE7\xE3o](docs/DEVELOPMENT.md).\n\n> Execute checks ativos somente em alvos para os quais voc\xEA tenha autoriza\xE7\xE3o. Um finding autom\xE1tico \xE9 um sinal para valida\xE7\xE3o manual, n\xE3o prova de explora\xE7\xE3o.\n\n## Instala\xE7\xE3o r\xE1pida\n\n1. Baixe [`dist/offensia-scanner-v2.0.3.zip`](dist/offensia-scanner-v2.0.3.zip). A [documenta\xE7\xE3o completa tamb\xE9m est\xE1 dispon\xEDvel em ZIP](dist/offensia-scanner-documentation-v2.0.3.zip). A [release 2.0.1](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.1) preserva o pacote original.\n2. No Caido, abra **Plugins \u2192 Install Package** e selecione o ZIP.\n3. Configure o scope no projeto do Caido antes de monitorar ou iniciar scans.\n4. Abra **OffensIA Scanner \u2192 Scan** e escolha o perfil. No menu da request, selecione as a\xE7\xF5es desta execu\xE7\xE3o antes de iniciar. A aba **Checks** controla quais ficam dispon\xEDveis.\n\nO [guia de instala\xE7\xE3o](docs/INSTALL.md) detalha perfis, controles e solu\xE7\xE3o de problemas. A compatibilidade com uma vers\xE3o espec\xEDfica do Caido ainda precisa de valida\xE7\xE3o em instala\xE7\xE3o real.\n\n## Fluxo de uso\n\n| Etapa | A\xE7\xE3o | Resultado |\n| :--- | :--- | :--- |\n| Preparar | Definir o scope do projeto | Delimita requests eleg\xEDveis |\n| Observar | Navegar pelo proxy em escopo | Executa checks passivos quando habilitados |\n| Testar | Clicar com o bot\xE3o direito em uma request salva e escolher **Plugins \u2192 OffensIA Scanner \u2192 Scan with OffensIA** | Abre a sele\xE7\xE3o de checks; nada \xE9 marcado automaticamente |\n| Acompanhar | Abrir **Dashboard** e **Logs** | Mostra scans em andamento, gr\xE1fico de vulnerabilidades confirmadas e chamadas ativas/passivas |\n| Revisar | Abrir **Findings** | Separa possibilidades informativas de vulnerabilidades confirmadas; permite confirmar manualmente com criticidade e prova |\n\nUma request em rascunho precisa ser enviada ou salva antes do scan; o plugin usa a vers\xE3o registrada no Caido. **Pause**, **Resume** e **Stop** atuam entre etapas e requests: uma request j\xE1 enviada pode terminar depois de Stop.\n\n## O que o pacote cont\xE9m\n\n```text\nmanifest.json                   Metadados e entrypoints do Caido\nbackend/index.js                Backend compilado e registro de 51 checks\nfrontend/index.js               Interface compilada e texto de Ajuda embutido\nTHIRD-PARTY-NOTICES.md          Licen\xE7a da depend\xEAncia inclu\xEDda no frontend\ndist/offensia-scanner-v2.0.1.zip Baseline original, preservado\ndist/offensia-scanner-v2.0.3.zip Pacote candidato gerado pelo build\ndocs/                           Guias deste reposit\xF3rio\n```\n\nO ZIP original **n\xE3o inclui** o monorepo TypeScript, testes ou lockfile citados em seu README antigo. Para esta vers\xE3o, o frontend foi reconstru\xEDdo a partir do bundle 2.0.1, com Anime.js, e um build verific\xE1vel foi adicionado ao reposit\xF3rio. O backend ainda \xE9 editado no bundle derivado. Execute `npm ci`, `npm test` e `npm run build` para produzir o pacote 2.0.3. Veja [limita\xE7\xF5es e proveni\xEAncia](docs/DEVELOPMENT.md).\n\n## Seguran\xE7a e limites\n\n- O backend confere o scope antes do scan ativo e ao enviar requests dos checks. O crawler limita a origem e o volume por perfil. Veja [arquitetura](docs/ARCHITECTURE.md).\n- Os seis perfis s\xE3o Passivo, Leve, M\xE9dio, Agressivo, Try Harder e Bug Bounty. Os cinco perfis ativos t\xEAm tetos internos de 600 a 10.000 requests. Nenhum check ativo roda sem escolha por execu\xE7\xE3o. Crawling e wordlist s\xE3o op\xE7\xF5es independentes e desligadas ao abrir. Veja [opera\xE7\xE3o](docs/INSTALL.md).\n- Probes opcionais de SQLi em login POST come\xE7am desligados e podem provocar rate limit ou bloqueio de conta.\n- Todo sinal sem confirma\xE7\xE3o, inclusive paths ocultos, arquivos, senhas, secrets e `jsf_tree`, aparece como **Informativo** apenas no painel do plugin. O envio ao Findings nativo do Caido requer confirma\xE7\xE3o manual documentada ou prova autom\xE1tica marcada pelo check. O bundle atual n\xE3o marca provas autom\xE1ticas; confira [limites](docs/ARCHITECTURE.md).\n- Findings de dados sens\xEDveis podem guardar **valores completos** no painel do plugin e, quando confirmados, no projeto do Caido e em exports. Restrinja acesso e saneie material antes de compartilhar. Veja [privacidade](docs/SECURITY.md).\n- Marcadores de serializa\xE7\xE3o, tokens, paths e respostas diferentes s\xE3o hip\xF3teses; valide e contextualize o impacto.\n- Requests geradas pelo plugin ficam em **Search \u2192 Advanced \u2192 Source \u2192 Plugin**; essa origem vem desmarcada por padr\xE3o. No teste isolado com Caido 0.59.1, elas n\xE3o apareceram no **HTTP History**. Veja [opera\xE7\xE3o](docs/INSTALL.md).\n\n## Documenta\xE7\xE3o\n\n| Guia | Conte\xFAdo |\n| :--- | :--- |\n| [Instala\xE7\xE3o e opera\xE7\xE3o](docs/INSTALL.md) | Instala\xE7\xE3o, perfis, fluxo e erros comuns |\n| [Cobertura](docs/COVERAGE.md) | 51 checks registrados e interpreta\xE7\xE3o |\n| [Arquitetura](docs/ARCHITECTURE.md) | Componentes, APIs internas, estado e dados |\n| [Seguran\xE7a e privacidade](docs/SECURITY.md) | Autoriza\xE7\xE3o, tr\xE1fego, reten\xE7\xE3o e publica\xE7\xE3o |\n| [Desenvolvimento](docs/DEVELOPMENT.md) | Artefato, valida\xE7\xE3o e fonte edit\xE1vel |\n| [Mudan\xE7as](CHANGELOG.md) | Hist\xF3rico verific\xE1vel do pacote recebido |\n| [Contribui\xE7\xE3o](CONTRIBUTING.md) | Propostas, testes e autoria |\n\n## Autoria\n\nAutor identificado no manifesto original: **Renato Borbolla** \u2014 [site](https://renatoborbolla.com) \xB7 [e-mail](mailto:borbolla@simulacaoadversarial.com). Contribui\xE7\xF5es futuras devem ser creditadas separadamente. O pacote n\xE3o traz uma licen\xE7a de reutiliza\xE7\xE3o; consulte o autor antes de redistribuir ou relicenciar fora do uso autorizado.\n';
-var he = '# Hist\xF3rico\n\n## 2.0.3 \u2014 em teste\n\n- Dashboard mostra apenas sess\xF5es ativas em andamento e um gr\xE1fico de vulnerabilidades confirmadas por severidade.\n- Findings separa possibilidades informativas de vulnerabilidades confirmadas. Confirma\xE7\xE3o manual exige criticidade e descri\xE7\xE3o da reprodu\xE7\xE3o; somente confirmadas s\xE3o publicadas nos Findings nativos do Caido.\n- Logs registra chamadas dos checks ativos e passivos, com pagina\xE7\xE3o e ID da request; o envio solicita persist\xEAncia no banco do Caido.\n- Teste isolado no Caido 0.59.1: a request gerada pelo check apareceu em **Search** ao habilitar a origem **Plugin**, mas n\xE3o em **HTTP History**. A interface de Logs agora indica esse caminho.\n- Checks podem marcar uma prova autom\xE1tica com `validationStatus: "confirmed"`; o bundle recebido n\xE3o possui tal marca\xE7\xE3o, portanto seus achados come\xE7am informativos at\xE9 valida\xE7\xE3o manual.\n\n## 2.0.2 \u2014 pr\xE9-release\n\n- Exige sele\xE7\xE3o expl\xEDcita de checks antes de cada scan ativo; sele\xE7\xE3o vazia n\xE3o inicia tr\xE1fego.\n- Separa crawling e descoberta por wordlist em op\xE7\xF5es independentes, desligadas ao abrir o di\xE1logo.\n- Move o opt-in de probes SQLi em login POST para cada execu\xE7\xE3o.\n- Isola findings por troca de projeto, cancela checks passivos em andamento e ignora resultados tardios de scans do projeto anterior.\n- Adiciona build reproduz\xEDvel do frontend a partir do bundle recebido, com Anime.js e testes sint\xE9ticos sem tr\xE1fego de scanner.\n\n## 2.0.1 \u2014 pacote recebido\n\n- Findings de dados sens\xEDveis exibem matches completos.\n- Detec\xE7\xE3o passiva de marcadores de streams Java em bytes, Base64, hexadecimal e par\xE2metros URL encoded.\n- Manifesto, backend e frontend compilados distribu\xEDdos no ZIP.\n\nAs entradas de 2.0.1 descrevem o pacote recebido e seu README original. N\xE3o h\xE1 fontes, testes ou tags anteriores neste arquivo para validar todo o hist\xF3rico de vers\xF5es citado no material original. As vers\xF5es 2.0.2 e 2.0.3 s\xE3o derivadas do bundle recebido. A valida\xE7\xE3o instalada de 2.0.3 foi limitada a um projeto tempor\xE1rio local, um check ativo e uma request gerada pelo plugin; n\xE3o valida os demais checks nem o comportamento em alvos reais.\n';
-var ee = "#e6e9ef";
-var oe = "#aab4c3";
-var U = "#30394a";
-var be = "#171c26";
-var pe = "#fb923c";
-function T(s, p) {
-  const u = document.createElement(s);
-  return u.style.cssText = p, u;
-}
-function G(s, p) {
-  const u = /(\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\))/g;
-  let l = 0;
-  for (const r of p.matchAll(u)) {
-    const y = r.index ?? 0;
-    if (s.append(document.createTextNode(p.slice(l, y))), r[2]) {
-      const I = T("strong", `color:${ee};font-weight:700`);
-      I.textContent = r[2], s.append(I);
-    } else if (r[3]) {
-      const I = T("code", `color:${pe};background:#242b38;padding:1px 5px;border-radius:4px`);
-      I.textContent = r[3], s.append(I);
-    } else if (r[4] && r[5]) {
-      const I = r[5];
-      if (/^https:\/\/[^\s]+$/i.test(I)) {
-        const P = T("a", "color:#93c5fd;text-decoration:none");
-        P.href = I, P.target = "_blank", P.rel = "noopener noreferrer", P.textContent = r[4], s.append(P);
+function Q(n, d) {
+  const c = /(\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\))/g;
+  let m = 0;
+  for (const i of d.matchAll(c)) {
+    const v = i.index ?? 0;
+    if (n.append(document.createTextNode(d.slice(m, v))), i[2]) {
+      const D = P("strong", `color:${oe};font-weight:700`);
+      D.textContent = i[2], n.append(D);
+    } else if (i[3]) {
+      const D = P("code", `color:${xe};background:#242b38;padding:1px 5px;border-radius:4px`);
+      D.textContent = i[3], n.append(D);
+    } else if (i[4] && i[5]) {
+      const D = i[5];
+      if (/^https:\/\/[^\s]+$/i.test(D)) {
+        const I = P("a", "color:#93c5fd;text-decoration:none");
+        I.href = D, I.target = "_blank", I.rel = "noopener noreferrer", I.textContent = i[4], n.append(I);
       } else
-        s.append(document.createTextNode(r[4]));
+        n.append(document.createTextNode(i[4]));
     }
-    l = y + r[0].length;
+    m = v + i[0].length;
   }
-  s.append(document.createTextNode(p.slice(l)));
+  n.append(document.createTextNode(d.slice(m)));
 }
-function ve(s) {
-  const p = T("article", `color:${oe};font-size:12.5px;line-height:1.65;overflow-wrap:anywhere`), u = s.replace(/\r\n/g, `
+function Pe(n) {
+  const d = P("article", `color:${te};font-size:12.5px;line-height:1.65;overflow-wrap:anywhere`), c = n.replace(/\r\n/g, `
 `).split(`
 `);
-  for (let l = 0; l < u.length; l++) {
-    const r = u[l].trim();
-    if (!r) continue;
-    if (r.startsWith("```")) {
-      const $ = T("pre", `white-space:pre-wrap;overflow-wrap:anywhere;background:#10151f;border:1px solid ${U};border-radius:9px;padding:12px;color:#cbd5e1;font-size:11.5px`), b = [];
-      for (; ++l < u.length && !u[l].trim().startsWith("```"); ) b.push(u[l]);
-      $.textContent = b.join(`
-`), p.append($);
+  for (let m = 0; m < c.length; m++) {
+    const i = c[m].trim();
+    if (!i) continue;
+    if (i.startsWith("```")) {
+      const T = P("pre", `white-space:pre-wrap;overflow-wrap:anywhere;background:#10151f;border:1px solid ${j};border-radius:9px;padding:12px;color:#cbd5e1;font-size:11.5px`), q = [];
+      for (; ++m < c.length && !c[m].trim().startsWith("```"); ) q.push(c[m]);
+      T.textContent = q.join(`
+`), d.append(T);
       continue;
     }
-    if (r === "---") {
-      p.append(T("hr", `border:0;border-top:1px solid ${U};margin:20px 0`));
+    if (i === "---") {
+      d.append(P("hr", `border:0;border-top:1px solid ${j};margin:20px 0`));
       continue;
     }
-    const y = /^(#{1,3})\s+(.+)$/.exec(r);
-    if (y) {
-      const $ = y[1].length, b = T(
-        $ === 1 ? "h2" : $ === 2 ? "h3" : "h4",
-        `color:${ee};font-size:${$ === 1 ? 22 : $ === 2 ? 16 : 13}px;margin:${$ === 1 ? 0 : 20}px 0 10px;line-height:1.3`
+    const v = /^(#{1,3})\s+(.+)$/.exec(i);
+    if (v) {
+      const T = v[1].length, q = P(
+        T === 1 ? "h2" : T === 2 ? "h3" : "h4",
+        `color:${oe};font-size:${T === 1 ? 22 : T === 2 ? 16 : 13}px;margin:${T === 1 ? 0 : 20}px 0 10px;line-height:1.3`
       );
-      G(b, y[2]), p.append(b);
+      Q(q, v[2]), d.append(q);
       continue;
     }
-    if (r.startsWith("|")) {
-      const $ = [];
-      for (; l < u.length && u[l].trim().startsWith("|"); ) {
-        const E = u[l].trim().slice(1, -1).split("|").map((L) => L.trim());
-        E.every((L) => /^:?-{3,}:?$/.test(L)) || $.push(E), l++;
+    if (i.startsWith("|")) {
+      const T = [];
+      for (; m < c.length && c[m].trim().startsWith("|"); ) {
+        const J = c[m].trim().slice(1, -1).split("|").map((S) => S.trim());
+        J.every((S) => /^:?-{3,}:?$/.test(S)) || T.push(J), m++;
       }
-      l--;
-      const b = T("div", "overflow-x:auto;margin:14px 0"), q = T("table", `border-collapse:collapse;width:100%;min-width:500px;color:${oe}`);
-      $.forEach((E, L) => {
-        const z = document.createElement("tr");
-        E.forEach((J) => {
-          const H = T(L === 0 ? "th" : "td", `border-bottom:1px solid ${U};padding:9px;text-align:left;vertical-align:top;${L === 0 ? `color:${ee};background:#202838` : ""}`);
-          G(H, J), z.append(H);
-        }), q.append(z);
-      }), b.append(q), p.append(b);
+      m--;
+      const q = P("div", "overflow-x:auto;margin:14px 0"), k = P("table", `border-collapse:collapse;width:100%;min-width:500px;color:${te}`);
+      T.forEach((J, S) => {
+        const O = document.createElement("tr");
+        J.forEach((X) => {
+          const E = P(S === 0 ? "th" : "td", `border-bottom:1px solid ${j};padding:9px;text-align:left;vertical-align:top;${S === 0 ? `color:${oe};background:#202838` : ""}`);
+          Q(E, X), O.append(E);
+        }), k.append(O);
+      }), q.append(k), d.append(q);
       continue;
     }
-    const I = /^([-*]|\d+\.)\s+(.+)$/.exec(r);
-    if (I) {
-      const $ = /^\d/.test(I[1]), b = T($ ? "ol" : "ul", "margin:9px 0 14px;padding-left:22px");
-      for (; l < u.length; ) {
-        const q = /^([-*]|\d+\.)\s+(.+)$/.exec(u[l].trim());
-        if (!q || /^\d/.test(q[1]) !== $) break;
-        const E = T("li", "margin:4px 0");
-        G(E, q[2]), b.append(E), l++;
+    const D = /^([-*]|\d+\.)\s+(.+)$/.exec(i);
+    if (D) {
+      const T = /^\d/.test(D[1]), q = P(T ? "ol" : "ul", "margin:9px 0 14px;padding-left:22px");
+      for (; m < c.length; ) {
+        const k = /^([-*]|\d+\.)\s+(.+)$/.exec(c[m].trim());
+        if (!k || /^\d/.test(k[1]) !== T) break;
+        const J = P("li", "margin:4px 0");
+        Q(J, k[2]), q.append(J), m++;
       }
-      l--, p.append(b);
+      m--, d.append(q);
       continue;
     }
-    const P = r.startsWith(">"), A = T(P ? "blockquote" : "p", P ? `margin:14px 0;padding:10px 14px;background:#202838;border-left:3px solid ${pe};border-radius:6px` : "margin:0 0 12px");
-    G(A, P ? r.slice(1).trim() : r), p.append(A);
+    const I = i.startsWith(">"), W = P(I ? "blockquote" : "p", I ? `margin:14px 0;padding:10px 14px;background:#202838;border-left:3px solid ${xe};border-radius:6px` : "margin:0 0 12px");
+    Q(W, I ? i.slice(1).trim() : i), d.append(W);
   }
-  return p;
+  return d;
 }
-function ye() {
-  const s = T("section", `background:${be};border:1px solid ${U};border-radius:12px;padding:18px 20px;max-height:min(62vh,700px);overflow-y:auto`), p = T("div", "display:flex;gap:8px;margin-bottom:18px"), u = document.createElement("div"), l = (r) => {
-    u.replaceChildren(ve(r === "README" ? xe : he));
-    for (const y of Array.from(p.querySelectorAll("button")))
-      y.style.background = y.textContent === r ? "#f97316" : "#202838", y.style.color = y.textContent === r ? "#111721" : oe;
+function qe() {
+  const n = P("section", `background:${ze};border:1px solid ${j};border-radius:12px;padding:18px 20px;max-height:min(62vh,700px);overflow-y:auto`), d = P("div", "display:flex;gap:8px;margin-bottom:18px"), c = document.createElement("div"), m = (i) => {
+    c.replaceChildren(Pe(i === "README" ? Ae : Te));
+    for (const v of Array.from(d.querySelectorAll("button")))
+      v.style.background = v.textContent === i ? "#f97316" : "#202838", v.style.color = v.textContent === i ? "#111721" : te;
   };
-  for (const r of ["README", "Changelog"]) {
-    const y = T("button", `border:1px solid ${U};border-radius:8px;padding:7px 14px;cursor:pointer;font-size:12px;font-weight:700`);
-    y.type = "button", y.textContent = r, y.addEventListener("click", () => l(r)), p.append(y);
+  for (const i of ["README", "Changelog"]) {
+    const v = P("button", `border:1px solid ${j};border-radius:8px;padding:7px 14px;cursor:pointer;font-size:12px;font-weight:700`);
+    v.type = "button", v.textContent = i, v.addEventListener("click", () => m(i)), d.append(v);
   }
-  return s.append(p, u), l("README"), s;
+  return n.append(d, c), m("README"), n;
 }
-var de = "/offensia-scanner";
-var Z = "offensia-scanner.scan-request";
-var e = {
+const De = "3.0.4";
+function Ce(n) {
+  return n >= 3;
+}
+function ge(n) {
+  return n instanceof Error ? n.message : String(n);
+}
+function Ie(n) {
+  return n.reduce((d, c) => {
+    const m = c.status;
+    return d[m] = (d[m] ?? 0) + 1, d;
+  }, {});
+}
+function Je(n) {
+  const d = n.name.startsWith("[HIGHLIGHT]");
+  return {
+    isHighlight: d,
+    badge: d ? "HIGHLIGHT" : "vulnerability"
+  };
+}
+const fe = "/offensia-scanner", ae = "offensia-scanner.scan-request", Oe = new URL("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABAEAYAAAD6+a2dAAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAABmJLR0QAAAAAAAD5Q7t/AAAAB3RJTUUH5gcSEycfDVSzggAAUDRJREFUeNrtvVWYHNeWbjvmisziKlGpxMzMaDFZzCxblmSLmWWxZDEzy7JYFpPFjBYzM1MJSsVVmWveh9779Ll9uk/37t6n+37n9njJl/wiM+IfOXPNFbEi4L/5b/6b//8i/9Vf4D/K3dpbFjWrDa8vf3wUFgGpuz8/9uI2SNXAiW4B1xhXF5MHSGdeURacWKeAmQ+msWOkOUgNM0xuAy6zmQGgJxjGcXA1c10xu8FzXuvZbhA7IWF5TCzs6Np8QoER0DfJLzd3vADf/HNT3Mj8X30U/v38HxcgfmHLbC2zQcI5zwZ3d7jSJvmymCVw40DQzOsFIfD3wB3eJtDu+S+tHrf4l7fz5OIg31JXIaZcQOt0SXH0gF1nm+GVILNcWoE0Ng/lV9BikpwYyHUqR0ySzbR9Nu3lgOiffZfYmjJPOwUmcfo6B01T/2KmnHNJyjqLpIDpIVdJTqi5zWSvh9JyGxO30O12pzadYzK4t/heNjPjdsTujY+xL/Sgs8KpLanAxJoOEg4sMi2IhwRX/GCflBj/sf4HYstjU157dyjsHYj0dc1q/V8d87/M312AAwMa++Y+DiFnkufO3Aq3XrBjtDyJrDQVmQlUNEekMZhnzjDJAVJa9spJkAP0k1h84q7KqrgvJJQfMj/4cDyoqgLc7Dh8WcON+FJe8hBEvLu4+zeJdHp5P+r3XEt7TiaZh7IhTwt5ZrKzs1AAa00+2ZG7sCnhtJbrGTaw1riZkrKQNDKt5XlwTzPbmSvqipeipo1cJkTOmGSy1rNBTpuvrI2paV45+yVT+FJxm7Sy++UoWWt6y4fb481kZ4C8uX7EnDJtJPp2MeeIK6WkeHndE2JzsdWz1BnlXJSHYDaaTCwB24ykZhwm+S8vLz7aiHWH9G9+Itd/dez/iOvvtaF1gxp3rdMdAgYHl0psSBJvG88aW4cI1zhXWhPqamsTCNKI3BO5i4dk6buhRPH8Y5TJIktpdWuUd5O2svViKphuiad9tuNz6V73qbWVhEsDBrfQpeD7yd1JQ4inIVWkjk9kYvrEfRo6egFpzHx+aPEDt8mGT9rsEkUS3H7VxSGK1IAjD7lHKRlDZakFLCdWz9DO5mILZ0H8acxXkG+oQ2qQrjSWb/GQR0boJZAKdCAz7eUyhkRgrbiJSJipg/Hhw+uvVjwVuHp+uVnpDBXPnggy0ossR5J8SRkVmrjpxdIkPwZH+1TEfl2WZUW24xB+b0ulbLlxUuRsfHSlH14REXv1/wIBMkUH9Ezww005qnCdCFz6ixQNC01s4ilmq49MKqOMENRspryTWTRI2sW2siN5HNuJUPLz5eh52WjWSNlhY13jXb300+2R3gNkpCy+fgu1lW8g2Bu2hbYmngkMtJE1qugr2S5pe3eVDWSjVEB7uU01DMgP8pOMAnrpYN7EjqKQpiH6SwUeqqOHIjLKBzaZ5JEZ5A5POBXvK4X0V5JyRwoxhtI+b4nR/rok5A8yaR65ljRWV+pZVicZySd9zFH/1PaKLaD7fC5LKCk5nhlTSdISmBnb0w7mRdPirCQDHx4UDt4fOMT9cFtXomQlqdZe9y3ne9wpd7NuwrD4/d5KhF5NuXZlY+cfjt3mbP8XCKBPuE86EqW6ZzG/u9rbo+aFBo1sT2ERUnUvr5FSXGqBqWBbcRPYTRk97vPc/iTdedQQc1RLkj64qYk1Z6V78+U0YSz204/2BKe9p4Cy3vdEJD2gOWU59K3KRRlL7QAj3aSzTNCikkF7kmVvuGTCRcm9hU1HCpP8tpjyVCfny+YUYqlkjTjlpJIxvIubY66beRLvGSsNnXISxQfxMT9JWSfeVmMgxf3fm29EpHDSevRgMO3Sd5fNnMYnbxeW8IisJbPIeJawo8R6XWKPsSxrIGeI0dXugbaHJOdMLiS5Hc7zIXBH0uC0fhYTEnPMc+zHTfzEYk4cguc62Hf0f13wf38BUulILQJ6l1u8zpHJzrBzqdTksrQ03elCeVlu19Hgw3A5bXJL/R2/0EQbcKbCW81uv2NUzjS6Q4ZqXIXc+qemkXTl+vBJd+mznXhH2p26EeQw12na6iJDJVHyVyzFA6eA7iJE39nNJL1UnDsyRhr99KeusXN4+maX7jaPaAtkpBkP2amF7CLtC95l3kjiQX0pJ/mpb5pxSk+D1rAlyQAmoyOS8BVO6kDC3q0hvcST+h7ahFgeH97qm8vV1Ew0VbwevcmxNHeoJ9NoW3oW39CEAk2+pZ1mYFG19RS0HXRsyuTaWV7wPGNDnkuAjMq7R2fbrVr8EIHFfQsntP+vjh/Mf3QDB3rU/KX6XNAMdg+rQAPtJmak9FVf+512DMmvde1cfgGsruT4n9YnXouRsmsKBtIBz5bptNAxOh40lR1Kd/c4vW3HaKP0dQiRm5IXuOgtxfjM12wlu4k0PZoq2lK/c0JYZNeyJOE73uoSdsx6453tGWbbvrmR0Clhs3cMmPdMoLW7jQ6zzRif/JrW1kM6KvN+6ukXZue7SVN16aRCXm2lxdlQsKne0p3aJEd3qtNVX6faShQ5tb9/6OfNEU8TD4GGeAO0ASREJrityx7R0zqXm6/ekA2Lz5YWrtmmrEnV1mvuSzRb63yUyvKNNJxVW95zmFwz4IGG6KItSaWHjKMMPP4Y2Drl9P/q+P8DFWBzo+b5m2wFZ4Cn76evBNp5trjZQ7SclMzUjFijGznF0FgPf+pXnR5QVfvZlrwqGxy31PvINvgtkVFaV34tXU/SmbdMB76TCUQmXKKTfoff86DERp6SdgNIsDNbenZZyAQpS/G8C2nGQhkH8kJ+JvW+enJP00js1mTicW7SI0My88UE06z9rsTniRvt1WIjpZEzUfpl6i9XTG2pnnwvn2S2ev0+2iGygzPODSnHMK5rAzlsyrIuYTSvvJm5HZHMbmAyX171S9IjKNwVenchP9GYZ+dq8oX1PDnX2vRlk8558pM3jTcvFxMfea7R2+7zHDZ5XCFS+0LOuHuJ7e3TC7i3+9Q09RGf47JO9kPA8IClPm+gaO6YwjHDET20LkmjtahkaR2xrc1/vgB/cxs4evQ/vJZzNShcaT5+ctRUl33EyTmpzPqAnvrGvMM7obqcMxEyt8drSWJqyEmns2R3msp5MJXNd9wGCTWF5DRIJaetXAHz0cwR/71xzjWTRYJbVJCW7mlmfK4R2lKOE7T7ugyV90xMNcxsdGZK9OfxponpIGkaH8THuSufjx03GZ0ESZwxgExmIk37TpVMZqzcBlPW6SM3QRqZkfISpJIzSR6BVDRj5QmYas5oeQzSwIyTlyDlnUk8Aqlv5skLMG2c5fIeZKizRL7aV2aFWSRxb0aZvc5iCTiT27w2cyV643ZZ63SQ8IMrvQs5zZWI7H7pfV86DQLr2qLEavMk95wfXcFmf/SwuPmJX7xpItr5jXT7OeeAnVKCPAQ9vZbscuh6opK/e9z23XGwq2W7vQW+w3yGuuZChr6v92UsD7rH0bibYOoMfDC1839cgL+5AnyTq+4vFSfgEKEtWUmcWPtZV7iW2c+mN/E/d+CNnSd1egaQXYrpARMrU3QI7WPr0UOf8+7rEV2kq2VJkmCpr/Ak+jHDNYCgw0O4qqv5Y+hYaWQayYCElnaPt4992N/yu3kgP6UaRg8zR2aAjtZ5BK1/6ZrsmmbSn+jjHcY+OnCc/VqU31+94ozdjUTP55mM5mpictKoH+434VTVUnx9N11cepCiEUn4ondYH5+JFTqFLM5Cacko3ME3GKD5eBT2lgj9wJk0s7SfHcOOFIWIkLN6zLXSDiOOG+mW8UCExGboAcmJt0FWs9DO4+3pLE6ok1HynKjryektYKXcO7oYkcaZk3DR+0LDPn716eNS59rvX0gvIxi2ZBgfiOR61PzMHz4tDb+Nr36T9IrzlXgtq2ruAmuYQiB8GJEt24vGQBCPSE6Sl39s0ZbziUhfp8nDDd3/EyrA/lo1t1bcCU6061duQ3xfyaDh4DODnJK383GemUm0mDWPqyaXbPLbaMabH+VdzHwz2dkpVYf94dR0ZTQD99WRcLOWjWkKizEi+z4PNKHSxOy4NYgxziw+pxzPn2YTDUfvpLq5J4PaLZCvpiSH3L+Yw04vcT0JN23MQMlc54iUojauOy3cewK7umaBZCaMtP7x3JYOcrToAplkohiZMEPmO7ck0/NmprszW+5/DfWt4xPrpEu8nxDgWaphNq/vRL8rTrB8tp3klg53hcvPJkKeBQrjTVFZl+qdjDUf+CVPU+aawzK+4nQZKxeYVfksc80bWZLnvLx2qsgpVwWpZ1bxFkx3Z6m8BcllWssdkKLOz3IHpJaZJy/B1HQmSJT2l9lyXI5OvOY+73SWP0cM9g61r3WOrUF7GnNcztkyWpmr9VMwm416v/B+KSB/SpvfzvKZCNI9W8NcOskVglKmDBv/OJ4okYq3j7/8PyDASadWtnIDIXJK4hDNhL/p6t7g9CdW3slFxlR4xlxpSqHfr8tc48iC1HWlm+ktzz1XTJQzRFKODXd7nGcm//iKrHPVYrT1leLONYkDrkoyKQKyQdbwsOhM9poNUnzOS3obF1O/mSaYkrIfzGRngkR4Q0xB00sCBr30rrIDte+MJK7CTlNpDr6Dgl+56xPIn6ziFNEksoOOwD0ZTXLgKBsIA7ludsoScJ/w3+dkBF0hjoSCk8v9RC6BrDHPqQXmd6eQOQry0dSUo0A6s42eEL3JU8hbCpJM8GvqXpDqtZ4ypSld/ZqUlOHU63iOfGa2DCp3TVKbTnLFbJXeznx5nzjOXHS+SrKHE+SVqc3eDP3lhakoF4N+kbamjXx6E2YKmSNyuspOGSJ9qX63jDxgMZVSj/Y+taf18bGpKtqA9bmiJINcpce2QNPEnJa97a9oM/2RZxG5uMY6ruMKa9ls+W+H8fytAvyrXUCkb3xBHYNjRstPZjaxjPRW0P6pkljHu091fC7danPrt6nraic7W6cCVufrypUBEqzh+vu0E55T3s/2tPWlrlY3TcHe8v6u20GT2jPatHxJe9R+1BdrSti+NrsW/maaZtIu9AKu6il2vV5GPw3kWZ/pphircC885VphOshh0HTWEgHxaaOGe44QHfHyc7r4MLAjPA1tnbAadrA3nWqV5faoNqZup4naV3frhGIjgmYnfaQ/kyLxbrQrsSbkGjh43+bFkPPawNubG0LEmQjXl/oQMSRy/Jd5ELv7yw+JaSCoonuWEwpkkbY479Li5iQF19SSQnSSYt1u6y77py57H6M5bB3tCtyzf+iOh+3MIr3OD83HyA5dR7IjAVrO1qMLsFTvszR5ZwL4QK70F4nVnaQGtspAKf81P9WoQZqbbn3BF2JB47QqvzZ8bFPbZdqj9+Xg2oErpSLX5YWI7sTzYe3m7a0e/u0V4F8U4FKnyjkqvgTxk4qSE+/ta+nmujuDTWs/a1TXWTrYhmixcrFaXqcwHDiov7D0vC/F7DROjj7hze+Zrd7YcbqIqmwimX1gE+0R0Of2BGdKdrRN7QdNvjSv7atpKJTnG8rqFB0GvLLX9cjlAzJSg/RRq87eVZpMmddJh+g5VsbW8X7w+NrO4I53lTaZTEXe8wpX0Vf+YX4fnV8n5/c2987VKwfH2PH2kj7alV+H2fZaffEQfa5fmbRs55eLb9rbial9zBcpKtv+cX9vVBw3ttF2JGCF7/jgRuDfz7wOOggyynTUwpBwOPqMNy3En4qK9RwGM09qSjegM42p/aYuq/QUO9/M1Wxalc6gG20gFTO+9gZ47+qiadftB5tRv5Sqrxm1sfYAratttUNkT3rpam3z4aQW1IZaAGwFW007xDSVMhIv9Ud8L0dlBt/eXq37uchrSaUvyMriXtkj00dH6U+VP9giukx6gybXrf438Xsrq5d/9ze0l//iIPCV9bgTtuB20jvfm7Ik5trwLEf8+6IvbUPJTvpOq+W2uSpdgXl2HR++ricrBfEZM9kO0yka+LKTq4rvCScHyaStBEltPmtd21fzZ52hOyQf9+ddkPnkoGWudXKQRowEPc0g2X2qm3yRuWTqVNM2tv70v2PNFZ2qGyA+XeI+Tyi40rk7O0mz3U9YkJjeO6x3cUqZbrKlxVPxl3gJC7shLfiqd8A0FTcBwDCqUgS0imSndFw+XSLBMtfbm4/cIpoO/HUa1oe23EPNn5KLXGAbagyXKlYzl8xxM67JSXkmtWh4aaxUZwzuA3/GjP+6MvHDm23OU59Kzv1Pbd05fcdI8JoIhtvfdV6hvHqXtOwPvG2/lT28/Ha1tOON5AXTjo3EAmUlkLw78pujThFZe6ek965dpADvfWYkpgNeeGq5P96ZKw3klkwYFc9wbanf/fZRZ6gv51MU10Xc1m1DRplL5pPcunSWiTrXHvhaRl745pLuQHqg/7+jAiy+WmhmoZlgAhlHSxJFPav1qPOLzeu9oAHdftRDtojWTzNEO9pZOh64p310xnqcSxLCg/0hDLA19CnwhFN8x2dN4y2lDQJL2d+8f+jbcd/reJtUi5dYp6XtSIaD3tFNbLrYkbs6lMMdk2kfG6ruOw0I8ZTVGsBwe0Zmy3pznI9St0kzu8S72z7YOcCG2S8a2DNCl9gkWiysrKa2pbQNcEIX8tv7KvTWjITvfCDnGEXqQS2knb4loUMbveLpaK986BB3MW61N/s/7rdzV3+nDWhXbxFt456r7a1Hyw+YqrO1slbtGWeNbaglfn1t79gKmn3fO+OWc6Tt3kSeedrbHCHx7v6uM5J1/hKJJRUVhlWhNPl48KAaOTRBL0SMIBWheuZlJEO1jr5fmFyO0IYvw1cmxiT2ss0T/pBh4pU4fNjlXeHKiZgnphVNwHXcFBe/HdXlk6yhzu/LSE4QvqC5tStHqmSz1fU6kxqf8q7SwhwCp48JTdoFs7vA7gKtc/w7KkDaR4HFAtZg7FhbgqRY246L2q3oc+pYLzkaVGARw6UfyG/Sg08ve9LRdsc7/0TCu4SHdqv3um/jZMlda8D7MSG5vQHyiCeS44fkNJGH5G52Vx4xlv6UY7V0otOLfMZlF6C99tl5WopWdzM6xex9qoEr0uVrfnGdSMjp/d3bvncPrpvXcm1kdnlHWskWssMckmL6HtglCyX5m9KmiOak9ppSUk+bUmldXmce/WTE7Z7aiGbyMGE/6aQLH9nIgaCk7hfgDouq7xmKABsApaOulJaQLN77s1MwcdvHjY6vd92+ovpG4fsiy1hoO+u0dLNsR8nG3oJIdtuDtHOmccPcI6ZO39j6X5N49v48z5tbN+qTSSbgU8hn96E15c1daSGRqSqShmCZGfGzuURJ6jz1aD9tj7+ntrd2Qn5vM/C2TChl15Mgrc0heoOJcyLMSUKdzb71TGziCSkgSI/ZH2QTo/XHGl5do73Yk34oiVpH13Ya4dSXprJ/5ya7WV9Fvv3UrGzGxGTOKaAkrf53AvyPLiByfNDQoKFw9GTBkflzwKuqcbc9RyBtTb8brhbTt1NEllKzXwNJacrKDTAZTS6JmT5zw+jT7R9sHdCv9YJyd3NWAZc34J2TFchGDtw57+tAU05y7KktA0w4E7M9kHFmqLxJ6GiymjaSusdDHctGri095ox2tkgomGo0pqJ5zFnnglwYcE3PmT9pMaa2/Gk6yn4/HzPJ2SgJpDSpnQAp9kce08wpLkVHr/oy3V1Pl13MEprO7HVFgEnhFJcy4B3EVJsW3PGuV67vQRaacpwC3piDUhacEk5VGQ76lNZsAh/HP4sTC1pNh+r3pgSvTQdpmKMjb6WgFGzSmEKmKd07PKKDbGJQtpImq1NdLoAcNYPk8/2FzmpnoWnUIyPXnQz0OVjXLzighWsI0NNUl5nAVzOCRJDcepsJYA/oTY1O1ZT3bJPcBWrIt8bNzauRJBIpycP7+zYN8nEGw+Npb4LiPkCmZKmq+22bXEJb29P6/aDzFCEHyTzVZaspL3PbdmWxriP5+iauxaa4OwQnxfOmuvQy3n9VgPVlSy0v+RYCtztNTHKQjBIqSTPktg20s7Y/lEEbEoVfzgPiI8vkZbhjyhpHXtfMwxMs6S7d8lkUcMqVGfzrxMY7wUyOyRWQzjN42naOmG5Svf8ZyWR+kEtgIp0efNy4xnXfyWm2t+usSYjl19gYW05W8wDMI2nIg++380KWSs2F2+St00VOBP5m1pvL4vaUMW2dAKk6L61z0JVeyo19yWmnrnz9fN5sdhpIJTBZnVApA/KteSJ74MqcJ86XDFDSJ3fhFDuCSnPBrGdw4Ebeml1S3olyJjnz5de4So5xUkjWiDWJp/Q73eKt4VRxQszP4DxxbzPvwTuOA9oT3G+dgjIl93j9Ue7gM7wjERIiTVoekVcmmex0WpgvzkZJ+ry/CTPtJGuHo9qYDiQ/fCWspk/phHbwNcI3JvAIuGqJlQLOicQQ3WePL+qt88WSpcMHs8ZUk9fLrjhdXBtM6h7dtbn3soYnbnR9H/DISQtUJJboAon2rI7XUvtVK+toDqVxmwbymWE7+zm/mUpyrrm/1tJQxsRP+BgSNVIiIPe19vNWfPjfCLCvdIXO31RD4s96vvX+gMo3xCOtWtmDrGP96iwc5SNfnfHiy1RWbw13qhi32d3SaHMaasrEFK4p/ldcgwHlFYl5MtNKlOD9fzDQvGNqhrxmszNUvoSnMgVMDvlSby4lGUG1P1tIGZNKIkBKyi8EFZyiI6U8YdvryTKTVpZnyS2TnX1itbAzwDFSY0Z39zXXj07t4ZPtKzNTH8Q98t3q18z1CbyL+ElXgBPiyml2Bs7nnQzipwoluGhyyP46M+SZU0l2F1olmOqcTNlArpocstmVxux01ok78rWUN9/KqfvfmRmmkjw7FCpbnEbc37vHHtdo2r+c4xru/CDDwanqe9T5DuSU+PMwsJi2ZgtzB//IfDlC0KDWHDUxstw3iTngDBG9VcBkkQh52rQb63hMmrvd/A+FbHQvAWeu7DSVna/xjmeB58Ear2aW6dxvmdSsN3Ply5f5ZqwzQArVzc8G9nLpdCXfUYF+7qngGmxGmctOufj7HuO5/9sTO1tDGfzdS5km3SkU/q3ZK4VkbPVJJCUD6a8WtZXjb3myQurh351es+1/FeB/DAITXnlyeuuh/vVMPWeQFNOZPOdVtQyc5jNfnPGUIRmBul7G84bje4Z7n9vP1pOYInGKq7lZBPYWPTQ/6AgbqdkaPrD7tLhWypCX1rqYccB+250Z29/6nDWr5afzD3itdegGimerrvQ55L3jra2XBtbTX+xLcmXJreW1m/YDztq2zN8yj8Z2NHvHHvD4ezZ6r8Y9cjdxd3WqQqxJSOcJB/LpAdKVfu0t6G1jD2wobT/YKHW23NIAG6QB3ddrGRumacu5taPNoTly7dGjtqHWyrbcZrWxmqLwXpvVpteczdvYBG2puRYXsM9sDyru22QuyAzWdXggmeWi9PD55N0bP817DRgphbgdfcl122lrDv+SSB8ukn7WPQbpUp2uafSU/U7r5buhq/WujhxZxTFOBXntnzZuY2T2xI0Qn9FTynPVG4LQmqNr9nBSX7M95pbe1YZ0SNpd59h+lG4pafukXR28kpEJLSPPJGaD+KweP89N7ykm8l4y7UwlDQgltacJq3Q/T0L36wz26atKKzVMK/MJjvndf38/9f9mEDjpXpJdSXaBDKEwtSG+vrW2X4rVbCacd8WvU5hEEkDqkZ70744xi3IUPzNU4klKZhb7vqISj0AaJj7RbEm22Ztyi+f1FhFEJzrSQyfTn3dRhzQtSQhY/zC2cJzXe8YOlzROVvkB8DKBr5Wu097WJVXDBwTRg47klkniI2Oe9qeL1NSpY556q3tDtd7XrYFNgwv5fgPRXz3rvHHgl9X5YH5tOsiusXU088wydCeVFEr/VIZKdT1LUTNEe1PRGysb9RU+r5aTRlPK1VdJqEx5XiduIFbTcz3lczbrNl2Z6a1ia7Au4AMTqcKVfK/taBkkbRcWo79tr0XzVXNVcp6YCqNqeMLj0tmQqAMs8UdqJ/aWL0yRKxP2aUa9rBXzhOkD60f/+tiR8rN+ajzQW8E7S/tvz6iTtL7+uPG1VGYWWYHWROrh45U0Wn+QU+eza0abWrtXitH7MpQkNe68+enVxMiw9Gm4KmeIfYkM4bBkAYKI1jfnMupglCXPamgxMvEmG9Jaf+NDhfqulk43yTZ/V5VP+d/m3Zz4GPA9/8+1gebbjKEZU4NOwfIctAQP9ESWR+zhLe8yjcVBEKAtyQm+O970k5Jkf+Yn04jgMehtLa6dwTazvpohX3Y9bLNrxXwNqWmnMQqYql2YcS29/KF7mH3xFX9qXfqCZE2soeoqoFm8v2l02wq624qWC+qi32tbHQx6xhbT0Ut/TvSJ6+CtenOrp1L8Um8gJAQkzPE2BZ86+lGeVKtmJ3t76pm5Ve04m0oLp39KPR2kIwB/G8XJ82Pkok7C3fGqjKaa1Kx8VKZQlmo1sphDlKVBreumNGOZUfmj9KWK1G9o2M1msqy9o4t1G4tjE/WxractfS5pEx2hxfo+8wbao3bI0BBnl1NMcrjwvI3N450F1MGw6WtNuUAKqT9+Ojc1WI+8W6pPbE1a+e60y3W01us4y6wwERIfNCuhRvRibwuwFTWPLItKRyv9mQ87T+k43cR80Nu2hbbLUtpW0CqMKfGnLWJzMB3Yp83sj+Cc5XfSvI6ipNZg89VXxDGV16Az2Mbt/FnsGXtRm4YNlJ3ymQlw8/Uvoxul+2cEyFfZL4P/RqABFzkBLOM1L3PG6QUi+BwSTGp88AE6kIW0N6dFrfA21DIxqTWcXCpgs9jaGgV2nk2jFUtd0w9aj3Yh6bWtTtAJoINtEx1yYmB874RN3hJfx+l821QngjezPtf4bOdsH3tZ81TKqslsQzoBv9gKDHsSiltr8suGeNPDbJM94N8iSSmfh8BVG6SNU8dbsafs53GV7TQbrEVT16CXzmC6vqaxfub+inC5RU68DetpKqqyb0VZ4nhJ1sdbGcFTHkaVV8sB1se8JFrqS9p3b7hJO3IcfO/KL0lNpQ6tJYRMlO/bnRf6mCOf9+pzW06bygY71U7QCj37eiZ52+rS2su1gxbVGaB/agjpwOeV9HftudCYYkwh6ZY+1NZpOgL0qh2gdcuctVnsF31eqp8+0qfaCKSrtice5FvykHCiCPv1qa75/J3G2fa0cxfSC3aUVi9bLCFj4njPLIh+/bVzQnZI8Ho76wvPIe5oGHcvDeK+Juo6YJUu5V6aX9WfrfyR2UfLcpnzIK64szFb/xkBovN5iyW+A7uLSzwHnckj7mWbw12iiJY/SYsvviAhCEH3Mvq/NhmlAehSJsgo8PvkzcMR6UVKbU/7It9pSjtQuwJd7AjGeEIZZkvR53xlpyF9ZRvY4zafZgA7w97VkqXL6HGboJXTjtRK2l37g/a32bXvkQ2Bk/x+d096UlOn6WZ6greTHa7+YMX7Sv3aTNVONpocpYZSR+foSOCWXaRr/xgk5+w1IvtP04P2k5Z7U8xbLa6snYFP4rHEFTYYii497v86EoosmB6+uwe4pseeM+fAvHKVkBz42hcU05kJVyOidbPn2OKlcoOHVBz3gy6zW1huB2iUtuf7oLIsUHRe5Qex38ev8lSB2PpfisfngoSb6k2M10i6s5X3m+J0h75lc1RT/Wzb0Cmwj17VX7Vc9bIJMQmldCdoPd2q/kAy7aeDHw9hlYaz+vFSzaHdtDeoSwfq94We+6/3SeNq4tfBZ7LZ6hwDScEWgoFQGuizOwNYZg+x2DOF9ZqUTUGTWMd2XmZ9rz/Sg8uQdKb/66CO/8wYwH3S965PEgj/Me5hYiKEVff76M6Strf+TCIekEqkJKVnLDspyzcvx4qHLKQCgiRU0kB8ekpxP3CbjtGq2i1rFm3GatqAXtaHRHwJ1cZ6gQ8PmyJE4Et/m8tYMwFMSY/Hziw2i3DJLk2kEv2lLok6RsuQBO/J5RGzI+bE++kL/9HJbvnEg6TxbFUnSaR9KOFSrolLstJMOwK/yRJZ/PEtbVTJODHRW8z71o77PNl4TIypR1BU6q8f2UNUjT82p9yb9y99z//rlzA33/aScPSH0aMrVSI+1JM4M8kmXMnSyGpXZzySgVxSdPEr+4Zw/S3sNZ21AMvz9WG73mf/xoV+ge6rrt/AhkUPiS8NFNGXPgtB/iA1j6891BTs4sW9J5qRbtq9GBpll8qvJYb5DfB5YPb55/V0icvsPRmbyT/Uf6oTGGHjd9go+j5YzBwdzr1iffS9ZCBNxghvKF10fNJC3OMGD9/CMy3ITmAXlzj7Yqb+rHvZHBVBCn2ms5IO0h80OeUy/mp97TA6gG//zJt99gATufE/nwN2SUk9yw0IO+bbwzXOXFMowcIU7YnEi5cmBGCQhJtY3OindqQihiiWm6RU5VsgEQd3UD8mEcOT0CQc0gKMAh1tRxPxKQs3eUbIx0Lc4jh3wBUSP9Ve8unm/SzJ+DZbfoKlmg4AvhXBibzND4Ty8c5T3tOOjjh61O7Rq6D9qE2X7O/1pJ7VynkaUYtfGMs1GSdf0NOnJVomy7GL2LN2hr4Dszeuso0hqkbY5h8P5uVfpXLl0aOPHYOPpQYzOCWe113dve+1IFA/8JXC0T6u7bLMbB4aaK9pE/3sKmlbyg0+JSTkb/bhx8S2cL2jazYfwE6xTfQxBHRxnXeWfekQM86b1pvi1lrtrRMJKIa+l9HizpRDRc9r5xRzWKaPmP2S2GSJJ3W5nWbOmYo8f1ZaWzCfS/TRNTqBhGRJ9bJeJ2Oy9hQnmKZve0sP7cM50APsINvn5+zSe7ol6qgWtgOlZdIu3DHlqRe2ODYi9pqnHpi9AT+4JgHw6/+rAkhPU9y8BykpadjvfFVfdas74C36D2/QAzzhpSeGIZSmRWwU9ylKPrDttasOAp4Qzgf/n1jLCXYGjmAQD3gAfNDXuuHrSG7qICkbY7SNrtJ5lLaXMHz0na1f5CKRKW4SaupJZ0Kllz1J5siNPJXC5Pr4loxEoKDP7S5dAGSnOI8z7VcjTfgaXIzvtZ6MA81sG5DyUnjCK+9Xuz1hY+aEHDuSjUeyhI07tfnOX/fi347T9fb6m/0h8UCuXNKJOL7YTcwET1PnteS20Qw2g3mQcNQc9xyVE3A/JDjeZydOjIdq0Z3xBnfRiTEdIPLPxFIBQ/SYeU4nQp9voYZMwJeeOsZ21bZJ3np7k4fVSUtSgBCSvsTlzyHKAL/YI3T58DvxUop3oFPtLCL8Bmh/8dI9pL6kxZAEvOu81XUlcAoXj2LRM3xlaKwwxvTWSWDXeIfxMaRSlh9y7vL5Hr/X0U/zJ2bgBDP/yV+A1JPrjAAWSZwMlh9YoOm0uVjgMQCCYrULX4gkXFvygkRiQEO4xgagJI945Gqpw4jC5fRhB4IFrrCMeZ5DzNcSOtFaLaqpNDtoHJ8Z7+zTRO3DHJ+d5OUoXVmiQVKQtAmrtKEtTKsEi5tzvOQErTSR00AZ5jE2cD7bdSI+5gIZqcs1YLd0oPTnobKBRkTCyW/+yHy++t8e/PGNPXzyXodH0a790o5g+nsKc4DI5KtTNvE9xMIvFz6nTeidqi19dCjJ/JtJbXNXRr1dFd+Jft4qcaFh/YMIKANf7keuSbkS/F4Fbf64HjSM9rr3y1rq6XMq0JNQac1N35/1W3XTNbAeCUQQA9Jfj3AUWCTViYjNq6/sLh1BlHSRHoS7SskLHSwHfdaTldekpoxtbFvqDcDyTJ96clNcHkn/xCRSyp6Vn+lsLY90qd/td+efN7ZxslnC9ZqZomEAdPqfBLB/aE37FuSiFmWdLaO/c11GJ0xj+1/ekYokBDuDmE5XWrkbEUZKkrNG5lCHFsB74oj1TKM4y5jnnaNDecNHqlGbQuRy6tCSRF6b7iZEWsgcYAIpMd683qy6S08mRGhxnak/gj63PcjmeqLxfJDiruQY8uABTWaNHgDuUJu5MXW1sAzgld2AV3dxymmvXW0YSZIe1j+1r46nSMlbhZKUbofAlcHPV/7bRQh8SbEsQRii9Cc9SSRNZTAvQ2p//CX8YJzpN1J6ykPJ0bymXOCmDAiq4h0tvTThyk/OBLNQTv+y5Ovdrwe9my52+rrNXovcgfi+tb/pWJRAsjDOLERkJEVAittB3NJU+jvnOGjLEIfVBNDiWl0/A+e0IO/lpjZiEANBq9rZxOtgTWYGcF5vEcgngoEjdqz2Az7ygLZEUUy8OknK42NGkxKkoUbKYjtTJ/GTDGSdDtKz+s+cHTSEaQ/KgX9Hk9xJ7T0r16lJrchxuP+h/5cypCKV+67koB8Dgy5JUhnBKDCXZYYsA3NVFsji+E58R3oyxLYjEbDAcq5yMzCn3tPvdLBvJf1Nf+cyyGZy0zJhJIG48X4pzCWtyDjQh7YutYOSWrFp9H3SKtbabOoDulc3MBl0nv7JxBe/a2+7nNlR0ZrK9tOeoEl0ttYs/MF9zIkyQ1yX3uaPXhz+AD2xqlq2clP+hhJwTSKoiX1eKehe9EqwS73LNEOvFlrBusgz6r1e0UbaIk9mbaC/6/gMzbSvbazl6m+zwfqjFlm4wmnknJK16Wonb+bqGvMB9SSzIbYlMFc365rU9bSQHapDQH/X47okpooM0+8J+rpRftPOkgu8c70b9E+w39sr2iLJRk1uO2p30CzaVX9KfGUTvEfszdiONt57xN4D85Z0sgjMG6rJCZ+Z3NUb7PF1tIGdzWhgmjbkSXSzD/5vo6IHaB/qq+MtCkePjh5dqdL/JIDm4yXnIbK0N5l3tD6WFqQlNHwDSXHjBr3JFz77FGUcVziZcjqN9Bi7we5jvY4DrcMJNkYt5RWJRH1+hw+CAfYRzufkoerDbs4m26TFuax34E3uyGnxR+PXkoZkBD4rQTLe8gjook/1h5Dtesd21B7ZQvSIba11gTWaX3sCUZpKhzy8yjq9rTMfDdVc2oleoJfsKoZ989VT2XtD5xU8qQs1hHPg7Z50sc9wAv9YX7da7cH/ev72lveKPQ7pVn0u7V8r+T5bwd4kpEl5DbNdtBtQWd/z56or0pgy0q1LW3bpLV0XfsjutH21brFNij5h2zeT9SgZdDG4m+hMqeBTSy/YFJTJ9YlC+jMDgX46m6kfhlKKPDrnYwR39J3+BPE/UtkeAD1uk5MpbX0Kaj8GgFayI/k5KkK9Woemn/drAZ1FV0g8nhjgPQT60m7RAuk/aGbblK4hvbW6TtfhwFLdqtviurqb+800O0D6sNY8g1y+2eZlyI7Pxo0bNzZrBi4pFZEYWQ9cKZI2DkkOHMDD5+ftSI0fPsB9YoiWi2wmmi+Zrb3PITYCPlqb1uBqLA2pEH2Il3wkxfMMgINTEu4RR1TSrRwgPVEZa2CIJuqeO+XwoEk+tUCa8QWfq811HyEEgp5gGeudI2TTjLqrDJ7kOt+m20z84ehU3rVgvg3o5Dz7lNTVixh+2zlCJ9gROqEodrx05HKqJmzVIBoNtM4a2SjhHYfrT7g5ExUV8K1/0dhCBBzr2qxojQPEVFq4acqBGv8Y/NEaPdKU3gh63XuUZUAsj4l1TdMhzNEuPm34Xh/IRLJogA3WOw/rctnU1zkXz+pMkjA7Ok7q6AuWh6YjpX2sY4JyMckM5jPYDd4W2iZ9YT0ki3mXvyp9ZDa/gJaWkvjfxlXE54wJ//zUazSWYeD/1rtefvTd6I1mq97KfoyiUo1S5JY5spTM7yxjtIn0+vSY2+YFU4EGdgFtaq/yHGKTnTIxvdSTA0LoJtlEM/mF7+wWmawDm/qHZAgo6V5/546MNguptuQ0OzUnWbw/VSwWUTRgAZhXtf28fj1AMlCOUOBnqpPz4WDJT1ICE5fxijgSQffykfC8lfwfmZdyVb4YQ6iOB88dnabW24N6+OJ7czMZ8cENeoJIIv1qM5xPRBRtobfZzXKQOxSiHPAjOUl9LqlUISUpPj7mOV95D4xkJ2Oq3vRJYk46ScJueZ246d5n4E7GBRFgMOOos6o7EZrA2dvzCbON6Qp62x7S75o9tqK+Wnp8G3FLEJ2SlSNQcstXYmSya7k3P5xI2bps1Q5w0u/78VVvge+X6IwhWcHWSNxtK4DTSt7JlK/TcTQDK58P1gD7k/4EOtQeYcig8t54b1Gds/uEzrBhWi5TTv3dbtWFbzroW62hjS9eYxRHyQy2uP1d81YpZI/ZdPptxnk6UDcym6dM0JH8fixZ7LSYC97h3hNMkmDZAd5lVrRNqgy6x4ZplZx9tL7OZxxoLzuVafffZE7r9yhF7y9rqcIJfs/ltf2trxaes14b2ThNV7CyFtbROogF2kCn62jQPfZbmqT5XvvrZBpNPqO37Ev49qytr1fYC3cGNZ+U9COYXMtTDEzRH2giOSgElCGQ9A/LUJgQkn305TOJJAIreMm7fEUT1up1vZ28ieTjV6kC5gBT6QzSgpR4L9STYoQQHP+I+0QSBbqSSzwuX8dJLWmls293GpKCQiDV5FvpcOcMPclK1vNl8cfBAZ3KHS7lL665dI1Oqi1aUlfqIrBhaZbaVGC7iZebT1LLWIaTY9RDPaVndP2XNerV72nrZLdz9RoDema3Z/ULvTcUkBkyQvrXrSs96SrlQpM6E0xOaeu67krurDKzXS3YR3cpHbxLc6iXGcWjEtcnNrA6bYlutt21cZmHtNYbOhs0VMdov6AN6mt7ad/U6wnXV5x8sV9maDISRqwLj4tZ75l/Pbsk1+k4yYrYOna+pmz7TuNsE36UJyzQFcx/9lAP28eMOZxOzugpYkGr2t1aCrSEnU7BInF6xubWxum20ttu0ZnANJ2p086Zh96o+h+ycFLTeP/Q0jU36kGbVitn26Nt7FImAxk0kNMnv2USm0m/7bb20LU63TvTvrbttU1wB3tIl+iwpq39n/lNde5I6mxVtzX92BZMfMw1zzUPEKlfSAJySkpIo+c7qU8YKe9PxY1BgN95w8esqdRX/+BGrkc6iY/4gPxOHoJBDlCQIlfT8T2ZSPMkjhg8eIHpvORBidI2r7bSlLl/5BbJ+Qw2te7QKbEXZB0lKLK2BLUJI9RTkIO844MTpwXYzJ7uZU1GSpIhTUDc4ZtrEmaBqxSHZCv49WaY+bp5jNznDgH9fTmml3Rd+Ez11XbaRQboWp2tTWossEntFq20sZndrKs04NAcT6TNR7OtDRM3eJ/q6M05vU/sfrvjQBObyhbRdPtDbBnr0bDu8/SV/qBDkgTrDa3IGe9P8oXrpF/10ZSXxXKy+SVJoruo/+36VKm/Rro3LM+V7JJ/L2cMeLt5q+uetqo/eC9rxrKN6agLdDKw3HbTFVs+Jv0uWZDP0we97QabXMPBhtgo7QH2hm2kjbJW10BtSWef2lpDZzCckVrK1iZffEPNaHdoAdAy+iM1w0pqBtuRPqBDdT/zWMoZ+y3zN32UKdoXWZCV3/QAq2Ofk18HMQj0qx1M67Bq8VfiQ2w5VzpTjdKMA2fdw+hV0aug2cP0r9MVBu2ke3Rw4gJpLM8kPOcp4rnL/fIpaEcs8b7l5TvSkulxWluOTnQ+uZlPTNYaEJLZ5JI9kSnjh2gyMuf5hiAe8bRkUprzlYjAlFKNQPzfH/Pc1bO67dgW116pIT+C9JeSFH++m0004nbpW6TjGc+yNKURn4lIO4Qe+BGmWVw+kiChR1ImEPPJ01wvyYvA3a6lTPr+8M4Lxwde2dIkMtfXLBuvTZFpsp3cWcbSly0MTXePF1KWIJ8utKYNfqkLUZY2uHP1pqicl7G5K0sFyjIs/Qi+UJYQ/1G0lF4UAPmTg3LvyS/mgMSJa9wzk0wmmgpjipBV7rPh2nTZaDpLbPi1yLE+jrc670wB/GVThWfamlsEztzKHlksg5L05zq/yZ1HbUyAXBKnf9nYktGJnu0f65nb7hpSEMd55gwxl1HZyinORe7nIi+4Ue8LBRlA3ySt5YSMpkaSPaYs2aXN5uuy32QUmyw3Z/moKxt9oS0FEGnMbfmegKJTtBQBrKv1kSOEMSIsOS0ZTkHKSVG5w9jtrWIDY4I9IfuHShXziGbg/HUw9NPGzLsyeRDvYe5TBuQwKclKFF25weWmYyjNO966O5OP5IT6xTgXJUbeb0nLAnkgK+KPx+fQSfTmtOykCCGxuxnOWR43zkxRXhPumwtBkbRXXE/NOJnxR0ldwc98+XyYg7TlWvxcuU4msry9yEIe8rheMQrwhnd+XaUyn/hU+JTepyaVwnfWn3um2p/5L75tuiT0eprM0KJ40WHZq6JaR/bw9tFCc0/yMWFnqDyTMMl0+wvzJJhmnvnyVKLlD+klRSSTnPVMNOVlC/eiT8gn8ZPj7zrLCGkvkReKm72SIH5LCpu3Zqk4I5Lb1K69ZPhjk1G6S6HERSzS/loNdLX9XcqBPJKccrlYTt2r7fFd7MsXPtE6+wrmyRKqx/9hiktp+g21Cc0SmtrIg+3c6Z1oaQ4RaV+3iPVBA/elqOQ7AXIdzhURrB/OhWv4xIR36YZoPeZzpayvTKcXq9ImlddShT63fVwfXOJc3ztCU2hLzVt4Fnvke1rkcPOZ2gQE9SKcUvgnrUo5fpI1lJNjslvu3ylt+kgOeTtcnFLOD+byh0P422TOW+R/nBYY9WvxPcX3QLEiPpXd7UE6SApSJx1qG2ofrbdnpObhCAfK+Eob0pMu9o00pDMtmwlvsQT+kUaipRt5QYozXur6TfPW0tfabP1g9WUrBxt6yEQA/iBJaUazyeOCCri6uiKHFIkO99z2tKKuO4MEipVfEk7pLt0z4lf1sp2toy5wgc98NilkGvko8GW/xDKayT8PE7ekMQeXJiOZXNHK3kMuP794ZzshPlFBXldNvhIkzwgD1w2nuTnhKmCfyK+8TB7gpHD6yaUkoTLbDJdA6c1e85vMi37gRJumkunjEX3jaiMP47aYF2YYq8GkdFTyAv2Nyihw9Ta1daDk9DzTffKiZi2CZKf0n15Bhpq3TMnTWNo4neU5eUwBs0ZyzujmLupuYH7/+bAG6FCeJOwwT11TpSGmwPsJB3aMwD6sOWlvkwo4nvreSqTGy68MhoIp7WC+6sS9U2hg1suQtO1Mopkg2Y4ucNS4pFv93BLlPmeyJL8jOeQ6ZkANBspoplaZKB9NFtnmzmM2OCsk6nKcrDad5PP01E5dk0TqX+yUEJKwx7MXPOczjY/a/j9VgOM7Xq99vRaazU/3U7rvAT+5yuu4k2Yo31Ij2Uodyx3u1+hLbT7zxR1MGcIIdCc4dSSTrNnRHje3aeedbwfqN6TxHJAJpCBT+Dxm8ozHDaZTlLe892sqjYnga56niUntFPvtpSnMASKevLZ9SUUgR+UTOSh4qRAPeM6TsNOU4xOfilUgEy947ldQJ3KTZ1Xu000O8meSHaanCafD9YM2yFNVl0Uv9qSP6+fdg2/288ENkm7DfulG84SW9p0UlSbyJvqVuWEcyfLpgbSQ/pLt42quyp9yIHKPPBIP+zx3YlbGrk78Ah6xxlkJ5phnjaQHOeVeQyewrexSjjebo2XwJWR5embKeN5nbE53ETmilc1A8ZPMSy+7upoyZsewCFtLLSdiDlJJesp+/ApufX10Z2MS+ySvsrTQRdgU/+l+MkWz5QxuKyXA9xtnjqvTez9PdjvVSqYNdCcl5UqNJqP8TIp0v5JBMpPx5gNJZsfgd2Z0YE3fJE7ivgreu6zl5KanklO68e3Kok5fU0CWrpvBbLkg016uVLepyAswpUyEDEWydWp1c2v1f2ZhiLPC/CaVEZOKOcwCLpCf9FuzSR+yk/HhHML/0hW05CJ3aybYsxqsfSu/sEO0G4/BTJOhMgictJJOCh87xXlKU371W/ISRBDoUp7xLEVbrcgedo8PYxQJeDOt105s5CjQhK88izrurKIvrQe9kSuUpPjiiVQnOaHeaPZyg1MB0/Sz1tY2AyJtAY1k3qr6kmBaSu5UU3WN/iapiX+cLzpp5BM0sVjMde9iiM8Vk9e+g5gDcV75BDHe6GSeH8DzMG6ntx14eiXssDfAr6vj5wA+G3W6NyfItfjfEnpg7H29rI9AL9kx2rLoCf1ga/JDilZss2d0edQMaaq+3B//veTTHFTqG+FZaCvZ3l9Pe3Z4gzURbKRW0NnEXTuUJln9b+FVwYAjma9B5RkhFT3NEPHIfObixNX3NklEP/GKyWRa8YV9Khx+95u+tDX43mehXrT9KPFTaylGWnIHnYv6NXarp4024z2p8fuwBF9JRaq3zXUyO1mS+FBWeKsyCcdTIHGvSQ2Zfu90an27f5wi/19WBx9tWnRo0aHwtZtfos8F8MZrDd0DTmF5LUtHLtDPrGXLmK48JpoYkPtUoez+9+aWTJd1zR/qAn2vV75+wyY8+IF05Cq3Mt6z37OZdVs+aF0uc6n4N6TAFx+QB9Sk+pZVspH8FO8czngqUOpjf1lNLFFAKUIkb8Cf2opFOrJPe03FeS71n6ULeMan5DXkpaSRK1/HORNMagmpvEjeSzeWX36VOXnm/ikM371//blK5FuT8PFqbIv4wXZj0G3fgs5pmN3q6MbbXhhSo+60Ik19DlPNXKRd6mxmv8ktR0JyMFU+Uer+cWJwSJNQ1j08YKFTBsjAJ2mUtbc+lIZ6+LtGMsYklY/XFvudIMHs2JnO093nmjxKVYRIM4VOtR3T29koT7Kd56B8kgWvm5mXThl5e3BdwmVPZu/2+3MDBvvecq0EO9720OSIyzdwhWs36uzWXiSaJN5o040f5l7ThZzBdstkujhd5HFctPEzKeRtm2Q6XOdzeWtissD45boXUoWNGrUlw799BvxfXB6+43HZnaV/wshb0lMES3qCCc5YV/sxjQN/pNXmXON+/sVUJAUpvFtMeprTZkB720DX8tOsSPPc1OAhEKQfGQUkozz1Ko/TW/zO+rXTdRz3eZrmE2G4cYH0IC0p1qYwbeQYW/tm0gQ9yuUPV2SulJaq4H5tSpoACUpo6h3k/a3qGs3BYba3PSfHaEi7a+PMC3khrvll/Ssnm+o3Pb6TZ5dnhfdAt9eMMXsZUiHYDHTGyquPx8gjT+nmzWeCnYOmiP9tTpssbE3b0IQ47eVyrklSwrSS8yE/ygRzhQVjJ3mfeQXX3PA8E0s0TFMa17Pp9yqF58GjD2UtG8BcderJVBAkKwMKf0eMGSNtFsxghknNijKjTQbzk1xmvtR3+spDMLvMGIl/UMaUcRqKq+cW67IlGLA/nV+U+4GWBL3js9JdniB2mP4kIUpGM5iv1ZbZ7tzlws4NssB8Ypb/QZPgdJeYbetcJ5yz5lGLBnaG9WqyxKCc/QeX2Vzj7yDA4fjc5XKXg5j9KW4HNwfbWCs7ApKGNvi3e23vsZLti6PYyVve++SQseQi2+utkobOfN/cpbsJ59TpBvI9DlVAY7BkAUlOAA9a++tpVrNq3mSdyF0eJutJfpIQBHKRylTZNVaCqEWbgbc0iikMvrfRLGQl68A25Bpx4ARLG8Kku7ecmewU0vlOS/dquoDjOEZytPmZ1zJP2i7MwSUnI1uC25t8pp6cB8lo6sg5kAKmuVwGSed8w2mQzKa4nAapZTrLfXBqOn0lxbIkFZ5UmJVsSMf0Jxofb/bxHLejqiV+TBMNoalDz38KBNnATqkSmN22kcY83NAINWNpX3eKFDb95BGYwc5MCddkEmwacVo+S25niNwDc9n0ly9XxpqcJkLu1NnOZ/bivLniVPLZ5IwAk8ls4457mI0mBX1nzuaEFKZk90gp5DSRq2AqmbWSYXSjVF9TPQlcNaZt+JLw32Im0TjnmMG/b276dxDgr+xqVvZOqYMIf0ppqYbSiVSS0z+bLaI9tefiQZqcbWz9vhOfiCceZA/lKHV2oVlGfxq0+qDliCDDs1FskYKkhNALgXGBRakd3j5qV/T0doc1OdvZMW2eDucmN1P8REp88AWZRT7y3XLJG6pQfXSsQRbLiZ1XbE9dpF0SSpFM8uADZqq7nXkLUkEqyp9V4rloJlFvdXGWmEBZnva6aWaayWOQkaaHvE7oJ4lOZXbRy7Q07eW596YUMq3kSsxq+dkZJB9f9zZzzRhJvDhOejpp5Nmsd4zUnNr7+mXWOR6nFPiU850mNXHJS5fLHMMjP8pScuffqy/pQ+SxY8w1hqUpJpkE56jkvlfbWeHaYYZP+JXqcoTOHbcRZKZIh3JdzVZnozgJF52kZqEUaJiaR7xG92awbqeh3AbXeaekhHfsqPukDJXmhMgVEy9r/KaZV84WcR0f4DxzKki6Zke4xVuKfbhipjhZzFGcnEUH79r0/F9eCvZP+VdvEHG3RmBsSAqUfXqb4/hrSd2gK2IfSVLa0nZ0XvmVohS6HI4XxYJ+z3kul+lqhzOZzTOW0pckuFIco6wuZTl83BBdP6Y0e66MeP/29YDf4iWIn2jaaZgsoBCFH+/Bg6KgbbnKlXwevcFG1q3c7h2oNTTVb72IQfCUGeX6rF0krZmhh73DGFKgpE1mj6n/nEH2D1uUemmv09ZO0YlAKj3J1i0LzQAcajUIlRH6Ozcbppe2HJWyde6LD7+SscoLs4KHNK460P3WbpO3P05lI1l5fv0yzz13tD+YdXpRa4D3S+Ih+wsesiU+8i7lkM3h7afZ8vmp15bV7wP3UkoH0x9oYevS89NqTeF9o0mufKC9dmTi+6da2v6ofUHL2YE6xOmtk/Ukz33jtLsW5wmYeB2rq2qut6HelRowdo4+s3W0hd80zuhN3fjmKDXtRT0/IoO3nueDJny4wnb5JGXwf5+B+a9j/u3B/5srwF+Z96RS0oqTIWPD+ANxW3DrKDkmlUiUzVSmeOXGeoPF7FuTXEdxi1tpl5KVQAJA3LSh7eqskkP6y/i+ZailW3TFx3XmppyTN+A5pH/oYDB3mcGRouf1FZuYNb66NuM6t76txUk+EyHrSYUfviC9yUb2jyUYSwFKHXxHesko6zM3kMbmI4tKz5W8po5cBXPT6S7RJ66YKmaxhH7XTxo6vSTpi2PyznSTQ+Dsd8pIRWCcOSbDgeQSQnmQCNOQKUCAnJVJ8N436lXCdEj3IEVp/1bJPdLMac34EjnpZmrIjOabZKupJr/XjZe7zjfsDCsjOU0/uQ7SzBknL20ns8QMEu/HrqLmJ7mYrJV4nbZywnVXnphdkuR5b2ep86fkr/JYHppOTE2VXt0SQfKVXekm1+SX7AXNRGeEfIkdZ9I5K8S3968JYYkD2LH0if96v420An0oT3Qm5Hs3MnFH4t8a/7/jNnE783wztiwgTXC0ISQu9la0O8G5ZR7I2lab1Y8NrJyfg31E8ClZQfISTDDIbgqQa/MiycN31O+Xka1kpOSLOuaNjETAZtD6nAXZT1o+JT2krzhP7E/VtTbXudjtkE7kDvezVOEGEUQCKXD+sri9LA1AFpuNcg5ki/lBPt4t49QyrSSg5UnPCr4h8Jrb/dn1owRmWC07zF4W+Rd0fXCGmbnx8+hoGsgWyccjE0i3wHPmtfNACqTMKVOcYnImawoJMEPlRrHnct8Mkj9Lx/LY6c/BPMvltWkk+/1jJZNTWy6A6Wp+ljcg/ZxfJSZxsbwxtdnt7izZTGu5CqaO85O8AdlkzghRj50RTrhU+bkIAySz1LtbgBTmF7rPHyK1zAEZk7OudDY/yEvPOfPJmSTJxu92b3CdlzPjfrPjKcEKz0tZaKqRDSffrdHLtzf923/5f+Vvvk1c/TunR54Bdplv8pdegHH1Nf7SFus2ngCZuX5twhFXIa3gd1Drc5+b03qzh/e8Sz5OK3KZm027MJ8YolN3k8w04/PAWgk17QNt/udeVw1TVzKCLtHb8KVa4m29rk2m4fY3v8qN3ZMkuy5nd9sv2oDj3G7WVBfwlBfZHnCZU+yRbETYe7r+XRpi8MW/91X1SDyea27XO9NHNlZeo8NtTy25cDnv5ITMS3LAe8eW0YD4IrJJviWHfMt9bSp9/ZNRXyfr28CWktl2JyZguCSnOolMleqSi0iQ07af1GCe9Jc+fKEdB+01Ah/9wRh5Qub1byQzq/jxSkqZpuPQWhXkG2pisxoGax2evA6WNZQnzbb2dpJ9o4Qs4qNMI2xFbulDEkqnL8I6DrLMk2C2CtJuxl7nHMMYPCnA282bS597Xsp9U0Fc+L6fR4Yv84in8r83+n9nBfin7BhZtl/pk7goSgnC8DizI2qGLwbrTXIitEGz2xrB7yye4a+/8JTH6TPj+sulZqPIS46XddlLKUpPHG6myCz5edVA3a6jdG3UKRknk6U3aB2e6hmImZaYw7MTAjq5tro6ZPalNEf4o0ZSncNLLtUsT1V8Sb1dtKxzQd+v2uSKdSKdpsAkjpKhzxC6SEYpNHOixJm2nAYp6/wst0HKmB/lLkgl01XugZRzBsodMM3MOHkM0tf5RT54XpupZrbEvp8u05wLRFxZaR47sSbH7tGmpLNJ6uz/6L3vk4bpT0b7ZJdtZiqETgzx8U3N/Jh3iaW8A13NE44ntrMZwn7XelKcJr22Us684JfuuWSPCZYVQQtksNNbXsZZk9JslJBpO33Gufebb8YntVNIz8K4yiImXO4Q8L4OW6MmElPt6MT1h6v8R9P7Owigf5lT2lmt7NTSq3GJh1Ay4LFTacpHMNM4T/JKZdWfvWyffkg7cZErRf15QSyxQBVCCfW0lK0UpcjepvKQCtSd7rjipYoEn0rrCdPDetFbWs5TjEagYwAFbcxAtoFTTgrKXFekhNvetoK3lf1oapnDutvkdX81HtBhWkd/zhDNcwmWIQMHUsKcZWie6iaj6Sf3fSYITnM55hlj3Ga3pIrOKgud3aLhR6SSM1duPKlt7pm9ku52J3PFmSUhN2PNYTOLFU/LMNQlZm/8FKNOAdkFvNVaHAVCzX1+Anc3149GfA7Z/aY9YTXXSxmTRMYOOUBvE8H4Ms/lqwmVk2DWm6HiDS9ikjqnJf3ogc53jiODl/SS3aaG3Er8KCXMe5lGQIGqAU+KDCbGVBw9d0zd/3jwfzcB/srGjc2aNWsGfuNfnXoRgdELNKUslkQsiSDTGUnXbH6ah7WsHuXR+pzgdIssf5lHuE/gP/ynSycykv7zMXaSlzw7Rsh9ipH710kmSvpJ/wtd7CDtqPPibnKD+uQDmmDYB7pIs+pt0NKSXOJx3Et9tju9CGaYpqAcX5IfcOaZsfT5XFkr2nO+tfjDuSOLnd9ILiH8alu7njifzB5vg5S1nTjfrIkjw1u6tyV+ZrQpIBfkNphg5zdJB7znNY+ANFQgIxDtTJar4M7grmdK+G2liZlMi7Iv+NY40r1TMCNNIFPqhslRk1LWBtaRGqa2XAFz11kjfucvmGJmjxQZfuzZmJgH9uvBQdmOJinlHAbmmZoyEz+fbfsn3A4mLv/aW7UfD/n7Bf93F+Cfsm3YN/XLZASfU/aRVdze2rJYfiVRMkk3cvv9pn10OH80a67lOc2VAT/rKG7zoOAsrhLBVyDdX9Yk/khaUkXUYTzFKXSyugynMGW3p2AtYeQ5WVkuySTJ9GyyN05v6bT4eWYlo8kNTKEM2UAGSVWpBVqU6oSBM9+V3JwHp5drrNwBjkkoR0HTSxzRYCJNL8kITDfvZR3ILdNO9oHdK9F6Evxe+nZzdfEbpT3kB8i0Vs45r0XL1JAbzm72NOnJcpNJVlZsLUdNkKwOviwZTH5OglloRsuHj3tMpLNeglcsM7WcUxI1q5fMdjaK76vKTqRTzWQDAimu93CGPNs96G4avAeDH/s+9v0/ldJ/wkOj1jz/pmCJNpCkHdddp/DXbQTqBmL1spZlFkgMmxmUoYGWZDW7O6RjEHd407aJ/swjHmStwmU+Ewn44cIA5UlGqPaXpqQjzetvaEoGQq8V5nvSkvrCYplDISreiCEF/tin7WWQNJKGHydqM97hjhzlfuXsM5kSq7qSueaZ1La/XSEVdIH52TaWcPq5vpozzlkpGnyVPaawHAr7Io9MOTZmuSQvnLZyt0B9eWhay8kSn+SyqSw7CtyRD04TOZ26mDQxMeIxpaW28xt3wcxwesmHr+/MRTNVAvZ9MUmck5J23jeu0eaEGX1qnc5xbtJXv9WaWkOm4MMY2aELSCjtXpx+33/is9z+0z7qr2OFHU7ZQ6U7IF/DnC36AU261ttT5kLcSRttz4D/BqeEqZV9un7WP1jf9KJ25BL3m8xiCjd5WsDqft4S7puaN/8w84jvXy5Dz/gP1xtQhKQk82aUPAThH7maHCQhydeufCQ7FSKmywgTJ8lj0pqNpp8keLfJH05J2eBkpZVJwgT/i1LZdJG7SVKKY6rJ2aT5JcopI4eDqonX1JLTTrAEmPIcAclkqsoZMPWcOnIbjMepK+VfJpqcTj0pcjCNSedclRyr95tfTA3xP1MD42onp+M/mSymreQGqhNMAq6g4n6H4nvgKTB93uxjf/znBf+fLsA/Zc1vjTyuY5DkyLt2JVZg2EAH1mEJkDoaC55VdrM64FpuhsnbFM81o27k1jeDtQ37OVezJ8t4yPMyedhLOBFZf9eLfOFLSFkeEE00BQgnngQgDi9ewEEIBHJykPkg75zkcgGkqGkoV8HkN3XkEkgOU0vOgRRxGnEBpIKpJTdB6pp2ch/H9HOGycvPz8wis1Q+PRwri5xB4jm8xrR1Okiu1fl9QpyrcvJuGZvRlVbW2TmyxoTJVeCWNNEm+LiWJl7wc5NQ+vy65Lv/5jv7/l8kwD/lqpPjXI5z8GxoqtWhBxAno/ZQQXUKBakCmku3cBeyDw9JHvwHBR7V+Jo5ck7oCx1PDK+yX2ApF7ib/zI38eDO66srCOdB5oIUwheflJdpwiHOJQnhG4pTM6CePDST5JVJRT/jkQWJi0xT04PbsdvkmDNfgiKixTFt5MS7y2a7mS9xj49IDaeJXLybz9w0GyXwZmXz0lkirx8W9Nxz3zeHv4z2vSFjqQVyzYmUDUB5J4eUxvEp/qZ69Pd4y6w8sudsw//qo/y/8v8ZAf4pf+0q7A9PnzxpDUGxPldc2RDPLR3EA9QoLcgF3CYZDmgWDrIJPKjbDgK/4SaPM8pVmEDOor4/ew/qIf3kl016y2XZ4dfHzJD6kspYu0QaE+p5LYWMh/Hxwa6vrk4ma9xIsdJBfo6r533hSktb6+fUNIFiwZxwZskHMJ1MczkANHKW8Qqkh/ozBrGR0aFSAq1W9sDho3+3JzL9n+P/swL8axyYVmZimYlQvf+FhRcWwq5iZew3mUE/eW7HNwUeyx+8BKeuLJD94F2mKfUbMJvkjuwFs1k6SxqwU6UxaUFumhhGgVPMyWlugC407bgKNkqLW+CgE5/5xWS4Pu9UfZkK5XPkyRQ4H8a+v/PszrP/6qPx3/w3/81/8+/h/wG6rGvwj8qU6AAAACV0RVh0ZGF0ZTpjcmVhdGUAMjAyMi0wNy0xOFQxOTozOTozMSswMDowMMvS2jcAAAAldEVYdGRhdGU6bW9kaWZ5ADIwMjItMDctMThUMTk6Mzk6MzErMDA6MDC6j2KLAAAAAElFTkSuQmCC", import.meta.url).href, a = {
   text: "#e6e9ef",
   muted: "#9aa4b2",
   faint: "#6b7483",
@@ -2732,700 +488,549 @@ var e = {
   greenText: "#4ade80",
   blue: "#3b82f6",
   blueText: "#60a5fa"
-};
-var k = {
+}, w = {
   critical: "#f87171",
   high: "#fb923c",
   medium: "#fbbf24",
   low: "#60a5fa",
   info: "#94a3b8"
-};
-var W = {
+}, F = {
   critical: 0,
   high: 1,
   medium: 2,
   low: 3,
   info: 4
 };
-function o(s, p = {}, u = []) {
-  const l = document.createElement(s);
-  for (const [r, y] of Object.entries(p))
-    r === "style" ? l.setAttribute("style", y) : r === "className" ? l.className = y : l[r] = y;
-  for (const r of u)
-    l.append(typeof r == "string" ? document.createTextNode(r) : r);
-  return l;
+function e(n, d = {}, c = []) {
+  const m = document.createElement(n);
+  for (const [i, v] of Object.entries(d))
+    i === "style" ? m.setAttribute("style", v) : i === "className" ? m.className = v : m[i] = v;
+  for (const i of c)
+    m.append(typeof i == "string" ? document.createTextNode(i) : i);
+  return m;
 }
-function ce(s) {
-  const p = k[s] ?? k.info;
-  const label = { critical: "Cr\xEDtica", high: "Alta", medium: "M\xE9dia", low: "Baixa", info: "Informativo" }[s] ?? s;
-  return o(
+function be(n) {
+  const d = w[n] ?? w.info;
+  return e(
     "span",
     {
-      style: `display:inline-block;padding:2px 9px;border-radius:999px;color:#0b0f17;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:${p};`
+      style: `display:inline-block;padding:2px 9px;border-radius:999px;color:#0b0f17;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:${d};`
     },
-    [label]
+    [n]
   );
 }
-function ke(s) {
-  const p = o("div", {
-    style: `height:100%;max-height:100%;min-height:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:24px clamp(16px,3vw,36px) 28px;font-family:system-ui,-apple-system,sans-serif;color:${e.text};width:100%;`
-  }), u = o("header", {
-    style: "position:relative;overflow:hidden;border:1px solid #465166;border-radius:18px;padding:clamp(22px,4vw,38px);margin-bottom:18px;background:radial-gradient(circle at 88% 12%,rgba(249,115,22,.21),transparent 28%),linear-gradient(rgba(96,165,250,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(96,165,250,.055) 1px,transparent 1px),linear-gradient(125deg,#1c2637 0%,#161e2b 55%,#111720 100%);background-size:auto,26px 26px,26px 26px,auto;box-shadow:0 16px 42px rgba(0,0,0,.20);"
-  }), l = o("div", {
-    style: "position:absolute;right:-130px;top:-160px;width:390px;height:390px;border:1px solid rgba(249,115,22,.2);border-radius:50%;box-shadow:0 0 0 46px rgba(249,115,22,.035),0 0 0 92px rgba(249,115,22,.025);pointer-events:none;"
-  }), r = o("span", {
+function Ee(n, d) {
+  const c = w[n] ?? w.info;
+  return e(
+    "span",
+    {
+      style: `display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:8px;background:${a.cardAlt};border:1px solid ${a.border};font-size:12px;color:${a.text};`
+    },
+    [
+      e("span", {
+        style: `width:9px;height:9px;border-radius:50%;background:${c};display:inline-block;`
+      }),
+      `${n} `,
+      e("strong", { style: `color:${c};` }, [String(d)])
+    ]
+  );
+}
+function Ne(n) {
+  var le;
+  const d = e("div", {
+    style: `height:100%;max-height:100%;min-height:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:24px clamp(16px,3vw,36px) 28px;font-family:system-ui,-apple-system,sans-serif;color:${a.text};width:100%;`
+  }), c = e("header", {
+    style: "position:relative;overflow:hidden;border:1px solid #3b4c60;border-radius:18px;padding:clamp(22px,4vw,38px) clamp(22px,4vw,38px) 53px;margin-bottom:18px;background:radial-gradient(circle at 88% 38%,rgba(34,197,94,.13),transparent 29%),radial-gradient(circle at 0% 100%,rgba(249,115,22,.12),transparent 33%),linear-gradient(rgba(96,165,250,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(96,165,250,.045) 1px,transparent 1px),linear-gradient(120deg,#192638 0%,#131e2b 58%,#111a24 100%);background-size:auto,auto,28px 28px,28px 28px,auto;box-shadow:0 18px 42px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.04);"
+  }), m = e("div", {
+    style: "position:absolute;right:-140px;top:-200px;width:480px;height:480px;border:1px solid rgba(34,197,94,.11);border-radius:50%;box-shadow:0 0 0 58px rgba(34,197,94,.025),0 0 0 118px rgba(96,165,250,.018);pointer-events:none;"
+  }), i = e("div", {
+    style: "position:absolute;left:0;top:34px;bottom:34px;width:3px;background:linear-gradient(180deg,transparent,#fb923c 25%,#fb923c 55%,transparent);box-shadow:0 0 20px rgba(249,115,22,.5);pointer-events:none;"
+  }), v = e("span", {
     style: "display:inline-grid;place-items:center;width:42px;height:42px;border-radius:12px;background:linear-gradient(145deg,#fb923c,#ea580c);color:#111721;font-size:23px;font-weight:900;box-shadow:0 8px 22px rgba(249,115,22,.25);"
-  }, ["O"]), y = o("div", {
+  }, ["O"]), D = e("div", {
     style: "display:flex;align-items:center;gap:12px;margin-bottom:17px;position:relative;"
   }, [
-    r,
-    o("span", { style: `font-size:11px;font-weight:800;letter-spacing:.16em;color:${e.accent};` }, ["OFFENSIA / SECURITY TOOLING"]),
-    o("span", { style: `font-size:10px;color:${e.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, ["v2.0.3"])
-  ]), I = o("div", { style: "min-width:0;flex:1 1 420px;" }, [
-    o("div", { style: "display:inline-flex;align-items:center;gap:7px;margin-bottom:13px;color:#93c5fd;font:700 10px ui-monospace,monospace;letter-spacing:.13em;" }, [
-      o("span", { style: `width:6px;height:6px;border-radius:50%;background:${e.green};box-shadow:0 0 9px ${e.green};` }),
-      "WEB / API ATTACK SURFACE"
+    v,
+    e("span", { style: `font-size:11px;font-weight:800;letter-spacing:.16em;color:${a.accent};` }, ["OFFENSIA / SECURITY TOOLING"]),
+    e("span", { style: `font-size:10px;color:${a.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, [`v${De}`])
+  ]), I = e("div", { style: "min-width:0;align-self:center;" }, [
+    e("div", { style: "display:inline-flex;align-items:center;gap:7px;margin-bottom:13px;color:#93c5fd;font:700 10px ui-monospace,monospace;letter-spacing:.13em;" }, [
+      e("span", { style: `width:6px;height:6px;border-radius:50%;background:${a.green};box-shadow:0 0 9px ${a.green};` }),
+      "VISIBILIDADE DA SUPERFÍCIE WEB / API"
     ]),
-    o("h1", { style: "position:relative;margin:0 0 8px;font-size:clamp(26px,3vw,38px);line-height:1.12;letter-spacing:-.04em;font-weight:800;color:#f4f6fa;" }, ["OffensIA Scanner"]),
-    o("p", { style: "position:relative;max-width:570px;margin:0 0 18px;color:#b6c0ce;font-size:13px;line-height:1.6;" }, [
-      "Mapeie a superf\xEDcie web. Valide hip\xF3teses com checks ativos e acompanhe evid\xEAncias no tr\xE1fego."
+    e("h1", { style: "position:relative;margin:0 0 8px;font-size:clamp(26px,3vw,38px);line-height:1.12;letter-spacing:-.04em;font-weight:800;color:#f4f6fa;" }, ["OffensIA Scanner"]),
+    e("p", { style: "position:relative;max-width:570px;margin:0 0 18px;color:#b6c0ce;font-size:13px;line-height:1.6;" }, [
+      "Descubra sinais. Valide vulnerabilidades. Acompanhe cada evidência no tráfego."
     ]),
-    o("div", { style: "position:relative;display:flex;flex-wrap:wrap;gap:8px;" }, [
-      o("span", { style: "padding:6px 10px;border:1px solid rgba(96,165,250,.27);border-radius:7px;background:rgba(59,130,246,.10);color:#93c5fd;font-size:11px;font-weight:700;" }, ["PASSIVE MONITORING"]),
-      o("span", { style: "padding:6px 10px;border:1px solid rgba(249,115,22,.28);border-radius:7px;background:rgba(249,115,22,.10);color:#fdba74;font-size:11px;font-weight:700;" }, ["ACTIVE VALIDATION"])
+    e("div", { style: "position:relative;display:flex;flex-wrap:wrap;gap:8px;" }, [
+      e("span", { style: "padding:6px 10px;border:1px solid rgba(96,165,250,.27);border-radius:7px;background:rgba(59,130,246,.10);color:#93c5fd;font-size:11px;font-weight:700;" }, ["PASSIVE MONITORING"]),
+      e("span", { style: "padding:6px 10px;border:1px solid rgba(249,115,22,.28);border-radius:7px;background:rgba(249,115,22,.10);color:#fdba74;font-size:11px;font-weight:700;" }, ["ACTIVE VALIDATION"])
     ])
-  ]), P = o("div", {
-    style: "flex:0 1 310px;min-width:min(100%,260px);border:1px solid #435067;border-radius:12px;overflow:hidden;background:rgba(10,16,27,.82);box-shadow:0 18px 32px rgba(0,0,0,.24),inset 0 0 28px rgba(59,130,246,.035);font-family:ui-monospace,SFMono-Regular,monospace;"
-  });
-  P.append(o("div", {
-    style: `display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid ${e.border};background:rgba(255,255,255,.035);`
+  ]), W = e("div", {
+    style: "position:relative;min-width:0;box-sizing:border-box;align-self:stretch;padding:20px 22px;border:1px solid rgba(96,165,250,.20);border-radius:13px;background:linear-gradient(145deg,rgba(15,29,43,.82),rgba(10,22,32,.45));box-shadow:inset 3px 0 rgba(96,165,250,.55),inset 0 1px rgba(255,255,255,.035);"
   }, [
-    ...["#ef4444", "#fbbf24", "#22c55e"].map((t) => o("span", { style: `width:7px;height:7px;border-radius:50%;background:${t};` })),
-    o("span", { style: `margin-left:auto;color:${e.faint};font-size:9px;letter-spacing:.1em;` }, ["EXEMPLO \xB7 HTTP FLOW"])
-  ])), P.append(o("div", { style: "padding:14px 15px 15px;display:grid;gap:5px;font-size:11px;line-height:1.5;" }, [
-    o("div", { style: "color:#fb923c;" }, ["> GET / HTTP/1.1"]),
-    o("div", { style: "color:#93c5fd;" }, ["  Host: alvo-em-escopo"]),
-    o("div", { style: `color:${e.faint};` }, ["  Accept: text/html, application/json"]),
-    o("div", { style: `height:1px;background:${e.border};margin:5px 0;` }),
-    o("div", { style: `color:${e.greenText};` }, ["< HTTP/1.1 200 OK"]),
-    o("div", { style: `color:${e.muted};` }, ["  analyse \u2192 validate \u2192 evidence"])
-  ])), u.append(l, y, o("div", {
-    style: "position:relative;display:flex;align-items:center;gap:clamp(18px,4vw,42px);flex-wrap:wrap;"
-  }, [I, P])), p.append(u), p.append(o("p", { style: `margin:0 0 14px;color:${e.muted};font-size:12px;` }, [
-    "Checks passivos analisam o tr\xE1fego em escopo. Para iniciar checks ativos, clique com o bot\xE3o direito em uma request e escolha 'Scan with OffensIA'."
+    e("div", { style: "color:#60a5fa;font:700 10px ui-monospace,monospace;letter-spacing:.15em;margin-bottom:14px;" }, ["// OFFENSIA MCP · ECOSSISTEMA"]),
+    e("h2", { style: "margin:0 0 10px;color:#f0f6fc;font-size:clamp(17px,1.6vw,22px);line-height:1.25;letter-spacing:-.025em;" }, ["Segurança ofensiva com contexto."]),
+    e("p", { style: `margin:0 0 16px;max-width:470px;color:${a.muted};font-size:12.5px;line-height:1.6;` }, [
+      "O OffensIA MCP orquestra pentests autorizados com controle de escopo, validação de hipóteses e evidências rastreáveis."
+    ]),
+    e("div", { style: "display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px;" }, [
+      ...["MCP NATIVE", "SCOPE CONTROL", "EVIDENCE FIRST"].map((o) => e("span", { style: "padding:5px 7px;border:1px solid rgba(96,165,250,.23);border-radius:5px;background:rgba(96,165,250,.06);color:#9dc8fa;font:700 9px ui-monospace,monospace;letter-spacing:.05em;" }, [o]))
+    ]),
+    e("a", {
+      href: "https://github.com/borbollanetwork/OffensIA",
+      target: "_blank",
+      rel: "noopener noreferrer",
+      style: "display:inline-flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid rgba(249,115,22,.38);border-radius:7px;background:rgba(249,115,22,.10);color:#fdba74;text-decoration:none;font-size:11px;font-weight:700;"
+    }, ["Conhecer o OffensIA MCP", "↗"]),
+    e("div", { style: `margin-top:17px;padding-top:12px;border-top:1px solid rgba(96,165,250,.13);color:${a.faint};font:10px ui-monospace,monospace;letter-spacing:.08em;` }, ["DISCOVER  /  VALIDATE  /  DOCUMENT"]),
+    e("div", { className: "offensia-hero-trace", style: "display:none;position:absolute;right:38px;top:42px;min-width:265px;padding:12px 16px;border:1px solid rgba(96,165,250,.17);border-radius:9px;background:rgba(5,17,26,.44);font:10px ui-monospace,monospace;line-height:2;color:#93c5fd;" }, [
+      e("div", { style: "color:#6b7483;letter-spacing:.1em;" }, ["// FLUXO ILUSTRATIVO"]),
+      e("div", {}, ["01  ├─  MAPEAR SUPERFÍCIE"]),
+      e("div", { style: "color:#fdba74;" }, ["02  ├─  VALIDAR SINAIS"]),
+      e("div", { style: "color:#86efac;" }, ["03  └─  REUNIR EVIDÊNCIAS"])
+    ])
+  ]), T = e("div", {
+    style: "position:relative;flex:none;width:205px;height:205px;border:1px solid rgba(74,222,128,.28);border-radius:50%;overflow:hidden;background:radial-gradient(circle,rgba(34,197,94,.09) 0 2px,transparent 3px),repeating-radial-gradient(circle,transparent 0 37px,rgba(74,222,128,.16) 38px,transparent 39px),linear-gradient(transparent calc(50% - .5px),rgba(74,222,128,.16) 50%,transparent calc(50% + .5px)),linear-gradient(90deg,transparent calc(50% - .5px),rgba(74,222,128,.16) 50%,transparent calc(50% + .5px)),#0d1c22;box-shadow:inset 0 0 32px rgba(0,0,0,.48),0 0 28px rgba(34,197,94,.08);"
+  }, [
+    e("div", { className: "offensia-radar-sweep", style: "position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0deg 310deg,rgba(74,222,128,.02) 310deg,rgba(74,222,128,.30) 359deg,transparent 360deg);transform-origin:center;" }),
+    e("span", { style: "position:absolute;left:62%;top:27%;width:7px;height:7px;border-radius:50%;background:#fb923c;box-shadow:0 0 0 5px rgba(249,115,22,.13),0 0 14px #fb923c;" }),
+    e("span", { style: "position:absolute;left:29%;top:62%;width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 4px rgba(74,222,128,.12),0 0 12px #4ade80;" }),
+    e("span", { style: "position:absolute;left:75%;top:68%;width:5px;height:5px;border-radius:50%;background:#60a5fa;box-shadow:0 0 11px #60a5fa;" }),
+    e("span", { style: "position:absolute;left:50%;top:50%;width:6px;height:6px;transform:translate(-50%,-50%);border:1px solid #86efac;border-radius:50%;background:#12342a;" })
+  ]), q = e("div", {
+    style: "position:relative;box-sizing:border-box;min-width:0;padding:14px 16px 15px;border:1px solid #3a5b55;border-radius:14px;background:linear-gradient(145deg,rgba(11,25,31,.94),rgba(11,18,28,.96));box-shadow:0 20px 38px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.04);font-family:ui-monospace,SFMono-Regular,monospace;"
+  }, [
+    e("div", { style: "display:flex;align-items:center;gap:7px;margin-bottom:12px;color:#8ee5ad;font-size:10px;font-weight:700;letter-spacing:.14em;" }, [
+      e("span", { style: "width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 9px #4ade80;" }),
+      "RADAR DE SUPERFÍCIE",
+      e("span", { style: `margin-left:auto;color:${a.faint};font-size:9px;font-weight:500;letter-spacing:.08em;` }, ["VISUALIZAÇÃO"])
+    ]),
+    e("div", { style: "display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;" }, [
+      T,
+      e("div", { style: "display:grid;gap:12px;min-width:116px;" }, [
+        ...[["01", "DESCOBERTA", "#60a5fa"], ["02", "VALIDAÇÃO", "#fb923c"], ["03", "EVIDÊNCIA", "#4ade80"]].map(([o, l, g]) => e("div", { style: `border-left:2px solid ${g};padding-left:9px;` }, [
+          e("div", { style: `color:${g};font-size:9px;letter-spacing:.1em;` }, [o]),
+          e("div", { style: `color:${a.text};font-size:10px;font-weight:700;letter-spacing:.07em;margin-top:3px;` }, [l])
+        ]))
+      ])
+    ])
+  ]);
+  q.setAttribute("aria-hidden", "true"), (le = W.querySelector(".offensia-hero-trace")) == null || le.setAttribute("aria-hidden", "true"), c.append(m, i, D, e("div", {
+    className: "offensia-hero-layout",
+    style: "position:relative;display:grid;grid-template-columns:minmax(290px,1fr) minmax(280px,1.08fr) minmax(390px,420px);align-items:stretch;gap:clamp(16px,2.5vw,32px);"
+  }, [I, W, q]), e("div", {
+    style: "position:absolute;right:clamp(22px,4vw,38px);bottom:11px;display:flex;align-items:center;gap:7px;color:#9aa4b2;font:700 10px ui-monospace,monospace;letter-spacing:.08em;"
+  }, [
+    e("span", {}, ["PLUGIN COMUNITÁRIO PARA"]),
+    e("img", { src: Oe, alt: "Logo Caido", style: "width:25px;height:25px;object-fit:contain;" }),
+    e("span", { style: "color:#d99e4a;font-size:11px;letter-spacing:.12em;" }, ["Caido"])
+  ])), d.append(c), d.append(e("p", { style: `margin:0 0 14px;color:${a.muted};font-size:12px;` }, [
+    "Checks passivos analisam o tráfego em escopo. Para iniciar checks ativos, clique com o botão direito em uma request e escolha 'Scan with OffensIA'."
   ]));
-  const A = o("div", {
-    style: `display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:10px;margin-bottom:14px;background:${e.card};border:1px solid ${e.border};border-left:3px solid ${e.faint};`
-  }), $ = o("span", {
-    style: `width:10px;height:10px;border-radius:50%;background:${e.faint};display:inline-block;flex:none;`
-  }), b = o("span", { style: `font-weight:700;font-size:13px;color:${e.muted};` }, ["Idle"]), q = o("span", { style: `color:${e.faint};margin-left:auto;font-size:11.5px;` }, [""]);
-  A.append($, b, q), p.append(A);
-  const E = ["Dashboard", "Findings", "Checks", "Scan", "Logs", "Sobre"];
-  let L = "Dashboard";
-  const z = {
-    Dashboard: o("div"),
-    Findings: o("div"),
-    Checks: o("div"),
-    Scan: o("div"),
-    Logs: o("div"),
-    Sobre: ye()
+  const k = e("div", {
+    style: `display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:10px;margin-bottom:14px;background:${a.card};border:1px solid ${a.border};border-left:3px solid ${a.faint};`
+  }), J = e("span", {
+    style: `width:10px;height:10px;border-radius:50%;background:${a.faint};display:inline-block;flex:none;`
+  }), S = e("span", { style: `font-weight:700;font-size:13px;color:${a.muted};` }, ["Idle"]), O = e("span", { style: `color:${a.faint};margin-left:auto;font-size:11.5px;` }, [""]);
+  k.append(J, S, O), d.append(k);
+  const X = ["Dashboard", "Findings", "Checks", "Scan", "Cobertura", "Logs", "Sobre"];
+  let E = "Dashboard";
+  const C = {
+    Dashboard: e("div"),
+    Findings: e("div"),
+    Checks: e("div"),
+    Scan: e("div"),
+    Cobertura: e("div"),
+    Logs: e("div"),
+    Sobre: qe()
   };
-  z.Checks.style.maxHeight = "min(62vh, 620px)", z.Checks.style.overflowY = "auto", z.Checks.style.paddingRight = "6px";
-  const J = {}, H = (t) => `padding:7px 16px;border:none;cursor:pointer;font-size:12.5px;font-weight:600;border-radius:8px;background:${t ? e.accent : "transparent"};color:${t ? "#0b0f17" : e.muted};transition:all .15s;`, ae = o("div", {
-    style: `display:flex;gap:4px;margin-bottom:16px;background:${e.cardAlt};padding:4px;border-radius:10px;width:fit-content;max-width:100%;box-sizing:border-box;overflow-x:auto;border:1px solid ${e.border};`
-  }), te = (t) => {
-    L = t;
-    for (const m of E)
-      z[m].style.display = m === t ? "block" : "none", J[m].style.cssText = H(m === t);
-    O();
+  C.Checks.style.maxHeight = "min(62vh, 620px)", C.Checks.style.overflowY = "auto", C.Checks.style.paddingRight = "6px";
+  const ne = {}, se = (o) => `padding:7px 16px;border:none;cursor:pointer;font-size:12.5px;font-weight:600;border-radius:8px;background:${o ? a.accent : "transparent"};color:${o ? "#0b0f17" : a.muted};transition:all .15s;`, re = e("div", {
+    style: `display:flex;gap:4px;margin-bottom:16px;background:${a.cardAlt};padding:4px;border-radius:10px;width:fit-content;border:1px solid ${a.border};`
+  }), ie = (o) => {
+    E = o;
+    for (const l of X)
+      C[l].style.display = l === o ? "block" : "none", ne[l].style.cssText = se(l === o);
+    M(), o === "Cobertura" && ye();
   };
-  for (const t of E) {
-    const m = o("button", { style: H(t === L) }, [t]);
-    m.addEventListener("click", () => te(t)), J[t] = m, ae.append(m);
+  for (const o of X) {
+    const l = e("button", { style: se(o === E) }, [o]);
+    l.addEventListener("click", () => ie(o)), ne[o] = l, re.append(l);
   }
-  p.append(ae);
-  const ne = o("div");
-  for (const t of E) ne.append(z[t]);
-  p.append(ne);
-  let chartSignature = "";
-  let chartAnimations = [];
-  const chartMotionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-  chartMotionPreference.addEventListener("change", () => {
-    if (!chartMotionPreference.matches) return;
-    for (const { animation, bar, width } of chartAnimations) {
-      animation.cancel();
-      bar.style.width = width;
-    }
-    chartAnimations = [];
-  });
-  const le = (t, m) => {
-    const h = t.filter((f) => f.status === "running"), w = t.filter((f) => f.status === "paused"), a = t.filter((f) => f.status === "stopping"), v = (/* @__PURE__ */ new Date()).toLocaleTimeString(), c = (f, S) => {
-      $.style.cssText = `width:10px;height:10px;border-radius:50%;background:${f};display:inline-block;flex:none;`;
+  d.append(re);
+  const de = e("div");
+  for (const o of X) de.append(C[o]);
+  d.append(de), d.append(
+    e("style", {}, ["@keyframes oai-pulse{0%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}100%{opacity:1;transform:scale(1)}}@keyframes oai-scan{0%{transform:translateX(-110%)}100%{transform:translateX(510%)}}@keyframes offensia-radar{to{transform:rotate(360deg)}}.offensia-radar-sweep{animation:offensia-radar 9s linear infinite}@media(max-width:1220px){.offensia-hero-layout{grid-template-columns:minmax(280px,1fr) minmax(390px,420px)!important}.offensia-hero-layout>div:nth-child(2){grid-column:1/-1;grid-row:2}.offensia-hero-layout>div:nth-child(3){grid-column:2;grid-row:1}}@media(max-width:760px){.offensia-hero-layout{grid-template-columns:minmax(0,1fr)!important}.offensia-hero-layout>div:nth-child(2),.offensia-hero-layout>div:nth-child(3){grid-column:1;grid-row:auto}}@media (prefers-reduced-motion:reduce){.offensia-radar-sweep{animation:none}}"])
+  ), d.append(e("style", {}, ["@media (min-width:761px) and (max-width:1220px){.offensia-hero-trace{display:block!important}}"]));
+  const he = (o, l) => {
+    const g = o.filter((b) => b.status === "running"), y = o.filter((b) => b.status === "paused"), t = o.filter((b) => b.status === "stopping"), s = l.filter((b) => b.status === "running"), h = (/* @__PURE__ */ new Date()).toLocaleTimeString(), u = (b, A) => {
+      J.style.cssText = `width:10px;height:10px;border-radius:50%;background:${b};display:inline-block;flex:none;${A ? "animation:oai-pulse 1s infinite;" : ""}`;
     };
-    if (h.length > 0) {
-      c(e.green, true);
-      const f = h.reduce((d, i) => d + i.checksTotal, 0), S = h.reduce((d, i) => d + i.checksCompleted, 0);
-      b.textContent = `SCAN EXECUTANDO \u2014 ${h.length} sess\xE3o(\xF5es) ativa(s)`, b.style.color = e.greenText, A.style.borderLeftColor = e.green, A.style.background = "rgba(34,197,94,0.10)", q.textContent = `${S}/${f} checks \xB7 ${v}`;
-    } else if (a.length > 0)
-      c(e.accent, true), b.textContent = `PARANDO \u2014 ${a.length} sess\xE3o(\xF5es); aguardando request em curso`, b.style.color = e.accent, A.style.borderLeftColor = e.accent, A.style.background = e.card, q.textContent = v;
-    else if (w.length > 0)
-      c(e.accent, false), b.textContent = `SCAN PAUSADO \u2014 ${w.length} sess\xE3o(\xF5es)`, b.style.color = e.accent, A.style.borderLeftColor = e.accent, A.style.background = e.card, q.textContent = v;
+    if (g.length > 0) {
+      u(a.green, !0);
+      const b = g.reduce((p, r) => p + r.checksTotal, 0), A = g.reduce((p, r) => p + r.checksCompleted, 0);
+      S.textContent = s.length > 0 ? `ATIVO + PASSIVO — ${g.length} sessão(ões), ${s.length} tarefa(s)` : `SCAN EXECUTANDO — ${g.length} sessão(ões) ativa(s)`, S.style.color = a.greenText, k.style.borderLeftColor = a.green, k.style.background = "rgba(34,197,94,0.10)", O.textContent = `${A}/${b} checks · ${h}`;
+    } else if (t.length > 0)
+      u(a.accent, !0), S.textContent = `PARANDO — ${t.length} sessão(ões); aguardando request em curso`, S.style.color = a.accent, k.style.borderLeftColor = a.accent, k.style.background = a.card, O.textContent = h;
+    else if (y.length > 0)
+      u(a.accent, !1), S.textContent = `SCAN PAUSADO — ${y.length} sessão(ões)`, S.style.color = a.accent, k.style.borderLeftColor = a.accent, k.style.background = a.card, O.textContent = h;
+    else if (s.length > 0)
+      u(a.blue, !0), S.textContent = `PASSIVO EXECUTANDO — ${s.length} tarefa(s)`, S.style.color = a.blueText, k.style.borderLeftColor = a.blue, k.style.background = "rgba(59,130,246,0.10)", O.textContent = h;
     else {
-      c(e.faint, false);
-      b.textContent = "Nenhum scan ativo em andamento", b.style.color = e.muted, A.style.borderLeftColor = e.faint, A.style.background = e.card, q.textContent = v;
+      u(a.faint, !1);
+      const b = o.length > 0 ? o[o.length - 1] : void 0;
+      S.textContent = b ? `SCAN PARADO — última sessão: ${b.status}` : "Idle — nenhum scan executado", S.style.color = a.muted, k.style.borderLeftColor = a.faint, k.style.background = a.card, O.textContent = h;
     }
-  }, M = (t) => o("h2", { style: `font-size:13px;font-weight:700;margin:0 0 10px;color:${e.text};text-transform:uppercase;letter-spacing:.04em;` }, [t]), N = (t) => o("div", { style: `color:${e.faint};font-size:13px;padding:18px;text-align:center;border:1px dashed ${e.border};border-radius:10px;` }, [t]), ue = (t, findings) => {
-    const h = z.Dashboard;
-    for (const { animation } of chartAnimations) animation.cancel();
-    chartAnimations = [];
-    const active = t.filter((session) => ["running", "paused", "stopping"].includes(session.status));
-    h.replaceChildren(), h.append(M("Scans ativos em andamento")), active.length === 0 && h.append(N("Nenhum scan ativo em andamento."));
-    for (const a of [...active].reverse()) {
-      const n = a.checksTotal > 0 ? Math.round(a.checksCompleted / a.checksTotal * 100) : 0, v = a.status === "running" ? e.greenText : a.status === "paused" || a.status === "stopping" ? e.accent : a.status === "completed" ? e.green : a.status === "failed" ? k.high : e.muted, c = o("div", {
-        style: `background:${e.card};border:1px solid ${e.border};border-radius:12px;padding:14px 16px;margin-bottom:12px;`
+  }, N = (o) => e("h2", { style: `font-size:13px;font-weight:700;margin:0 0 10px;color:${a.text};text-transform:uppercase;letter-spacing:.04em;` }, [o]), L = (o) => e("div", { style: `color:${a.faint};font-size:13px;padding:18px;text-align:center;border:1px dashed ${a.border};border-radius:10px;` }, [o]), ve = (o, l) => {
+    const g = C.Dashboard;
+    g.replaceChildren(), g.append(N("Sessões de Scan Ativo")), o.length === 0 && g.append(L("Nenhuma sessão de scan ativo ainda."));
+    for (const t of [...o].reverse()) {
+      const s = t.checksTotal > 0 ? Math.round(t.checksCompleted / t.checksTotal * 100) : 0, h = t.status === "running" ? a.greenText : t.status === "paused" || t.status === "stopping" ? a.accent : t.status === "completed" ? a.green : t.status === "failed" ? w.high : a.muted, u = e("div", {
+        style: `background:${a.card};border:1px solid ${a.border};border-radius:12px;padding:14px 16px;margin-bottom:12px;`
       });
-      c.append(
-        o("div", { style: "display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;" }, [
-          o("strong", { style: `font-size:13px;color:${e.text};font-family:ui-monospace,monospace;` }, [a.id]),
-          o("span", { style: `font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:${v};` }, [a.status])
+      u.append(
+        e("div", { style: "display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;" }, [
+          e("strong", { style: `font-size:13px;color:${a.text};font-family:ui-monospace,monospace;` }, [t.id]),
+          e("span", { style: `font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:${h};` }, [t.status])
         ]),
-        o("div", { style: `font-size:12px;color:${e.muted};margin-bottom:9px;` }, [
-          `${a.requestIDs.length + (a.discoveredTargets ?? 0)} alvo(s) \xB7 ${a.checksCompleted}/${a.checksTotal} checks \xB7 ${a.findings.length} achado(s) \xB7 perfil ${a.config.profile ?? "padr\xE3o"}`
+        e("div", { style: `font-size:12px;color:${a.muted};margin-bottom:9px;` }, [
+          `${t.requestIDs.length + (t.discoveredTargets ?? 0)} alvo(s) · ${t.checksCompleted}/${t.checksTotal} checks · ${t.findings.length} achado(s) · perfil ${t.config.profile ?? "padrão"}`
         ]),
-        o("div", { style: `font-size:11.5px;color:${e.muted};margin-bottom:9px;` }, [
-          `${a.requestsTotal} requests \xB7 ${a.progress.filter((d) => d.status === "running").length} / ${a.config.concurrentChecks} threads ativas`
+        e("div", { style: `font-size:11.5px;color:${a.muted};margin-bottom:9px;` }, [
+          `${t.requestsTotal} requests · ${t.progress.filter((p) => p.status === "running").length} / ${t.config.concurrentChecks} threads ativas`
         ]),
-        o("div", { style: `height:8px;background:${e.cardAlt};border-radius:999px;overflow:hidden;position:relative;` }, [
-          o("div", { style: `height:100%;width:${n}%;background:linear-gradient(90deg,${e.accent},#fb923c);border-radius:999px;` })
+        e("div", { style: `height:8px;background:${a.cardAlt};border-radius:999px;overflow:hidden;position:relative;` }, [
+          e("div", { style: `height:100%;width:${s}%;background:linear-gradient(90deg,${a.accent},#fb923c);transition:width .4s;border-radius:999px;` }),
+          ...t.status === "running" ? [e("div", { style: "position:absolute;top:0;left:0;width:18%;height:100%;background:linear-gradient(90deg,transparent,rgba(251,146,60,.75),transparent);animation:oai-scan 2.2s linear infinite;" })] : []
         ])
-      ), a.interruptReason === "RequestLimit" && c.append(o("div", { style: `margin-top:10px;color:${e.accent};font-size:12px;` }, ["Scan encerrado no limite de requests configurado."])), a.error && a.interruptReason !== "RequestLimit" && c.append(o("div", {
-        style: `margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(248,113,113,.10);border:1px solid rgba(248,113,113,.35);color:${k.high};font-size:12px;overflow-wrap:anywhere;`
-      }, [`Falha do scan: ${a.error}`]));
-      const f = a.progress.filter((d) => d.status === "failed" && d.errorMessage);
-      for (const d of f.slice(-3)) c.append(o("div", {
-        style: `margin-top:6px;color:${k.high};font-size:11px;overflow-wrap:anywhere;`
-      }, [`${d.checkID}: ${d.errorMessage}`]));
-      const S = a.progress.filter((d) => d.status === "running");
-      if (S.length > 0)
-        for (const d of S.slice(0, 3)) {
-          const i = j.find((C) => C.id === d.checkID), x = o("div", { style: `margin-top:11px;padding:10px 12px;border-radius:8px;background:${e.cardAlt};border:1px solid ${e.border};` });
+      ), t.interruptReason === "RequestLimit" && u.append(e("div", { style: `margin-top:10px;color:${a.accent};font-size:12px;` }, ["Scan encerrado no limite de requests configurado."])), t.error && t.interruptReason !== "RequestLimit" && u.append(e("div", {
+        style: `margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(248,113,113,.10);border:1px solid rgba(248,113,113,.35);color:${w.high};font-size:12px;overflow-wrap:anywhere;`
+      }, [`Falha do scan: ${t.error}`]));
+      const b = t.progress.filter((p) => p.status === "failed" && p.errorMessage);
+      for (const p of b.slice(-3)) u.append(e("div", {
+        style: `margin-top:6px;color:${w.high};font-size:11px;overflow-wrap:anywhere;`
+      }, [`${p.checkID}: ${p.errorMessage}`]));
+      const A = t.progress.filter((p) => p.status === "running");
+      if (A.length > 0)
+        for (const p of A.slice(0, 3)) {
+          const r = U.find((z) => z.id === p.checkID), x = e("div", { style: `margin-top:11px;padding:10px 12px;border-radius:8px;background:${a.cardAlt};border:1px solid ${a.border};` });
           x.append(
-            o("div", { style: `color:${e.greenText};font-size:12px;font-weight:700;` }, [(i == null ? void 0 : i.name) ?? d.checkID]),
-            o("div", { style: `color:${e.muted};font-size:11.5px;line-height:1.5;margin-top:3px;` }, [(i == null ? void 0 : i.description) ?? "Executando valida\xE7\xE3o no alvo selecionado."]),
-            o("div", { style: `color:${e.faint};font-size:10.5px;margin-top:5px;font-family:ui-monospace,monospace;` }, [
-              `Etapa: ${d.stepName ?? "iniciando"} \xB7 requests enviadas: ${d.requestsSent ?? 0}`
+            e("div", { style: `color:${a.greenText};font-size:12px;font-weight:700;` }, [(r == null ? void 0 : r.name) ?? p.checkID]),
+            e("div", { style: `color:${a.muted};font-size:11.5px;line-height:1.5;margin-top:3px;` }, [(r == null ? void 0 : r.description) ?? "Executando validação no alvo selecionado."]),
+            e("div", { style: `color:${a.faint};font-size:10.5px;margin-top:5px;font-family:ui-monospace,monospace;` }, [
+              `Etapa: ${p.stepName ?? "iniciando"} · requests enviadas: ${p.requestsSent ?? 0}`
             ])
-          ), c.append(x);
+          ), u.append(x);
         }
       {
-        const d = o("div", { style: "display:flex;gap:8px;margin-top:12px;" }), i = (x, C, B) => {
-          const R = o("button", { type: "button", style: `padding:6px 12px;border:1px solid ${C};border-radius:7px;background:transparent;color:${C};cursor:pointer;font-size:11px;font-weight:700;` }, [x]);
-          return R.addEventListener("click", B), R;
+        const p = e("div", { style: "display:flex;gap:8px;margin-top:12px;" }), r = (x, z, K) => {
+          const R = e("button", { type: "button", style: `padding:6px 12px;border:1px solid ${z};border-radius:7px;background:transparent;color:${z};cursor:pointer;font-size:11px;font-weight:700;` }, [x]);
+          return R.addEventListener("click", K), R;
         };
-        a.status === "running" && d.append(i("Pause", e.accent, () => {
-          s.backend.pauseScanSession(a.id), O();
-        })), a.status === "paused" && d.append(i("Resume", e.greenText, () => {
-          s.backend.resumeScanSession(a.id), O();
-        })), (a.status === "running" || a.status === "paused") && d.append(i("Stop", k.high, () => {
-          s.backend.cancelScanSession(a.id).then(() => O());
-        })), d.append(i("Apagar", e.muted, () => {
-          s.backend.deleteScanSession(a.id).then(() => O());
-        })), c.append(d);
+        t.status === "running" && p.append(r("Pause", a.accent, () => {
+          n.backend.pauseScanSession(t.id), M();
+        })), t.status === "paused" && p.append(r("Resume", a.greenText, () => {
+          n.backend.resumeScanSession(t.id), M();
+        })), (t.status === "running" || t.status === "paused") && p.append(r("Stop", w.high, () => {
+          n.backend.cancelScanSession(t.id).then(() => M());
+        })), p.append(r("Apagar", a.muted, () => {
+          n.backend.deleteScanSession(t.id).then(() => M());
+        })), u.append(p);
       }
-      h.append(c);
+      g.append(u);
     }
-    const confirmed = findings.filter((finding) => finding.validationStatus === "confirmed" && finding.severity !== "info");
-    const levels = ["critical", "high", "medium", "low"];
-    const counts = Object.fromEntries(levels.map((severity) => [severity, confirmed.filter((finding) => finding.severity === severity).length]));
-    const max = Math.max(1, ...Object.values(counts));
-    const chart = o("div", { style: `background:${e.card};border:1px solid ${e.border};border-radius:12px;padding:16px;` });
-    chart.setAttribute("role", "img");
-    chart.setAttribute("aria-label", `Vulnerabilidades confirmadas por severidade: cr\xEDtica ${counts.critical}, alta ${counts.high}, m\xE9dia ${counts.medium}, baixa ${counts.low}`);
-    const bars = [];
-    for (const severity of levels) {
-      const width = `${counts[severity] / max * 100}%`;
-      const bar = o("div", { style: `height:100%;width:${width};background:${k[severity]};` });
-      bars.push({ bar, width });
-      chart.append(o("div", { style: "display:grid;grid-template-columns:72px minmax(0,1fr) 34px;align-items:center;gap:10px;margin:9px 0;font-size:12px;" }, [
-        o("span", { style: `color:${k[severity]};font-weight:700;text-transform:capitalize;` }, [severity === "critical" ? "Cr\xEDtica" : severity === "high" ? "Alta" : severity === "medium" ? "M\xE9dia" : "Baixa"]),
-        o("div", { style: `height:16px;background:${e.cardAlt};border-radius:5px;overflow:hidden;` }, [bar]),
-        o("strong", { style: `text-align:right;color:${e.text};` }, [String(counts[severity])])
-      ]));
+    g.append(e("div", { style: "height:18px;" }), N("Fila Passiva"));
+    const y = [...l].reverse().slice(0, 15);
+    if (y.length === 0)
+      g.append(L("Nenhuma tarefa passiva ainda."));
+    else {
+      const t = e("div", { style: `background:${a.card};border:1px solid ${a.border};border-radius:12px;overflow:hidden;` });
+      y.forEach((s, h) => {
+        const u = s.status === "running" ? a.blue : s.status === "completed" ? a.green : s.status === "failed" ? w.high : a.faint;
+        t.append(e("div", {
+          style: `display:flex;align-items:center;gap:10px;padding:9px 14px;${h > 0 ? `border-top:1px solid ${a.border};` : ""}font-size:12px;`
+        }, [
+          e("span", { style: `width:8px;height:8px;border-radius:50%;background:${u};flex:none;` }),
+          e("span", { style: `color:${a.text};font-family:ui-monospace,monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;` }, [`${s.request.method} ${s.request.host}${s.request.path}`]),
+          e("span", { style: `color:${a.muted};` }, [`${s.executedChecks.length} checks`]),
+          e("span", { style: `color:${u};text-transform:uppercase;font-size:10px;font-weight:700;` }, [s.status])
+        ]));
+      }), g.append(t);
     }
-    h.append(o("div", { style: "height:18px;" }), M(`Vulnerabilidades confirmadas (${confirmed.length})`), chart);
-    const currentSignature = JSON.stringify(counts);
-    if (currentSignature !== chartSignature && !chartMotionPreference.matches) {
-      for (const { bar, width } of bars) if (width !== "0%") chartAnimations.push({ bar, width, animation: animate(bar, { width: ["0%", width], duration: 320, ease: "out(3)" }) });
-    }
-    chartSignature = currentSignature;
   };
-  let Q;
-  let findingView = "potential";
-  const validationLabel = (status) => status === "confirmed" ? "confirmada" : status === "suspected" ? "possibilidade" : "informativo";
-  const se = (t) => {
-    const m = z.Findings;
-    m.replaceChildren();
-    const confirmed = t.filter((finding) => finding.validationStatus === "confirmed" && finding.severity !== "info");
-    const potential = t.filter((finding) => finding.validationStatus !== "confirmed" || finding.severity === "info");
-    const shown = findingView === "confirmed" ? confirmed : potential;
-    const w = o("div", { style: "display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px;flex-wrap:wrap;" });
-    w.append(M("Achados do Scanner"));
-    const a = o("button", {
-      style: `padding:5px 12px;font-size:11.5px;font-weight:600;border:1px solid ${e.border};border-radius:8px;cursor:pointer;background:${e.cardAlt};color:${e.muted};`
-    }, ["Limpar painel"]);
-    if (a.addEventListener("click", () => void s.backend.clearFindings().then(() => O())), w.append(a), m.append(w), t.length === 0) {
-      m.append(N("Nenhum achado registrado ainda."));
+  let V;
+  const pe = (o) => {
+    const l = C.Findings;
+    l.replaceChildren();
+    const g = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+    for (const r of o) g[r.severity] = (g[r.severity] ?? 0) + 1;
+    const y = e("div", { style: "display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px;flex-wrap:wrap;" });
+    y.append(N(`Achados do Scanner (${o.length})`));
+    const t = e("button", {
+      style: `padding:5px 12px;font-size:11.5px;font-weight:600;border:1px solid ${a.border};border-radius:8px;cursor:pointer;background:${a.cardAlt};color:${a.muted};`
+    }, ["Limpar"]);
+    if (t.addEventListener("click", () => void n.backend.clearFindings()), y.append(t), l.append(y), o.length === 0) {
+      l.append(L("Nenhum achado registrado ainda."));
       return;
     }
-    const tabs = o("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;" });
-    for (const [id, label, count] of [["potential", "Possibilidades \xB7 Informativo", potential.length], ["confirmed", "Vulnerabilidades confirmadas", confirmed.length]]) {
-      const button = o("button", { type: "button", style: `padding:8px 12px;border-radius:8px;border:1px solid ${findingView === id ? e.accent : e.border};background:${findingView === id ? e.cardAlt : e.card};color:${e.text};cursor:pointer;font-size:12px;font-weight:700;` }, [`${label} (${count})`]);
-      button.setAttribute("aria-pressed", String(findingView === id));
-      button.addEventListener("click", () => {
-        findingView = id;
-        Q = void 0;
-        se(t);
-      });
-      tabs.append(button);
-    }
-    m.append(tabs);
-    if (shown.length === 0) {
-      m.append(N(findingView === "confirmed" ? "Nenhuma vulnerabilidade confirmada." : "Nenhuma possibilidade informativa."));
-      return;
-    }
-    const v = [...shown].sort(
-      (i, x) => (W[i.severity] ?? 9) - (W[x.severity] ?? 9) || x.detectedAt - i.detectedAt
-    ), c = o("div", {
+    const s = e("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;" });
+    for (const r of ["critical", "high", "medium", "low", "info"])
+      g[r] > 0 && s.append(Ee(r, g[r]));
+    l.append(s);
+    const h = [...o].sort(
+      (r, x) => (F[r.severity] ?? 9) - (F[x.severity] ?? 9) || x.detectedAt - r.detectedAt
+    ), u = e("div", {
       style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start;"
-    }), f = o("div"), S = o("aside", {
-      style: `background:${e.card};border:1px solid ${e.border};border-radius:12px;padding:16px;min-height:130px;white-space:pre-wrap;overflow-wrap:anywhere;`
-    }), d = v.find((i) => i.id === Q);
-    d ? S.append(
-      o("h3", { style: "margin:0 0 10px;font-size:15px;" }, [d.name]),
-      ce(d.severity),
-      o("span", { style: `display:inline-block;margin-left:8px;color:${e.muted};font-size:11px;` }, [`Valida\xE7\xE3o: ${validationLabel(d.validationStatus)}`]),
-      o("p", { style: `color:${e.muted};font-size:12px;` }, [
-        `${d.checkID} \xB7 ${d.host ?? ""}${d.path ?? ""}`
+    }), b = e("div"), A = e("aside", {
+      style: `background:${a.card};border:1px solid ${a.border};border-radius:12px;padding:16px;min-height:130px;white-space:pre-wrap;overflow-wrap:anywhere;`
+    }), p = h.find((r) => r.id === V);
+    p ? A.append(
+      e("h3", { style: "margin:0 0 10px;font-size:15px;" }, [p.name]),
+      be(p.severity),
+      e("span", { style: `display:inline-block;margin-left:8px;color:${a.muted};font-size:11px;` }, [`Validação: ${p.validationStatus}`]),
+      e("p", { style: `color:${a.muted};font-size:12px;` }, [
+        `${p.checkID} · ${p.host ?? ""}${p.path ?? ""}`
       ]),
-      o("div", { style: `font-size:12.5px;line-height:1.55;color:${e.text};` }, [
-        d.description || "Sem detalhes fornecidos pelo check."
+      e("div", { style: `font-size:12.5px;line-height:1.55;color:${a.text};` }, [
+        p.description || "Sem detalhes fornecidos pelo check."
       ])
-    ) : S.append(N("Selecione um achado para ver o que foi detectado e por qu\xEA."));
-    if (d?.publicationError) S.append(o("p", { style: `color:${k.high};font-size:11px;` }, [`Falha ao publicar prova autom\xE1tica no Caido: ${d.publicationError}`]));
-    if (d && d.validationStatus !== "confirmed") {
-      const form = o("form", { style: `margin-top:18px;padding-top:14px;border-top:1px solid ${e.border};display:grid;gap:9px;` });
-      form.dataset.offensiaConfirm = "";
-      const severity = o("select", { required: true, style: `padding:9px;background:${e.cardAlt};color:${e.text};border:1px solid ${e.border};border-radius:7px;` });
-      severity.append(o("option", { value: "" }, ["Escolha a criticidade"]));
-      for (const [value, label] of [["low", "Baixa"], ["medium", "M\xE9dia"], ["high", "Alta"], ["critical", "Cr\xEDtica"]]) severity.append(o("option", { value }, [label]));
-      const evidence = o("textarea", { required: true, minLength: 15, rows: 4, placeholder: "Descreva a reprodu\xE7\xE3o e a evid\xEAncia de impacto (m\xEDnimo 15 caracteres)", style: `box-sizing:border-box;width:100%;padding:9px;background:${e.cardAlt};color:${e.text};border:1px solid ${e.border};border-radius:7px;font:inherit;resize:vertical;` });
-      const message = o("p", { style: `margin:0;color:${k.high};font-size:11px;` });
-      message.setAttribute("role", "status");
-      const submit = o("button", { type: "submit", style: `padding:9px 12px;border:1px solid ${e.accent};border-radius:7px;background:${e.accent};color:#111721;font-weight:700;cursor:pointer;` }, ["Confirmar vulnerabilidade e enviar ao Caido"]);
-      form.append(o("strong", { style: "font-size:12px;" }, ["Confirma\xE7\xE3o manual"]), o("label", {}, ["Criticidade", severity]), o("label", {}, ["Prova reproduzida", evidence]), message, submit);
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        submit.disabled = true;
-        message.textContent = "Publicando a vulnerabilidade confirmada\u2026";
-        try {
-          await s.backend.confirmFinding(d.id, severity.value, evidence.value);
-          Q = d.id;
-          findingView = "confirmed";
-          await O(true);
-        } catch (error) {
-          message.textContent = `N\xE3o foi poss\xEDvel confirmar: ${error instanceof Error ? error.message : String(error)}`;
-          submit.disabled = false;
-        }
-      });
-      S.append(form);
-    }
-    for (const i of v) {
-      const x = k[i.severity] ?? k.info, C = o("button", {
+    ) : A.append(L("Selecione um achado para ver o que foi detectado e por quê."));
+    for (const r of h) {
+      const x = w[r.severity] ?? w.info, z = e("button", {
         type: "button",
-        style: `display:block;width:100%;text-align:left;cursor:pointer;background:${Q === i.id ? e.cardAlt : e.card};border:1px solid ${Q === i.id ? x : e.border};border-left:4px solid ${x};border-radius:10px;padding:11px 14px;margin-bottom:9px;`
+        style: `display:block;width:100%;text-align:left;cursor:pointer;background:${V === r.id ? a.cardAlt : a.card};border:1px solid ${V === r.id ? x : a.border};border-left:4px solid ${x};border-radius:10px;padding:11px 14px;margin-bottom:9px;`
       });
-      C.addEventListener("click", () => {
-        Q = i.id, se(t);
-      }), C.append(
-        o("div", { style: "display:flex;gap:9px;align-items:center;margin-bottom:5px;" }, [
-          ce(i.severity),
-          o("span", { style: `font-size:10px;color:${e.muted};` }, [validationLabel(i.validationStatus)]),
-          o("strong", { style: `font-size:13px;color:${e.text};` }, [i.name])
+      z.addEventListener("click", () => {
+        V = r.id, pe(o);
+      }), z.append(
+        e("div", { style: "display:flex;gap:9px;align-items:center;margin-bottom:5px;" }, [
+          be(r.severity),
+          e("span", { style: `font-size:10px;color:${a.muted};` }, [r.validationStatus]),
+          ...Je(r).isHighlight ? [e("span", { style: `font-size:9px;font-weight:700;color:${a.accent};` }, ["HIGHLIGHT"])] : [],
+          e("strong", { style: `font-size:13px;color:${a.text};` }, [r.name])
         ]),
-        o("div", { style: `font-size:11.5px;color:${e.muted};font-family:ui-monospace,monospace;` }, [
-          `${i.checkID} \xB7 ${i.host ?? ""}${i.path ?? ""}`
+        e("div", { style: `font-size:11.5px;color:${a.muted};font-family:ui-monospace,monospace;` }, [
+          `${r.checkID} · ${r.host ?? ""}${r.path ?? ""}`
         ])
-      ), f.append(C);
+      ), b.append(z);
     }
-    c.append(f, S), m.append(c);
+    u.append(b, A), l.append(u);
+  }, ye = async () => {
+    const o = C.Cobertura;
+    o.replaceChildren(), o.append(N("Cobertura por superfície"));
+    const l = await n.backend.getCoverage(), g = Ie(l);
+    for (const [t, s] of Object.entries(g))
+      o.append(e("div", { style: `padding:8px 10px;border-bottom:1px solid ${a.border};font-size:12px;color:${a.muted};` }, [`${t}: ${s}`]));
+    const y = e("div", { style: "display:grid;gap:6px;margin-top:12px;" });
+    for (const t of l)
+      y.append(e("div", { style: `display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border:1px solid ${a.border};border-radius:7px;font-size:11.5px;color:${a.muted};` }, [
+        e("span", {}, [t.surface]),
+        e("strong", {}, [t.status])
+      ]));
+    o.append(y);
   };
-  let j = [], g;
-  const me = [
-    { id: "passive", label: "Passivo", detail: "Analisa somente o tr\xE1fego capturado. O menu n\xE3o inicia requests ativos." },
-    { id: "light", label: "Leve", detail: "Or\xE7amento baixo; crawling e diret\xF3rios s\xF3 com opt-in no in\xEDcio do scan." },
-    { id: "medium", label: "M\xE9dio", detail: "Or\xE7amento intermedi\xE1rio; escolha os checks em cada execu\xE7\xE3o." },
-    { id: "aggressive", label: "Agressivo", detail: "Or\xE7amento maior; crawling e diret\xF3rios continuam desligados por padr\xE3o." },
-    { id: "try-harder", label: "Try Harder", detail: "Or\xE7amento ampliado; a\xE7\xF5es de descoberta exigem escolha expl\xEDcita." },
-    { id: "bug-bounty", label: "Bug Bounty", detail: "Or\xE7amento m\xE1ximo; a\xE7\xF5es de descoberta exigem escolha expl\xEDcita." }
-  ], V = () => {
-    const t = z.Scan;
-    t.replaceChildren(), t.append(M("Perfil de scan"), o("p", { style: `color:${e.muted};font-size:12px;margin:0 0 14px;` }, [
-      "Escolha o or\xE7amento. Ao iniciar pelo menu da request, selecione os checks desta execu\xE7\xE3o."
+  let U = [], f;
+  const ke = [
+    { id: "passive", label: "Passivo", detail: "Analisa somente o tráfego capturado. O menu não inicia requests ativos." },
+    { id: "light", label: "Leve", detail: "Poucos payloads, crawl de um nível e baixo volume de requests." },
+    { id: "medium", label: "Médio", detail: "Cobertura equilibrada; crawl de dois níveis e wordlist limitada." },
+    { id: "aggressive", label: "Agressivo", detail: "Corpus completo atual; crawl de três níveis com limites definidos." },
+    { id: "try-harder", label: "Try Harder", detail: "Amplia o crawl para quatro níveis, 80 links e 120 pontos de teste." },
+    { id: "bug-bounty", label: "Bug Bounty", detail: "Amplia o crawl para cinco níveis, 120 links e 200 pontos de teste." }
+  ], B = () => {
+    const o = C.Scan;
+    o.replaceChildren(), o.append(N("Perfil de scan"), e("p", { style: `color:${a.muted};font-size:12px;margin:0 0 14px;` }, [
+      "Escolha o volume antes de iniciar o scan pelo menu da request. Os limites valem para novos scans."
     ]));
-    const m = o("div", { style: "display:flex;gap:14px;flex-wrap:wrap;margin:0 0 18px;" });
-    ((n, v, c, f, S) => {
-      const d = o("label", { style: `display:grid;gap:6px;min-width:170px;color:${e.muted};font-size:12px;` }, [n]), i = o("input", {
+    const l = e("div", { style: "display:flex;gap:14px;flex-wrap:wrap;margin:0 0 18px;" });
+    ((s, h, u, b, A) => {
+      const p = e("label", { style: `display:grid;gap:6px;min-width:170px;color:${a.muted};font-size:12px;` }, [s]), r = e("input", {
         type: "number",
-        min: String(c),
-        max: String(f),
+        min: String(u),
+        max: String(b),
         step: "1",
-        value: String(S),
-        style: `background:${e.card};color:${e.text};border:1px solid ${e.border};border-radius:8px;padding:9px 11px;`
+        value: String(A),
+        style: `background:${a.card};color:${a.text};border:1px solid ${a.border};border-radius:8px;padding:9px 11px;`
       });
-      i.addEventListener("change", () => {
-        const x = Number(i.value);
-        if (!Number.isInteger(x) || x < c || x > f || !g) {
-          i.value = String(S);
+      r.addEventListener("change", () => {
+        const x = Number(r.value);
+        if (!Number.isInteger(x) || x < u || x > b || !f) {
+          r.value = String(A);
           return;
         }
-        s.backend.updateUserConfig({ defaults: { ...g.defaults, [v]: x } }).then((C) => {
-          g = C, V();
+        n.backend.updateUserConfig({ defaults: { ...f.defaults, [h]: x } }).then((z) => {
+          f = z, B();
         }).catch(() => {
-          i.value = String(S);
+          r.value = String(A);
         });
-      }), d.append(i), m.append(d);
-    })("Threads (checks simult\xE2neos)", "concurrentChecks", 1, 4, (g == null ? void 0 : g.defaults.concurrentChecks) ?? 1), t.append(m), t.append(o("p", { style: `color:${e.muted};font-size:11.5px;margin:0 0 14px;` }, ["O perfil limita volume e profundidade quando voc\xEA escolhe crawling; Threads controla apenas checks simult\xE2neos."]));
-    for (const n of me) {
-      const v = (g == null ? void 0 : g.scanMode) === n.id, c = o("button", {
-        type: "button",
-        style: `display:block;width:100%;text-align:left;padding:13px 15px;margin-bottom:8px;border-radius:10px;cursor:pointer;background:${v ? e.accentSoft : e.card};border:1px solid ${v ? e.accent : e.border};color:${e.text};`
+      }), p.append(r), l.append(p);
+    })("Threads (checks simultâneos)", "concurrentChecks", 1, 4, (f == null ? void 0 : f.defaults.concurrentChecks) ?? 1), o.append(l), o.append(e("p", { style: `color:${a.muted};font-size:11.5px;margin:0 0 14px;` }, ["O perfil escolhido define o volume e a profundidade; Threads controla apenas checks simultâneos."]));
+    const y = e("label", { style: `display:flex;align-items:flex-start;gap:9px;margin:0 0 18px;color:${a.text};font-size:12px;` }), t = e("input", { type: "checkbox" });
+    t.checked = (f == null ? void 0 : f.defaults.allowLoginSqlProbes) ?? !1, t.addEventListener("change", () => {
+      f && n.backend.updateUserConfig({ defaults: { ...f.defaults, allowLoginSqlProbes: t.checked } }).then((s) => {
+        f = s, B();
+      }).catch(() => {
+        t.checked = (f == null ? void 0 : f.defaults.allowLoginSqlProbes) ?? !1;
       });
-      c.append(
-        o("strong", { style: `display:block;font-size:13px;color:${v ? e.accent : e.text};` }, [n.label, v ? " \xB7 selecionado" : ""]),
-        o("span", { style: `display:block;margin-top:4px;font-size:11.5px;color:${e.muted};` }, [n.detail])
-      ), c.addEventListener("click", () => {
-        s.backend.updateUserConfig({ scanMode: n.id }).then((f) => {
-          g = f, V();
+    }), y.append(t, e("span", {}, ["Testar SQLi em formulários de login POST (até 4 tentativas por campo; usa credenciais sintéticas). Pode acionar bloqueio por rate limit."])), o.append(y);
+    for (const s of ke) {
+      const h = (f == null ? void 0 : f.scanMode) === s.id, u = e("button", {
+        type: "button",
+        style: `display:block;width:100%;text-align:left;padding:13px 15px;margin-bottom:8px;border-radius:10px;cursor:pointer;background:${h ? a.accentSoft : a.card};border:1px solid ${h ? a.accent : a.border};color:${a.text};`
+      });
+      u.append(
+        e("strong", { style: `display:block;font-size:13px;color:${h ? a.accent : a.text};` }, [s.label, h ? " · selecionado" : ""]),
+        e("span", { style: `display:block;margin-top:4px;font-size:11.5px;color:${a.muted};` }, [s.detail])
+      ), u.addEventListener("click", () => {
+        n.backend.updateUserConfig({ scanMode: s.id }).then((b) => {
+          f = b, B();
         });
-      }), t.append(c);
+      }), o.append(u);
     }
   };
-  let F = "";
-  const X = () => {
-    const t = z.Checks;
-    t.replaceChildren();
-    const m = j.filter((c) => c.type === "active"), h = j.filter((c) => c.type === "passive"), w = o("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap;" });
-    w.append(M(`Checks Registrados (${j.length})`));
-    const a = o("input", {
-      value: F,
-      placeholder: "Filtrar checks\u2026",
-      style: `padding:6px 11px;font-size:12.5px;border:1px solid ${e.border};border-radius:8px;background:${e.bg};color:${e.text};min-width:200px;outline:none;`
+  let H = "";
+  const G = () => {
+    const o = C.Checks;
+    o.replaceChildren();
+    const l = U.filter((u) => u.type === "active"), g = U.filter((u) => u.type === "passive"), y = e("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap;" });
+    y.append(N(`Checks Registrados (${U.length})`));
+    const t = e("input", {
+      value: H,
+      placeholder: "Filtrar checks…",
+      style: `padding:6px 11px;font-size:12.5px;border:1px solid ${a.border};border-radius:8px;background:${a.bg};color:${a.text};min-width:200px;outline:none;`
     });
-    a.addEventListener("input", () => {
-      F = a.value.toLowerCase(), X(), a.focus();
-    }), w.append(a), t.append(w);
-    const n = o("div", { style: "display:flex;gap:8px;margin-bottom:14px;" }, [
-      o("span", { style: `font-size:11.5px;color:${k.high};background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.3);border-radius:7px;padding:3px 10px;` }, [`${m.length} ativos`]),
-      o("span", { style: `font-size:11.5px;color:${e.blueText};background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.3);border-radius:7px;padding:3px 10px;` }, [`${h.length} passivos`])
+    t.addEventListener("input", () => {
+      H = t.value.toLowerCase(), G(), t.focus();
+    }), y.append(t), o.append(y);
+    const s = e("div", { style: "display:flex;gap:8px;margin-bottom:14px;" }, [
+      e("span", { style: `font-size:11.5px;color:${w.high};background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.3);border-radius:7px;padding:3px 10px;` }, [`${l.length} ativos`]),
+      e("span", { style: `font-size:11.5px;color:${a.blueText};background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.3);border-radius:7px;padding:3px 10px;` }, [`${g.length} passivos`])
     ]);
-    t.append(n), t.append(o("p", { style: `color:${e.muted};font-size:11.5px;margin:0 0 13px;` }, [
-      "Checks desativados aqui n\xE3o ficam dispon\xEDveis na escolha de cada scan. Crawling e diret\xF3rios exigem opt-in separado em cada execu\xE7\xE3o."
+    o.append(s), o.append(e("p", { style: `color:${a.muted};font-size:11.5px;margin:0 0 13px;` }, [
+      "Use a caixa à direita para habilitar cada check. Alterações valem para novos scans."
     ]));
-    const v = (c, f, S) => {
-      const d = f.filter((x) => !F || x.name.toLowerCase().includes(F) || x.id.toLowerCase().includes(F) || x.tags.some((C) => C.includes(F))).sort((x, C) => x.name.localeCompare(C.name));
-      if (d.length === 0) return;
-      t.append(o("div", { style: `font-size:11px;font-weight:700;color:${S};text-transform:uppercase;letter-spacing:.05em;margin:4px 0 8px;` }, [`${c} (${d.length})`]));
-      const i = o("div", { style: `background:${e.card};border:1px solid ${e.border};border-radius:12px;overflow:hidden;margin-bottom:16px;` });
-      d.forEach((x, C) => {
-        var re;
-        const B = o("div", {
-          style: `display:flex;align-items:center;gap:11px;padding:9px 14px;${C > 0 ? `border-top:1px solid ${e.border};` : ""}`
+    const h = (u, b, A) => {
+      const p = b.filter((x) => !H || x.name.toLowerCase().includes(H) || x.id.toLowerCase().includes(H) || x.tags.some((z) => z.includes(H))).sort((x, z) => x.name.localeCompare(z.name));
+      if (p.length === 0) return;
+      o.append(e("div", { style: `font-size:11px;font-weight:700;color:${A};text-transform:uppercase;letter-spacing:.05em;margin:4px 0 8px;` }, [`${u} (${p.length})`]));
+      const r = e("div", { style: `background:${a.card};border:1px solid ${a.border};border-radius:12px;overflow:hidden;margin-bottom:16px;` });
+      p.forEach((x, z) => {
+        var ue;
+        const K = e("div", {
+          style: `display:flex;align-items:center;gap:11px;padding:9px 14px;${z > 0 ? `border-top:1px solid ${a.border};` : ""}`
         });
-        B.append(
-          o("span", { style: `width:7px;height:7px;border-radius:50%;background:${S};flex:none;` }),
-          o("span", { style: `font-size:12.5px;color:${e.text};flex:1;` }, [x.name]),
-          ...[...x.severities].sort((D, Y) => (W[D] ?? 9) - (W[Y] ?? 9)).map((D) => o("span", {
-            style: `width:9px;height:9px;border-radius:50%;background:${k[D] ?? k.info};flex:none;`,
-            title: D
+        K.append(
+          e("span", { style: `width:7px;height:7px;border-radius:50%;background:${A};flex:none;` }),
+          e("span", { style: `font-size:12.5px;color:${a.text};flex:1;` }, [x.name]),
+          ...[...x.severities].sort((Z, ee) => (F[Z] ?? 9) - (F[ee] ?? 9)).map((Z) => e("span", {
+            style: `width:9px;height:9px;border-radius:50%;background:${w[Z] ?? w.info};flex:none;`,
+            title: Z
           }))
         );
-        const R = x.type === "active" ? g == null ? void 0 : g.activeOverrides : g == null ? void 0 : g.passive.overrides, ie = ((re = R == null ? void 0 : R[x.id]) == null ? void 0 : re.enabled) !== false, _ = o("input", {
+        const R = x.type === "active" ? f == null ? void 0 : f.activeOverrides : f == null ? void 0 : f.passive.overrides, me = ((ue = R == null ? void 0 : R[x.id]) == null ? void 0 : ue.enabled) !== !1, _ = e("input", {
           type: "checkbox",
-          checked: ie,
-          title: `${ie ? "Desativar" : "Ativar"} ${x.name}`,
-          style: `margin-left:12px;accent-color:${e.accent};cursor:pointer;`
+          checked: me,
+          title: `${me ? "Desativar" : "Ativar"} ${x.name}`,
+          style: `margin-left:12px;accent-color:${a.accent};cursor:pointer;`
         });
         _.addEventListener("change", () => {
-          if (!g) return;
-          const D = { ...R, [x.id]: { enabled: _.checked } }, Y = x.type === "active" ? { activeOverrides: D } : { passive: { ...g.passive, overrides: D } };
-          s.backend.updateUserConfig(Y).then((fe) => {
-            g = fe, X();
+          if (!f) return;
+          const Z = { ...R, [x.id]: { enabled: _.checked } }, ee = x.type === "active" ? { activeOverrides: Z } : { passive: { ...f.passive, overrides: Z } };
+          n.backend.updateUserConfig(ee).then((we) => {
+            f = we, G();
           });
-        }), B.append(_), i.append(B);
-      }), t.append(i);
+        }), K.append(_), r.append(K);
+      }), o.append(r);
     };
-    v("Ativos", m, k.high), v("Passivos", h, e.blueText);
-  }, ge = (result) => {
-    const m = z.Logs;
-    const logs = result.entries;
-    m.replaceChildren(), m.append(M("Tr\xE1fego do scan"), o("p", {
-      style: `color:${e.muted};font-size:12px;margin:0 0 14px;`
-    }, [`${result.total} chamadas de checks ativos e passivos neste projeto. Cada linha mostra m\xE9todo, host, path, status, dura\xE7\xE3o e ID salvo no Caido; corpos e query strings n\xE3o s\xE3o duplicados neste log. Para ver a request no Caido, abra Search \u2192 Advanced \u2192 Source e marque Plugin. Requests do plugin n\xE3o aparecem no HTTP History.`]));
-    const h = [...logs].sort((a, n) => n.at - a.at || n.id - a.id);
-    if (h.length === 0) {
-      m.append(N("Nenhuma chamada do plugin registrada neste projeto."));
+    h("Ativos", l, w.high), h("Passivos", g, a.blueText);
+  }, Se = (o) => {
+    const l = C.Logs;
+    l.replaceChildren(), l.append(N("Tráfego do scan"), e("p", {
+      style: `color:${a.muted};font-size:12px;margin:0 0 14px;`
+    }, ["Últimas 200 requests por sessão. A lista mostra método, host, path, status, tamanho e duração; não armazena corpos nem query strings."]));
+    const g = o.flatMap((t) => (t.requestLogs ?? []).map((s) => ({ session: t, log: s }))).sort((t, s) => s.log.at - t.log.at || s.log.id - t.log.id).slice(0, 200);
+    if (g.length === 0) {
+      l.append(L("Nenhuma request ativa registrada. Inicie um scan e acompanhe os probes aqui."));
       return;
     }
-    const w = o("div", { style: `background:${e.card};border:1px solid ${e.border};border-radius:12px;overflow:hidden;` });
-    h.forEach((n, v) => {
-      const c = n.status === "completed" ? e.greenText : n.status === "failed" ? k.high : e.accent, f = o("div", { style: `padding:10px 14px;${v ? `border-top:1px solid ${e.border};` : ""}` });
-      f.append(
-        o("div", { style: "display:flex;align-items:center;gap:9px;flex-wrap:wrap;" }, [
-          o("strong", { style: `font-size:11px;color:${c};font-family:ui-monospace,monospace;` }, [n.method]),
-          o("span", { style: `color:${e.text};font-size:12px;font-family:ui-monospace,monospace;overflow-wrap:anywhere;flex:1;` }, [`${n.host}${n.path}`]),
-          o("span", { style: `color:${c};font-size:11px;font-weight:700;` }, [
-            n.status === "pending" ? "AGUARDANDO" : n.status === "failed" ? n.error ?? "FALHOU" : `HTTP ${n.responseCode ?? "?"}`
+    const y = e("div", { style: `background:${a.card};border:1px solid ${a.border};border-radius:12px;overflow:hidden;` });
+    g.forEach(({ session: t, log: s }, h) => {
+      const u = s.status === "completed" ? a.greenText : s.status === "failed" ? w.high : a.accent, b = e("div", { style: `padding:10px 14px;${h ? `border-top:1px solid ${a.border};` : ""}` });
+      b.append(
+        e("div", { style: "display:flex;align-items:center;gap:9px;flex-wrap:wrap;" }, [
+          e("strong", { style: `font-size:11px;color:${u};font-family:ui-monospace,monospace;` }, [s.method]),
+          e("span", { style: `color:${a.text};font-size:12px;font-family:ui-monospace,monospace;overflow-wrap:anywhere;flex:1;` }, [`${s.host}${s.path}`]),
+          e("span", { style: `color:${u};font-size:11px;font-weight:700;` }, [
+            s.status === "pending" ? "AGUARDANDO" : s.status === "failed" ? s.error ?? "FALHOU" : `HTTP ${s.responseCode ?? "?"}`
           ])
         ]),
-        o("div", { style: `color:${e.faint};font-size:10.5px;margin-top:4px;` }, [
-          `${new Date(n.at).toLocaleTimeString()} \xB7 ${n.sessionID} \xB7 ${n.checkID}` + (n.requestID ? ` \xB7 Caido #${n.requestID}` : "") + (n.status === "completed" ? ` \xB7 ${n.responseBytes ?? 0} bytes \xB7 ${n.durationMs ?? 0} ms` : n.durationMs !== void 0 ? ` \xB7 ${n.durationMs} ms` : "")
+        e("div", { style: `color:${a.faint};font-size:10.5px;margin-top:4px;` }, [
+          `${new Date(s.at).toLocaleTimeString()} · ${t.id} · ${s.checkID}` + (s.status === "completed" ? ` · ${s.responseBytes ?? 0} bytes · ${s.durationMs ?? 0} ms` : s.durationMs !== void 0 ? ` · ${s.durationMs} ms` : "")
         ])
-      ), w.append(f);
-    }), m.append(w);
-    if (h.length < result.total) {
-      const more = o("button", { type: "button", style: `display:block;margin:14px auto;padding:8px 14px;border:1px solid ${e.border};border-radius:8px;background:${e.cardAlt};color:${e.text};cursor:pointer;` }, [`Mostrar mais (${h.length}/${result.total})`]);
-      more.addEventListener("click", () => {
-        visibleLogs += 200;
-        O();
-      });
-      m.append(more);
-    }
+      ), y.append(b);
+    }), l.append(y);
   };
   (async () => {
     try {
-      [j, g] = await Promise.all([s.backend.getChecks(), s.backend.getUserConfig()]), X(), V();
-    } catch {
-      z.Checks.append(N("N\xE3o foi poss\xEDvel carregar os checks."));
+      [U, f] = await Promise.all([n.backend.getChecks(), n.backend.getUserConfig()]), G(), B();
+    } catch (o) {
+      C.Checks.append(L(`Falha ao carregar checks pelo backend: ${ge(o)}`));
     }
   })();
-  let K2 = 0;
-  let visibleLogs = 200;
-  const O = async (force = false) => {
-    try {
-      const [t, m, h, logs] = await Promise.all([
-        s.backend.getScanSessions(),
-        s.backend.getQueueTasks(),
-        s.backend.getFindings(),
-        L === "Logs" ? s.backend.getRequestLogs(visibleLogs) : Promise.resolve({ total: 0, entries: [] })
-      ]);
-      le(t, m), K2 = 0, L === "Dashboard" && ue(t, h), L === "Findings" && (force || !document.activeElement?.closest?.("[data-offensia-confirm]")) && se(h), L === "Logs" && ge(logs);
-    } catch {
-      K2 += 1, K2 >= 3 && (b.textContent = "Sem conex\xE3o com o backend do OffensIA", b.style.color = k.high, A.style.borderLeftColor = k.high, q.textContent = "Aguardando reconex\xE3o");
-    }
+  let Y = 0, ce = !1, $;
+  const M = async () => {
+    if (!ce)
+      try {
+        const [o, l, g] = await Promise.all([
+          n.backend.getScanSessions(),
+          n.backend.getQueueTasks(),
+          n.backend.getFindings()
+        ]);
+        he(o, l), Y = 0, E === "Dashboard" && ve(o, l), E === "Findings" && pe(g), E === "Logs" && Se(o);
+      } catch (o) {
+        Y += 1, Ce(Y) && (ce = !0, $ !== void 0 && clearInterval($), S.textContent = `Backend indisponível: ${ge(o)}`, S.style.color = w.high, k.style.borderLeftColor = w.high, O.textContent = "Polling interrompido. Revise os logs do Caido e reinstale o plugin.");
+      }
   };
-  return O(), setInterval(() => void O(), 1500), te("Dashboard"), p;
+  return M(), $ = setInterval(() => void M(), 1500), ie("Dashboard"), d;
 }
-var activeScanDialog;
-async function openActiveScanDialog(s, requestIDs) {
-  if (activeScanDialog) {
-    activeScanDialog.focus();
-    return;
-  }
-  let checks;
-  let config;
-  try {
-    [checks, config] = await Promise.all([s.backend.getChecks(), s.backend.getUserConfig()]);
-  } catch {
-    s.window.showToast("N\xE3o foi poss\xEDvel carregar os checks para este scan.", { variant: "error" });
-    return;
-  }
-  const dialog = o("dialog", {
-    className: "offensia-scan-dialog",
-    style: "border:0;padding:0;background:transparent;color:#e6e9ef;width:min(760px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:visible;"
+function Me(n) {
+  n.backend.onEvent("highlight", (c) => {
+    n.graphql.updateRequestMetadata({
+      id: c.requestID,
+      input: { color: c.color }
+    }).catch(() => {
+    });
   });
-  dialog.setAttribute("aria-labelledby", "offensia-scan-title");
-  const backdropStyle = o("style", {}, [".offensia-scan-dialog::backdrop{background:rgba(5,9,16,.78)}"]);
-  const panel = o("div", {
-    style: `background:${e.bg};border:1px solid ${e.border};border-radius:16px;padding:clamp(16px,3vw,25px);box-shadow:0 24px 80px rgba(0,0,0,.5);max-height:calc(100dvh - 24px);overflow-y:auto;box-sizing:border-box;`
-  });
-  const title = o("h2", { style: "margin:0 0 7px;font-size:19px;line-height:1.25;" }, ["Escolher a\xE7\xF5es do scan ativo"]);
-  title.id = "offensia-scan-title";
-  const introduction = o("p", { style: `margin:0 0 15px;color:${e.muted};font-size:12px;line-height:1.5;` }, [
-    `${requestIDs.length} ${requestIDs.length === 1 ? "request selecionada" : "requests selecionadas"}. Nenhum check \xE9 marcado automaticamente. Crawling e descoberta por wordlist exigem escolha separada nesta execu\xE7\xE3o.`
-  ]);
-  const search = o("input", {
-    type: "search",
-    placeholder: "Filtrar checks por nome, ID ou tag\u2026",
-    style: `box-sizing:border-box;width:100%;padding:10px 12px;margin-bottom:10px;background:${e.card};color:${e.text};border:1px solid ${e.border};border-radius:8px;font-size:12px;`
-  });
-  search.setAttribute("aria-label", "Filtrar checks do scan");
-  const list = o("div", { style: `max-height:min(38dvh,360px);overflow-y:auto;border:1px solid ${e.border};border-radius:10px;background:${e.card};` });
-  const entries = [];
-  const isAvailable = (check) => {
-    const overrides = check.type === "active" ? config.activeOverrides : config.passive?.overrides;
-    return overrides?.[check.id]?.enabled !== false;
-  };
-  for (const check of checks.filter((item) => item.id !== "content-discovery").sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name))) {
-    const input = o("input", { type: "checkbox", style: `flex:none;accent-color:${e.accent};margin-top:2px;` });
-    input.disabled = !isAvailable(check);
-    input.setAttribute("aria-label", `${check.name} (${check.type === "active" ? "ativo" : "passivo"})`);
-    const row = o("label", {
-      style: `display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-bottom:1px solid ${e.border};cursor:${input.disabled ? "not-allowed" : "pointer"};opacity:${input.disabled ? ".55" : "1"};`
-    }, [input, o("span", { style: "min-width:0;" }, [
-      o("strong", { style: `display:block;font-size:12px;color:${e.text};` }, [check.name]),
-      o("span", { style: `display:block;margin-top:2px;font-size:10.5px;color:${e.muted};line-height:1.4;` }, [
-        `${check.type === "active" ? "Ativo" : "Passivo"} \xB7 ${check.description}${input.disabled ? " \xB7 desativado na aba Checks" : ""}`
-      ])
-    ])]);
-    entries.push({ check, input, row });
-    list.append(row);
-  }
-  const makeOption = (label, detail, disabled) => {
-    const input = o("input", { type: "checkbox", style: `flex:none;accent-color:${e.accent};margin-top:2px;` });
-    input.disabled = disabled;
-    input.setAttribute("aria-label", label);
-    const row = o("label", { style: `display:flex;gap:10px;align-items:flex-start;margin:8px 0;color:${e.text};opacity:${disabled ? ".55" : "1"};font-size:12px;` }, [
-      input,
-      o("span", {}, [o("strong", { style: "display:block;" }, [label]), o("small", { style: `display:block;color:${e.muted};line-height:1.45;margin-top:3px;` }, [detail])])
-    ]);
-    return { input, row };
-  };
-  const discoveryDisabled = config.activeOverrides?.["content-discovery"]?.enabled === false;
-  const crawl = makeOption("Crawling", "Segue links, robots.txt e sitemap.xml dentro do scope e dos limites do perfil.", discoveryDisabled);
-  const directory = makeOption("Descoberta por wordlist", "Testa caminhos de diret\xF3rios e arquivos; pode gerar dezenas ou centenas de requests.", discoveryDisabled);
-  const login = makeOption("SQLi em login POST", "At\xE9 quatro tentativas por campo com credenciais sint\xE9ticas; pode acionar rate limit. Requer Form Link Attack.", false);
-  const options = o("section", { style: `margin-top:14px;padding:10px 13px;border:1px solid ${e.border};border-radius:10px;background:${e.cardAlt};` }, [
-    o("h3", { style: "font-size:12px;margin:0 0 8px;" }, ["A\xE7\xF5es adicionais, sempre desligadas ao abrir"]),
-    crawl.row,
-    directory.row,
-    login.row
-  ]);
-  const count = o("span", { style: `color:${e.muted};font-size:11.5px;` });
-  const error = o("p", { style: `min-height:16px;margin:9px 0 0;color:${k.high};font-size:11.5px;` });
-  const buttonStyle = `padding:9px 14px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;`;
-  const selectVisible = o("button", { type: "button", style: `${buttonStyle}border:1px solid ${e.border};background:${e.cardAlt};color:${e.text};` }, ["Marcar vis\xEDveis"]);
-  const clear = o("button", { type: "button", style: `${buttonStyle}border:1px solid ${e.border};background:${e.cardAlt};color:${e.text};` }, ["Limpar"]);
-  const cancel = o("button", { type: "button", style: `${buttonStyle}border:1px solid ${e.border};background:${e.cardAlt};color:${e.text};` }, ["Cancelar"]);
-  const start = o("button", { type: "button", style: `${buttonStyle}border:1px solid ${e.accent};background:${e.accent};color:#111721;` }, ["Iniciar scan"]);
-  const toolbar = o("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin:9px 0 0;" }, [selectVisible, clear]);
-  const footer = o("div", { style: "display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px;" }, [
-    count,
-    o("div", { style: "display:flex;gap:8px;flex-wrap:wrap;" }, [cancel, start])
-  ]);
-  panel.append(title, introduction, search, list, toolbar, options, error, footer);
-  dialog.append(panel);
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let openingAnimation;
-  let closed = false;
-  let busy = false;
-  const onMotionChange = () => {
-    if (reducedMotion.matches) {
-      openingAnimation?.cancel();
-      panel.style.opacity = "1";
-      panel.style.transform = "none";
-    }
-  };
-  const close = () => {
-    if (closed || busy) return;
-    closed = true;
-    activeScanDialog = void 0;
-    openingAnimation?.cancel();
-    reducedMotion.removeEventListener("change", onMotionChange);
-    dialog.close();
-    dialog.remove();
-    backdropStyle.remove();
-  };
-  const refresh = () => {
-    const selected = entries.filter(({ input }) => input.checked && !input.disabled).map(({ check }) => check.id);
-    const formLinkSelected = selected.includes("form-link-attack");
-    login.input.disabled = !formLinkSelected;
-    if (!formLinkSelected) login.input.checked = false;
-    const total = selected.length + Number(crawl.input.checked) + Number(directory.input.checked);
-    count.textContent = `${total} ${total === 1 ? "a\xE7\xE3o escolhida" : "a\xE7\xF5es escolhidas"} \xB7 perfil ${config.scanMode}`;
-    start.disabled = busy || total === 0 || config.scanMode === "passive";
-    start.style.opacity = start.disabled ? ".5" : "1";
-    start.textContent = busy ? "Iniciando\u2026" : "Iniciar scan";
-    cancel.disabled = busy;
-    return selected;
-  };
-  for (const { input } of entries) input.addEventListener("change", refresh);
-  for (const option of [crawl, directory, login]) option.input.addEventListener("change", refresh);
-  search.addEventListener("input", () => {
-    const query = search.value.trim().toLowerCase();
-    for (const { check, row } of entries) row.style.display = !query || `${check.name} ${check.id} ${check.description} ${check.tags.join(" ")}`.toLowerCase().includes(query) ? "flex" : "none";
-  });
-  selectVisible.addEventListener("click", () => {
-    for (const { input, row } of entries) if (!input.disabled && row.style.display !== "none") input.checked = true;
-    refresh();
-  });
-  clear.addEventListener("click", () => {
-    for (const { input } of entries) input.checked = false;
-    crawl.input.checked = directory.input.checked = login.input.checked = false;
-    refresh();
-  });
-  cancel.addEventListener("click", close);
-  dialog.addEventListener("cancel", (event) => {
-    event.preventDefault();
-    close();
-  });
-  dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) close();
-  });
-  start.addEventListener("click", async () => {
-    if (busy || start.disabled) return;
-    const checkIDs = refresh();
-    busy = true;
-    error.textContent = "";
-    refresh();
-    try {
-      await s.backend.startActiveScan(requestIDs, {
-        checkIDs,
-        crawl: crawl.input.checked,
-        directoryBruteforce: directory.input.checked,
-        loginSqlProbes: login.input.checked
-      });
-      busy = false;
-      close();
-      s.window.showToast("Scan ativo iniciado com as a\xE7\xF5es escolhidas.", { variant: "success" });
-    } catch (cause) {
-      error.textContent = `Scan n\xE3o iniciado: ${cause instanceof Error ? cause.message : String(cause)}`;
-    } finally {
-      busy = false;
-      if (!closed) refresh();
-    }
-  });
-  refresh();
-  document.head.append(backdropStyle);
-  document.body.append(dialog);
-  dialog.showModal();
-  activeScanDialog = dialog;
-  search.focus();
-  reducedMotion.addEventListener("change", onMotionChange);
-  if (!reducedMotion.matches) openingAnimation = animate(panel, { opacity: [0, 1], y: [12, 0], duration: 200, ease: "out(3)" });
-}
-function $e(s) {
-  const p = ke(s);
-  s.navigation.addPage(de, { body: p }), s.sidebar.registerItem("OffensIA Scanner", de, { icon: "fas fa-radiation" }), s.commands.register(Z, {
+  const d = Ne(n);
+  n.navigation.addPage(fe, { body: d }), n.sidebar.registerItem("OffensIA Scanner", fe, { icon: "fas fa-radiation" }), n.commands.register(ae, {
     name: "Scan with OffensIA",
     group: "OffensIA Scanner",
-    run: (u) => {
-      const l = u.type === "RequestRowContext" ? u.requests.map((r) => r.id) : u.type === "RequestContext" && "id" in u.request ? [u.request.id] : [];
-      if (l.length === 0) {
-        s.window.showToast("Envie ou salve a request antes de iniciar o scan.", { variant: "error" });
+    run: (c) => {
+      const m = c.type === "RequestRowContext" ? c.requests.map((i) => i.id) : c.type === "RequestContext" && "id" in c.request ? [c.request.id] : [];
+      if (m.length === 0) {
+        n.window.showToast("Envie ou salve a request antes de iniciar o scan.", { variant: "error" });
         return;
       }
-      void openActiveScanDialog(s, l);
+      n.backend.startActiveScan(m).then(
+        () => n.window.showToast("OffensIA active scan started", { variant: "success" }),
+        (i) => n.window.showToast(
+          `OffensIA scan blocked: ${i instanceof Error ? i.message : String(i)}`,
+          { variant: "error" }
+        )
+      );
     }
-  }), s.menu.registerItem({
+  }), n.menu.registerItem({
     type: "RequestRow",
-    commandId: Z,
+    commandId: ae,
     leadingIcon: "fas fa-radiation"
-  }), s.menu.registerItem({
+  }), n.menu.registerItem({
     type: "Request",
-    commandId: Z,
+    commandId: ae,
     leadingIcon: "fas fa-radiation"
   });
 }
 export {
-  $e as init
+  Me as init
 };

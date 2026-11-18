@@ -1,40 +1,36 @@
-import { build } from "esbuild";
-import { zipSync } from "fflate";
+// Packages the prebuilt plugin into installable zips.
+//
+// From v3.1.0 the plugin is developed in the OffensIA monorepo (pnpm
+// workspaces) and the built `backend/index.js` and `frontend/index.js` bundles
+// are committed here as the distribution. This script only validates versions
+// and zips the artifacts; it does not compile sources.
+
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
-
-const source = await readFile("frontend/source.js", "utf8");
-const introStart = source.indexOf("const xe = `");
-const introEnd = source.indexOf(', ee = "#e6e9ef"', introStart);
-if (introStart < 0 || introEnd < 0) throw new Error("Embedded About text boundary not found");
-const readme = await readFile("README.md", "utf8");
-const changelog = await readFile("CHANGELOG.md", "utf8");
-const bundledSource = `${source.slice(0, introStart)}const xe = ${JSON.stringify(readme)}, he = ${JSON.stringify(changelog)}${source.slice(introEnd)}`;
-
-await build({
-  stdin: { contents: bundledSource, resolveDir: process.cwd(), sourcefile: "frontend/source.js", loader: "js" },
-  outfile: "frontend/index.js",
-  bundle: true,
-  format: "esm",
-  platform: "browser",
-  target: "es2022",
-  legalComments: "none",
-});
+import { zipSync } from "fflate";
 
 const manifest = JSON.parse(await readFile("manifest.json", "utf8"));
 const packageJson = JSON.parse(await readFile("package.json", "utf8"));
-if (manifest.version !== packageJson.version) throw new Error("Update package.json and manifest version together");
-const files = {};
-for (const path of ["manifest.json", "README.md", "THIRD-PARTY-NOTICES.md", "backend/index.js", "frontend/index.js"]) {
-  files[path] = new Uint8Array(await readFile(path));
+if (manifest.version !== packageJson.version) {
+  throw new Error("Update package.json and manifest version together");
 }
+
 await mkdir("dist", { recursive: true });
-const output = `dist/offensia-scanner-v${manifest.version}.zip`;
-await writeFile(output, zipSync(files, { level: 9 }));
-console.log(output);
+
+const pluginFiles = {};
+for (const path of ["manifest.json", "README.md", "backend/index.js", "frontend/index.js"]) {
+  pluginFiles[path] = new Uint8Array(await readFile(path));
+}
+const pluginZip = `dist/offensia-scanner-v${manifest.version}.zip`;
+await writeFile(pluginZip, zipSync(pluginFiles, { level: 9 }));
+console.log(pluginZip);
 
 const documentation = {};
 for (const path of ["README.md", "CHANGELOG.md", "CONTRIBUTING.md", "THIRD-PARTY-NOTICES.md"]) {
-  documentation[path] = new Uint8Array(await readFile(path));
+  try {
+    documentation[path] = new Uint8Array(await readFile(path));
+  } catch {
+    // optional doc file absent — skip
+  }
 }
 async function addDirectory(path) {
   for (const entry of await readdir(path, { withFileTypes: true })) {
@@ -44,6 +40,6 @@ async function addDirectory(path) {
   }
 }
 await addDirectory("docs");
-const docsOutput = `dist/offensia-scanner-documentation-v${manifest.version}.zip`;
-await writeFile(docsOutput, zipSync(documentation, { level: 9 }));
-console.log(docsOutput);
+const docsZip = `dist/offensia-scanner-documentation-v${manifest.version}.zip`;
+await writeFile(docsZip, zipSync(documentation, { level: 9 }));
+console.log(docsZip);

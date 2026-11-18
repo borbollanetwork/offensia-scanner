@@ -1,5 +1,14 @@
 # Histórico
 
+## 3.1.0 — em teste
+
+- Motor de RCE alta/crítica com política por classe de vulnerabilidade: CVEs de injeção recebem validação ativa benigna; CVEs de corrupção de memória recebem somente detecção (sem trigger, para não causar DoS destrutivo).
+- Detecção-só: `java4shell-detection` (CVE-2026-114938, heap overflow do decoder Base64 AVX-512 do OpenJDK) e `nginx2root-detection` (cluster CVE-2026-123007, pesquisa Xint), ambos por fingerprint de versão/stack, sem explorar.
+- Validação benigna: `text4shell` (CVE-2022-42889, callback OOB `${url:...}`), `spring4shell` (CVE-2022-22965, diferencial de status 400 na ligação `class.module.classLoader`, sem escrever webshell), `rce-recon` (injeção de comando com eco in-band → reconhecimento read-only: hostname, IP interno/externo, diretórios).
+- `log4shell` reescrito de `ldap://127.0.0.1` para callback OOB real de JNDI em parâmetros e headers (CRITICAL/validated), com assinatura in-band como candidato HIGH/suspected.
+- Consolida a estabilização do runtime QuickJS do Caido (linha 3.0.x, antes não publicada aqui): backend sem builtins Node, sockets crus e navegador headless neutralizados, utilitários puro-JS de bytes/criptografia.
+- Pesquisa das CVEs e do desenho benigno em `docs/RCE-ENGINE-CVE-RESEARCH.md`. Backend rebuildado a partir do monorepo-fonte; 168 testes no fonte, bundle sem builtins Node.
+
 ## 2.0.3 — em teste
 
 - Dashboard mostra apenas sessões ativas em andamento e um gráfico de vulnerabilidades confirmadas por severidade.
