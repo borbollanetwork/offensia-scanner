@@ -1,6 +1,6 @@
 # Cobertura registrada
 
-O array `checks` em `backend/index.js` registra **51 checks** na versão 2.0.1. A tabela agrupa IDs reais do bundle; estar registrado não significa ser aplicável a toda request, estar habilitado em toda configuração ou ter resultado confirmado.
+O array `checks` em `backend/index.js` registra **51 checks** na versão 2.0.3. A tabela agrupa IDs reais do bundle; estar registrado não significa ser aplicável a toda request, estar habilitado em toda configuração, ser escolhido para um scan ativo ou ter resultado confirmado. Nenhum check do bundle atual marca prova automática com `validationStatus: "confirmed"`; seus sinais permanecem informativos até confirmação manual documentada.
 
 | Grupo | Checks (IDs) |
 | :--- | :--- |
@@ -12,7 +12,7 @@ O array `checks` em `backend/index.js` registra **51 checks** na versão 2.0.1. 
 
 ## Como interpretar
 
-- Checks passivos analisam dados que o Caido já recebeu; checks ativos podem enviar novas requests. O tipo de cada check está no `metadata.type` do bundle e é apresentado na aba **Checks**.
+- Checks passivos analisam dados que o Caido já recebeu; checks ativos podem enviar novas requests. O tipo de cada check está no `metadata.type` do bundle e é apresentado na aba **Checks**. No scan ativo, nenhum check é selecionado automaticamente.
 - `sensitive-discoverer` busca padrões em corpos de resposta até 5 MB. `secrets-disclosure` também identifica candidatos a segredos. Ambos podem exibir valores completos. Uma regex pode produzir falso positivo; um formato comprimido ou cifrado pode passar sem detecção.
 - `serialized-data-marker` e `java-deser-watch` identificam marcadores de serialização Java, inclusive representações codificadas. Não executam gadget chains nem provam desserialização insegura ou RCE.
 - Checks de injeção dependem de contexto e diferenças de resposta. Um erro, reflexão ou comparação booleana merece reprodução e controle independente.

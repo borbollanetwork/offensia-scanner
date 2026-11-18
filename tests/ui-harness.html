@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OffensIA Scanner UI harness</title>
+<style>
+  body { margin: 0; background: #0b1018; color: #e6e9ef; font-family: system-ui, sans-serif; }
+  #bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #202838; }
+  #launch { padding: 8px 12px; cursor: pointer; }
+  #result { font-size: 11px; overflow-wrap: anywhere; }
+  #app { height: calc(100dvh - 54px); }
+</style>
+<div id="bar"><button id="launch">Abrir seleção de scan</button><span id="result">Nenhum scan iniciado</span><span id="toast"></span></div>
+<main id="app"></main>
+<script type="module">
+  import { init } from "../frontend/index.js";
+  let scanCommand;
+  const checks = [
+    { id: "boolean-blind-sqli", name: "Boolean SQLi", type: "active", description: "Teste sintético de seleção", tags: ["injection"], severities: ["high"] },
+    { id: "form-link-attack", name: "Form Link Attack", type: "active", description: "Teste sintético de formulário", tags: ["injection"], severities: ["medium"] },
+    { id: "content-discovery", name: "Content & Directory Discovery", type: "active", description: "Crawl e wordlist", tags: ["discovery"], severities: ["low"] },
+    { id: "security-headers-missing", name: "Security Headers", type: "passive", description: "Análise de headers", tags: ["headers"], severities: ["low"] },
+  ];
+  const findings = [
+    { id: "possible-jsf", name: "JSF view state marker", description: "Synthetic potential: jsf_tree_64 was observed. This is not proof of unsafe deserialization.", severity: "info", suggestedSeverity: "medium", validationStatus: "suspected", checkID: "java-deser-watch", host: "lab.invalid", path: "/view", detectedAt: Date.now(), requestID: 42 },
+    { id: "confirmed-xss", name: "Reproduced XSS", description: "Synthetic confirmed finding for UI review.", severity: "high", validationStatus: "confirmed", checkID: "synthetic-proof", host: "lab.invalid", path: "/search", detectedAt: Date.now() - 1000, requestID: 43 },
+  ];
+  const logs = Array.from({ length: 225 }, (_, index) => ({ id: index + 1, at: Date.now() - index * 1000, sessionID: index % 2 ? "passive-scan" : "active-scan", checkID: "synthetic-check", method: "GET", host: "lab.invalid", path: `/probe-${index + 1}`, status: "completed", responseCode: 200, responseBytes: 42, durationMs: 12, requestID: index + 100 }));
+  const sdk = {
+    navigation: { addPage: (_path, { body }) => document.querySelector("#app").append(body) },
+    sidebar: { registerItem: () => {} },
+    commands: { register: (_id, command) => { scanCommand = command; } },
+    menu: { registerItem: () => {} },
+    window: { showToast: (message) => { document.querySelector("#toast").textContent = message; } },
+    backend: {
+      getChecks: async () => checks,
+      getUserConfig: async () => ({ scanMode: "medium", activeOverrides: {}, passive: { enabled: true, overrides: {} }, defaults: { concurrentChecks: 1 } }),
+      getScanSessions: async () => [
+        { id: "running-scan", status: "running", requestIDs: [42], discoveredTargets: 0, checksTotal: 4, checksCompleted: 2, findings: [], config: { profile: "medium", concurrentChecks: 1 }, progress: [], requestsTotal: 2 },
+        { id: "completed-scan", status: "completed", requestIDs: [43], discoveredTargets: 0, checksTotal: 4, checksCompleted: 4, findings: [], config: { profile: "medium", concurrentChecks: 1 }, progress: [], requestsTotal: 4 },
+      ],
+      getQueueTasks: async () => [],
+      getFindings: async () => findings,
+      getRequestLogs: async (limit = 200) => ({ total: logs.length, entries: logs.slice(-limit) }),
+      confirmFinding: async (id, severity, evidence) => { const finding = findings.find((item) => item.id === id); finding.severity = severity; finding.validationStatus = "confirmed"; finding.confirmationEvidence = evidence; return finding; },
+      clearFindings: async () => { findings.length = 0; },
+      startActiveScan: async (ids, selection) => {
+        window.lastScan = { ids, selection };
+        document.querySelector("#result").textContent = JSON.stringify(window.lastScan);
+        return "synthetic-session";
+      },
+    },
+  };
+  init(sdk);
+  document.querySelector("#launch").addEventListener("click", () => scanCommand.run({ type: "RequestRowContext", requests: [{ id: 42 }] }));
+</script>
+</html>

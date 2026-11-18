@@ -1,0 +1,15 @@
+{
+  "name": "offensia-scanner-package",
+  "private": true,
+  "version": "2.0.3",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "animejs": "4.5.0",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.2"
+  }
+}

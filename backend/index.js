@@ -260,10 +260,11 @@ function createRegistry() {
                 });
                 try {
                   const timeoutMs = Math.min(Math.max((config.requestTimeout ?? 120) * 1e3, 1e3), 3e4);
-                  const result = await target.send(spec, { ...options, timeouts: { global: timeoutMs } });
+                  const result = await target.send(spec, { ...options, save: true, timeouts: { global: timeoutMs } });
                   runnable.emit("scan:request-log", {
                     ...log,
                     status: "completed",
+                    requestID: result.request?.getId(),
                     responseCode: result.response?.getCode(),
                     responseBytes: result.response?.getBody()?.length,
                     durationMs: Date.now() - at
@@ -602,9 +603,39 @@ var FindingsStore = class _FindingsStore {
   getAll() {
     return this.findings;
   }
+  get(id) {
+    return this.findings.find((finding) => finding.id === id);
+  }
   clear() {
     this.findings = [];
     this.seen.clear();
+  }
+};
+
+var RequestLogStore = class _RequestLogStore {
+  static instance;
+  entries = [];
+  positions = /* @__PURE__ */ new Map();
+  static get() {
+    if (_RequestLogStore.instance === void 0) _RequestLogStore.instance = new _RequestLogStore();
+    return _RequestLogStore.instance;
+  }
+  upsert(sessionID, entry) {
+    const key = `${sessionID}:${entry.id}`;
+    const position = this.positions.get(key);
+    const stored = { ...entry, sessionID };
+    if (position !== void 0) this.entries[position] = stored;
+    else {
+      this.positions.set(key, this.entries.length);
+      this.entries.push(stored);
+    }
+  }
+  getAll() {
+    return this.entries;
+  }
+  clear() {
+    this.entries = [];
+    this.positions.clear();
   }
 };
 
@@ -709,6 +740,11 @@ var QueueStore = class _QueueStore {
   clearTasks() {
     this.tasks.clear();
   }
+  async cancelActiveRunnables(reason) {
+    const active = Array.from(this.runnables.values());
+    await Promise.allSettled(active.map((runnable) => runnable.cancel(reason)));
+    this.runnables.clear();
+  }
 };
 
 // packages/backend/src/sdk.ts
@@ -726,6 +762,43 @@ function getSDK() {
 // packages/backend/src/utils/validation.ts
 function validationStatusFor(finding) {
   return finding.validationStatus ?? (finding.severity === "info" ? "informational" : "suspected");
+}
+function storedFindingFor(finding, fields) {
+  const status = validationStatusFor(finding);
+  const confirmed = status === "confirmed" && ["low", "medium", "high", "critical"].includes(finding.severity);
+  return {
+    ...fields,
+    name: finding.name,
+    description: finding.description,
+    severity: confirmed ? finding.severity : "info",
+    suggestedSeverity: finding.severity,
+    validationStatus: confirmed ? "confirmed" : status === "confirmed" ? "informational" : status,
+    confirmationMethod: confirmed ? "automatic" : void 0
+  };
+}
+async function publishConfirmedFinding(sdk, stored, request, evidence) {
+  if (stored.validationStatus !== "confirmed" || !["low", "medium", "high", "critical"].includes(stored.severity)) throw new Error("Only confirmed vulnerabilities can be published");
+  if (stored.nativeFindingID !== void 0) return stored;
+  const description = `Severity: \`${stored.severity.toUpperCase()}\`. Validation: \`confirmed\` (${stored.confirmationMethod}). Check: \`${stored.checkID}\`.
+
+${stored.description}${evidence ? `\n\nManual verification: ${evidence}` : ""}`;
+  const nativeFinding = await sdk.findings.create({
+    reporter: "OffensIA Scanner: Confirmed",
+    request,
+    title: stored.name,
+    description,
+    dedupeKey: `offensia-confirmed:${stored.id}`
+  });
+  stored.nativeFindingID = nativeFinding?.getId?.() ?? stored.id;
+  stored.confirmedAt = Date.now();
+  return stored;
+}
+function handleAutomaticPublicationError(sdk, stored, error) {
+  stored.validationStatus = "suspected";
+  stored.severity = "info";
+  stored.confirmationMethod = void 0;
+  stored.publicationError = error instanceof Error ? error.message : "Unknown publication error";
+  sdk.console.error(`OffensIA could not publish confirmed finding: ${error}`);
 }
 
 // packages/backend/src/api/index.ts
@@ -775,16 +848,66 @@ function apiGetFindings() {
 function apiClearFindings() {
   FindingsStore.get().clear();
 }
-async function apiStartActiveScan(_sdk, requestIDs) {
+function apiGetRequestLogs(_sdk, limit = 200) {
+  const entries = RequestLogStore.get().getAll();
+  if (entries.length === 0) return { total: 0, entries: [] };
+  const requested = Number(limit);
+  const bounded = Math.min(Number.isFinite(requested) ? Math.max(Math.floor(requested), 1) : 200, entries.length);
+  return { total: entries.length, entries: entries.slice(-bounded) };
+}
+async function apiConfirmFinding(_sdk, id, severity, evidence) {
+  if (!["low", "medium", "high", "critical"].includes(severity)) throw new Error("Choose a vulnerability severity");
+  if (typeof evidence !== "string" || evidence.trim().length < 15) throw new Error("Describe the manual verification evidence");
+  const store = FindingsStore.get();
+  const stored = store.get(id);
+  if (!stored) throw new Error("Finding no longer exists in this project");
+  if (stored.nativeFindingID !== void 0) return stored;
+  const sdk = getSDK();
+  const reqResp = await sdk.requests.get(stored.requestID);
+  if (!reqResp || store.get(id) !== stored) throw new Error("Finding request is unavailable in this project");
+  const candidate = { ...stored, severity, validationStatus: "confirmed", confirmationMethod: "manual" };
+  await publishConfirmedFinding(sdk, candidate, reqResp.request, evidence.trim());
+  if (store.get(id) !== stored) throw new Error("Project changed while confirming the finding");
+  Object.assign(stored, candidate, { confirmationEvidence: evidence.trim(), confirmedAt: Date.now() });
+  return stored;
+}
+async function apiStartActiveScan(_sdk, requestIDs, scanSelection) {
   const sdk = getSDK();
   const configStore = ConfigStore.get();
   const checksStore = ChecksStore.get();
   const scannerStore = ScannerStore.get();
   const findingsStore = FindingsStore.get();
   const userConfig = configStore.getUserConfig();
+  if (!scanSelection || typeof scanSelection !== "object" || !Array.isArray(scanSelection.checkIDs)) {
+    throw new Error("Explicit scan selection required");
+  }
+  const { checkIDs, crawl, directoryBruteforce, loginSqlProbes } = scanSelection;
+  if (![crawl, directoryBruteforce, loginSqlProbes].every((flag) => typeof flag === "boolean")) {
+    throw new Error("Scan selection flags must be explicit booleans");
+  }
+  if (!checkIDs.every((id) => typeof id === "string" && id.length > 0)) {
+    throw new Error("Scan selection contains an invalid check ID");
+  }
+  const selectedIDs = new Set(checkIDs);
+  if (selectedIDs.size !== checkIDs.length || selectedIDs.has("content-discovery")) {
+    throw new Error("Duplicate check or discovery selected outside its explicit options");
+  }
+  if (crawl || directoryBruteforce) selectedIDs.add("content-discovery");
+  if (selectedIDs.size === 0) throw new Error("Select at least one check or discovery action");
+  if (loginSqlProbes && !selectedIDs.has("form-link-attack")) {
+    throw new Error("Login SQL probes require the Form Link Attack check");
+  }
   if (userConfig.scanMode === "passive") {
     throw new Error("Passive profile selected; active scan is disabled");
   }
+  const availableActive = checksStore.select({ type: "active", overrides: userConfig.activeOverrides });
+  const availablePassive = checksStore.select({ type: "passive", overrides: userConfig.passive.overrides });
+  const availableIDs = new Set([...availableActive, ...availablePassive].map((check) => check.metadata.id));
+  const unavailable = [...selectedIDs].filter((id) => !availableIDs.has(id));
+  if (unavailable.length > 0) throw new Error(`Selected checks unavailable or disabled: ${unavailable.join(", ")}`);
+  const activeChecks = availableActive.filter((check) => selectedIDs.has(check.metadata.id));
+  const passiveChecks = availablePassive.filter((check) => selectedIDs.has(check.metadata.id));
+  const allChecks = [...activeChecks, ...passiveChecks];
   if (requestIDs.length === 0) throw new Error("No requests selected for active scan");
   for (const id of requestIDs) {
     const entry = await sdk.requests.get(id);
@@ -792,9 +915,6 @@ async function apiStartActiveScan(_sdk, requestIDs) {
       throw new Error(`Active scan blocked: request ${id} is missing or outside Caido scope`);
     }
   }
-  const activeChecks = checksStore.select({ type: "active", overrides: userConfig.activeOverrides });
-  const passiveChecks = checksStore.select({ type: "passive", overrides: userConfig.passive.overrides });
-  const allChecks = [...activeChecks, ...passiveChecks];
   const budget = scanBudgetForProfile(userConfig.scanMode);
   const registry = createRegistry();
   for (const check of allChecks) {
@@ -806,8 +926,11 @@ async function apiStartActiveScan(_sdk, requestIDs) {
     scopeIDs: [],
     concurrentChecks: userConfig.defaults.concurrentChecks,
     maxRequests: budget.maxRequests,
-    maxDiscoveredTargets: budget.maxDiscoveredTargets,
-    allowLoginSqlProbes: userConfig.defaults.allowLoginSqlProbes,
+    maxDiscoveredTargets: crawl ? budget.maxDiscoveredTargets : 0,
+    selectedCheckIDs: [...selectedIDs],
+    allowCrawling: crawl,
+    allowDirectoryBruteforce: directoryBruteforce,
+    allowLoginSqlProbes: loginSqlProbes,
     concurrentRequests: userConfig.defaults.concurrentRequests,
     concurrentTargets: userConfig.defaults.concurrentTargets,
     requestsDelayMs: userConfig.defaults.requestsDelayMs,
@@ -836,12 +959,12 @@ async function apiStartActiveScan(_sdk, requestIDs) {
   runnable.on("scan:request-log", (entry) => {
     const session = scannerStore.getSession(sessionId);
     if (!session) return;
+    RequestLogStore.get().upsert(sessionId, entry);
     const index = session.requestLogs.findIndex((item) => item.id === entry.id);
     if (index >= 0) session.requestLogs[index] = entry;
     else {
       session.requestLogs.push(entry);
       session.requestsTotal += 1;
-      if (session.requestLogs.length > 200) session.requestLogs.shift();
     }
   });
   runnable.on("scan:target-discovered", ({ checksTotal }) => {
@@ -898,39 +1021,30 @@ async function apiStartActiveScan(_sdk, requestIDs) {
   });
   runnable.on("scan:finding", async ({ finding, checkID, targetRequestID }) => {
     const session = scannerStore.getSession(sessionId);
-    if (session) {
-      session.findings.push(finding);
-      const entry = session.progress.find(
-        (p) => p.checkID === checkID && p.targetRequestID === targetRequestID
-      );
-      if (entry) entry.findings += 1;
-    }
+    if (!session) return;
+    session.findings.push(finding);
+    const entry = session.progress.find(
+      (p) => p.checkID === checkID && p.targetRequestID === targetRequestID
+    );
+    if (entry) entry.findings += 1;
     const reqResp = await sdk.requests.get(finding.correlation.requestID);
-    if (!reqResp) return;
-    const stored = {
+    if (!reqResp || scannerStore.getSession(sessionId) !== session) return;
+    const stored = storedFindingFor(finding, {
       id: createPrefixedRandomId("find-"),
-      name: finding.name,
-      description: finding.description,
-      severity: finding.severity,
-      validationStatus: validationStatusFor(finding),
       checkID,
       sessionID: sessionId,
       requestID: finding.correlation.requestID,
       host: reqResp.request.getHost(),
       path: reqResp.request.getPath(),
       detectedAt: Date.now()
-    };
+    });
     const isNew = findingsStore.add(stored);
     if (!isNew) return;
-    const wrappedDescription = `Severity: \`${finding.severity.toUpperCase()}\`. Validation: \`${stored.validationStatus}\`. Check: \`${checkID}\`.
-
-${finding.description}`;
-    sdk.findings.create({
-      reporter: "OffensIA Scanner: Active",
-      request: reqResp.request,
-      title: finding.name,
-      description: wrappedDescription
-    });
+    if (stored.validationStatus === "confirmed") {
+      void publishConfirmedFinding(sdk, stored, reqResp.request).catch((error) => {
+        handleAutomaticPublicationError(sdk, stored, error);
+      });
+    }
   });
   void runnable.run(requestIDs).then((result) => {
     const session = scannerStore.getSession(sessionId);
@@ -4196,28 +4310,32 @@ var content_discovery_default = defineCheck(({ step }) => {
         return "";
       }
     };
-    const robots = await fetchText("/robots.txt");
-    const sitemap = await fetchText("/sitemap.xml");
+    const robots = context.config.allowCrawling ? await fetchText("/robots.txt") : "";
+    const sitemap = context.config.allowCrawling ? await fetchText("/sitemap.xml") : "";
     const limit = limitForAggressivity(context.config.aggressivity);
     const profile = context.config.profile;
     const crawlCap = profile === "bug-bounty" ? 250 : profile === "try-harder" ? 160 : profile === "aggressive" ? 100 : profile === "medium" ? 60 : 30;
-    const declared = discoveryCandidates(robots, sitemap, origin, crawlCap);
+    const declared = context.config.allowCrawling ? discoveryCandidates(robots, sitemap, origin, crawlCap) : [];
     const seen = new Set(declared.map((item) => item.path));
     const candidates = [...declared];
     const maxDepth = profile === "bug-bounty" ? 5 : profile === "try-harder" ? 4 : context.config.aggressivity === ScanAggressivity.HIGH ? 3 : context.config.aggressivity === ScanAggressivity.MEDIUM ? 2 : 1;
-    const startBody = context.target.response?.getBody()?.toText() ?? "";
-    for (const item of htmlCandidates(startBody, target.getPath(), origin, crawlCap)) {
-      if (!seen.has(item.path)) {
-        seen.add(item.path);
-        candidates.push({ ...item, depth: 1 });
+    if (context.config.allowCrawling) {
+      const startBody = context.target.response?.getBody()?.toText() ?? "";
+      for (const item of htmlCandidates(startBody, target.getPath(), origin, crawlCap)) {
+        if (!seen.has(item.path)) {
+          seen.add(item.path);
+          candidates.push({ ...item, depth: 1 });
+        }
       }
     }
-    for (const word of WORDLIST.slice(0, limit)) {
-      const path = `/${word.replace(/^\/+/, "")}`;
-      if (/\/(?:logout|signout|delete|remove|destroy|reset|unsubscribe)(?:\/|$)/i.test(path)) continue;
-      if (!seen.has(path)) {
-        seen.add(path);
-        candidates.push({ path, source: "wordlist" });
+    if (context.config.allowDirectoryBruteforce) {
+      for (const word of WORDLIST.slice(0, limit)) {
+        const path = `/${word.replace(/^\/+/, "")}`;
+        if (/\/(?:logout|signout|delete|remove|destroy|reset|unsubscribe)(?:\/|$)/i.test(path)) continue;
+        if (!seen.has(path)) {
+          seen.add(path);
+          candidates.push({ path, source: "wordlist" });
+        }
       }
     }
     return continueWith({
@@ -4253,7 +4371,7 @@ var content_discovery_default = defineCheck(({ step }) => {
         const status = response.getCode();
         const body = response.getBody()?.toText() ?? "";
         const bodyLen = body.length;
-        if (status >= 300 && status < 400 && (candidate.depth ?? 0) < state.maxDepth) {
+        if (context.config.allowCrawling && status >= 300 && status < 400 && (candidate.depth ?? 0) < state.maxDepth) {
           const location = response.getHeader("Location")?.[0];
           const redirected = location && localPath(location, state.origin, url.href);
           if (redirected && !nextState.candidates.some((item) => item.path === redirected)) {
@@ -4266,10 +4384,10 @@ var content_discovery_default = defineCheck(({ step }) => {
         }
         if (status === 200 && !(state.baselineStatus === 200 && state.baselineLength !== void 0 && Math.abs(bodyLen - state.baselineLength) < 32)) {
           const contentType = response.getHeader("Content-Type")?.[0]?.toLowerCase() ?? "";
-          if (url.search && source !== "wordlist" && (contentType.includes("html") || contentType.includes("json") || contentType.includes("xml"))) {
+          if (context.config.allowCrawling && url.search && source !== "wordlist" && (contentType.includes("html") || contentType.includes("json") || contentType.includes("xml"))) {
             context.runtime.discovery.enqueue(request.getId());
           }
-          if ((contentType.includes("html") || contentType.includes("xml") || contentType.includes("javascript") || /\.(?:js|mjs)(?:\?|$)/i.test(path)) && (candidate.depth ?? 0) < state.maxDepth) {
+          if (context.config.allowCrawling && (contentType.includes("html") || contentType.includes("xml") || contentType.includes("javascript") || /\.(?:js|mjs)(?:\?|$)/i.test(path)) && (candidate.depth ?? 0) < state.maxDepth) {
             const remaining = Math.max(0, state.crawlCap - nextState.candidates.filter((item) => item.source === "html" || item.source === "javascript" || item.source === "sitemap.xml").length);
             const known = new Set(nextState.candidates.map((item) => item.path));
             const fromBody = contentType.includes("html") ? [
@@ -10097,6 +10215,8 @@ async function init(sdk) {
   sdk.api.register("deleteScanSession", apiDeleteScanSession);
   sdk.api.register("getFindings", apiGetFindings);
   sdk.api.register("clearFindings", apiClearFindings);
+  sdk.api.register("confirmFinding", apiConfirmFinding);
+  sdk.api.register("getRequestLogs", apiGetRequestLogs);
   const checksStore = ChecksStore.get();
   checksStore.register(...checks);
   const configStore = ConfigStore.get();
@@ -10106,6 +10226,7 @@ async function init(sdk) {
   await scannerStore.initialize(sdk);
   const project = await sdk.projects.getCurrent();
   let currentProjectId = project?.getId();
+  let projectGeneration = 0;
   queueStore.switchProject(currentProjectId);
   let passiveDedupeKeys = /* @__PURE__ */ new Map();
   sdk.events.onInterceptResponse((sdk2, request) => {
@@ -10118,6 +10239,7 @@ async function init(sdk) {
       overrides: config.passive.overrides
     });
     if (passiveChecks.length === 0) return;
+    const runProjectGeneration = projectGeneration;
     const passiveTaskID = createPrefixedRandomId("pscan-");
     queueStore.addTask(passiveTaskID, toBasicRequest(request));
     void (async () => {
@@ -10144,34 +10266,30 @@ async function init(sdk) {
         runnable.on("scan:check-started", ({ checkID }) => {
           queueStore.addExecutedCheck(passiveTaskID, checkID);
         });
+        runnable.on("scan:request-log", (entry) => {
+          if (runProjectGeneration === projectGeneration) RequestLogStore.get().upsert(passiveTaskID, entry);
+        });
         runnable.on("scan:finding", async ({ finding, checkID }) => {
+          if (runProjectGeneration !== projectGeneration) return;
           const reqResp = await sdk2.requests.get(finding.correlation.requestID);
-          if (!reqResp) return;
+          if (!reqResp || runProjectGeneration !== projectGeneration) return;
           if (!config.passive.severities.includes(finding.severity)) return;
-          const stored = {
+          const stored = storedFindingFor(finding, {
             id: createPrefixedRandomId("find-"),
-            name: finding.name,
-            description: finding.description,
-            severity: finding.severity,
-            validationStatus: validationStatusFor(finding),
             checkID,
             sessionID: passiveTaskID,
             requestID: finding.correlation.requestID,
             host: reqResp.request.getHost(),
             path: reqResp.request.getPath(),
             detectedAt: Date.now()
-          };
+          });
           const isNew = FindingsStore.get().add(stored);
           if (!isNew) return;
-          const wrappedDescription = `Severity: \`${finding.severity.toUpperCase()}\`. Validation: \`${stored.validationStatus}\`. Check: \`${checkID}\`.
-
-${finding.description}`;
-          sdk2.findings.create({
-            reporter: "OffensIA Scanner: Passive",
-            request: reqResp.request,
-            title: finding.name,
-            description: wrappedDescription
-          });
+          if (stored.validationStatus === "confirmed") {
+            void publishConfirmedFinding(sdk2, stored, reqResp.request).catch((error) => {
+              handleAutomaticPublicationError(sdk2, stored, error);
+            });
+          }
         });
         const result = await runnable.run([request.getId()]);
         switch (result.kind) {
@@ -10200,8 +10318,10 @@ ${finding.description}`;
     const projectId = project2?.getId();
     if (projectId === currentProjectId) return;
     currentProjectId = projectId;
+    projectGeneration += 1;
     queueStore.clearTasks();
     passiveDedupeKeys = /* @__PURE__ */ new Map();
+    await queueStore.cancelActiveRunnables("ProjectChanged");
     const runningSessionIds = scannerStore.listRunningSessionIds();
     for (const sessionId of runningSessionIds) {
       const runnable = scannerStore.getRunnable(sessionId);
@@ -10211,6 +10331,8 @@ ${finding.description}`;
     await configStore.switchProject(projectId);
     await scannerStore.switchProject(projectId);
     queueStore.switchProject(projectId);
+    FindingsStore.get().clear();
+    RequestLogStore.get().clear();
   });
 }
 export {
