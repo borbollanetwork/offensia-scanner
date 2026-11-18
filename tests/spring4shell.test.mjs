@@ -3,8 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const bundle = await readFile(new URL("../backend/index.js", import.meta.url), "utf8");
-const moduleUrl = `data:text/javascript;base64,${Buffer.from(`${bundle}\nexport { spring4shell_passive_default, spring4shell_jsp_proof_default, apiStartActiveScan, setSDK };`).toString("base64")}`;
-const { spring4shell_passive_default: passive, spring4shell_jsp_proof_default: proof, apiStartActiveScan, setSDK } = await import(moduleUrl);
+const moduleUrl = `data:text/javascript;base64,${Buffer.from(`${bundle}\nexport { spring4shell_passive_default, spring4shell_jsp_proof_default, spring4ShellFormSpec, apiStartActiveScan, setSDK };`).toString("base64")}`;
+const { spring4shell_passive_default: passive, spring4shell_jsp_proof_default: proof, spring4ShellFormSpec, apiStartActiveScan, setSDK } = await import(moduleUrl);
 
 function request({ query = "", body = "", contentType = "", path = "/greeting" } = {}) {
   return {
@@ -62,6 +62,15 @@ test("JSP proof requires a separate explicit write opt-in", async () => {
   await assert.rejects(apiStartActiveScan({}, [42], {
     checkIDs: ["spring4shell-jsp-proof"], crawl: false, directoryBruteforce: false, loginSqlProbes: false,
   }), /JSP|write|grava/i);
+});
+
+test("Spring4Shell property probe preserves a GET-only target route", () => {
+  const source = request({ query: "name=Bob" });
+  source.getMethod = () => "GET";
+  const spec = spring4ShellFormSpec(source, { pattern: "marker" });
+  assert.equal(spec.method, "GET");
+  assert.match(spec.query, /^name=Bob&class\.module\.classLoader\.resources\.context\.parent\.pipeline\.first\.pattern=marker$/);
+  assert.equal(spec.body, "");
 });
 
 test("optional JSP proof confirms only its own marker and restores log settings", async () => {

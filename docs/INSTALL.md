@@ -4,12 +4,12 @@
 
 É necessário ter o Caido com suporte a instalação de pacotes de plugin e um projeto com scope definido. Este pacote não exige Node.js ou pnpm para ser instalado. A versão mínima compatível do Caido não consta do artefato e não foi testada nesta preparação.
 
-1. Baixe [`offensia-scanner-v2.0.7.zip`](../dist/offensia-scanner-v2.0.7.zip) sem descompactar. A [versão original 2.0.1](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.1) continua disponível.
+1. Baixe [`offensia-scanner-v2.0.8.zip`](../dist/offensia-scanner-v2.0.8.zip) sem descompactar. A [versão original 2.0.1](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.1) continua disponível.
 2. No Caido, abra **Plugins → Install Package** e selecione o arquivo.
 3. Confirme que **OffensIA Scanner** aparece na navegação. Abra **Scan** e revise o perfil antes de qualquer check ativo.
 4. Configure o scope no projeto do Caido. Mantenha fora dele hosts e rotas sem autorização.
 
-O pacote 2.0.7 contém `manifest.json`, `backend/index.js`, `frontend/index.js`, `THIRD-PARTY-NOTICES.md` e o README atual. O ZIP 2.0.1 em `dist/` permanece byte a byte igual ao arquivo recebido.
+O pacote 2.0.8 contém `manifest.json`, `backend/index.js`, `frontend/index.js`, `THIRD-PARTY-NOTICES.md` e o README atual. O ZIP 2.0.1 em `dist/` permanece byte a byte igual ao arquivo recebido.
 
 ## Perfis
 
@@ -22,7 +22,7 @@ O pacote 2.0.7 contém `manifest.json`, `backend/index.js`, `frontend/index.js`,
 | Try Harder | 8.000 | 75 |
 | Bug Bounty | 10.000 | 100 |
 
-Esses são tetos internos do backend 2.0.7, não previsão do tráfego efetivo. O perfil seleciona agressividade e orçamento; **Threads** controla de 1 a 4 checks simultâneos. Cada check pode enviar múltiplas requests. O backend também define timeout de scan ativo de 30 minutos, de check de 5 minutos e timeout de request configurável. O contador no Dashboard e os Logs ajudam a acompanhar o volume real.
+Esses são tetos internos do backend 2.0.8, não previsão do tráfego efetivo. O perfil seleciona agressividade e orçamento; **Threads** controla de 1 a 4 checks simultâneos. Cada check pode enviar múltiplas requests. O backend também define timeout de scan ativo de 30 minutos, de check de 5 minutos e timeout de request configurável. O contador no Dashboard e os Logs ajudam a acompanhar o volume real.
 
 ## Executar
 

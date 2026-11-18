@@ -1,5 +1,10 @@
 # Histórico
 
+## 2.0.8 — em teste
+
+- A prova JSP de Spring4Shell preserva GET em endpoints que só aceitam GET. O fluxo aguarda a rotação do access log do Tomcat antes de gravar o marcador e espera a disponibilização do JSP antes de concluir que a prova falhou.
+- A PoC passou em um laboratório local descartável com Spring WebMVC 5.3.17, Tomcat 8.5.77 e JDK 11. O JSP retornou o marcador exclusivo e apagou seu arquivo. Outros ambientes não foram validados.
+
 ## 2.0.7 — em teste
 
 - O PR #3 foi integrado seletivamente: `java4shell-detection` e `nginx2root-detection` foram adaptados como triagem passiva informativa. Nenhum payload de corrupção de memória é enviado. A troca integral do motor, os checks ativos OOB sem dependências presentes e o reconhecimento de comandos ficaram fora desta versão; veja `docs/PR3-REVIEW.md`.
@@ -47,4 +52,4 @@
 - Detecção passiva de marcadores de streams Java em bytes, Base64, hexadecimal e parâmetros URL encoded.
 - Manifesto, backend e frontend compilados distribuídos no ZIP.
 
-As entradas de 2.0.1 descrevem o pacote recebido e seu README original. Não há fontes, testes ou tags anteriores neste arquivo para validar todo o histórico de versões citado no material original. As versões 2.0.2 a 2.0.7 são derivadas do bundle recebido. A validação instalada de 2.0.3 foi limitada a um projeto temporário local, um check ativo e uma request gerada pelo plugin; não valida os demais checks nem o comportamento em alvos reais.
+As entradas de 2.0.1 descrevem o pacote recebido e seu README original. Não há fontes, testes ou tags anteriores neste arquivo para validar todo o histórico de versões citado no material original. As versões 2.0.2 a 2.0.8 são derivadas do bundle recebido. A validação instalada de 2.0.3 foi limitada a um projeto temporário local, um check ativo e uma request gerada pelo plugin; não valida os demais checks nem o comportamento em alvos reais.
