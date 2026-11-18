@@ -1,5 +1,10 @@
 # Histórico
 
+## 2.0.5 — em teste
+
+- Findings nativos confirmados usam um reporter por host exato da request, normalizado para minúsculas e sem ponto final. Confirmações manuais e provas automáticas compartilham o mesmo agrupamento; subdomínios permanecem separados.
+- Findings gravados antes desta versão mantêm o reporter original; o SDK de backend do Caido não oferece atualização desses registros.
+
 ## 2.0.4 — em teste
 
 - O passivo destaca no HTTP History a request original que produziu um achado: cinza para possibilidade informativa; azul, amarelo, vermelho e roxo para vulnerabilidades confirmadas de criticidade baixa, média, alta e crítica.
@@ -29,4 +34,4 @@
 - Detecção passiva de marcadores de streams Java em bytes, Base64, hexadecimal e parâmetros URL encoded.
 - Manifesto, backend e frontend compilados distribuídos no ZIP.
 
-As entradas de 2.0.1 descrevem o pacote recebido e seu README original. Não há fontes, testes ou tags anteriores neste arquivo para validar todo o histórico de versões citado no material original. As versões 2.0.2 a 2.0.4 são derivadas do bundle recebido. A validação instalada de 2.0.3 foi limitada a um projeto temporário local, um check ativo e uma request gerada pelo plugin; não valida os demais checks nem o comportamento em alvos reais.
+As entradas de 2.0.1 descrevem o pacote recebido e seu README original. Não há fontes, testes ou tags anteriores neste arquivo para validar todo o histórico de versões citado no material original. As versões 2.0.2 a 2.0.5 são derivadas do bundle recebido. A validação instalada de 2.0.3 foi limitada a um projeto temporário local, um check ativo e uma request gerada pelo plugin; não valida os demais checks nem o comportamento em alvos reais.

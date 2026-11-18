@@ -3,8 +3,27 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const bundle = await readFile(new URL("../backend/index.js", import.meta.url), "utf8");
-const moduleUrl = `data:text/javascript;base64,${Buffer.from(`${bundle}\nexport { storedFindingFor, FindingsStore, HistoryHighlightStore, RequestLogStore, apiConfirmFinding, apiStartActiveScan, apiGetRequestLogs, setSDK, createRegistry, ChecksStore };`).toString("base64")}`;
-const { init, storedFindingFor, FindingsStore, HistoryHighlightStore, RequestLogStore, apiConfirmFinding, apiStartActiveScan, apiGetRequestLogs, setSDK, createRegistry, ChecksStore } = await import(moduleUrl);
+const moduleUrl = `data:text/javascript;base64,${Buffer.from(`${bundle}\nexport { storedFindingFor, reporterForFinding, publishConfirmedFinding, FindingsStore, HistoryHighlightStore, RequestLogStore, apiConfirmFinding, apiStartActiveScan, apiGetRequestLogs, setSDK, createRegistry, ChecksStore };`).toString("base64")}`;
+const { init, storedFindingFor, reporterForFinding, publishConfirmedFinding, FindingsStore, HistoryHighlightStore, RequestLogStore, apiConfirmFinding, apiStartActiveScan, apiGetRequestLogs, setSDK, createRegistry, ChecksStore } = await import(moduleUrl);
+
+test("native Findings group confirmed vulnerabilities by exact normalized host", async () => {
+  const native = [];
+  const sdk = { findings: { create: async (spec) => {
+    native.push(spec);
+    return { getId: () => native.length };
+  } } };
+  for (const [id, host] of [["a", "API.Example.Test."], ["b", "api.example.test"], ["c", "admin.example.test"]]) {
+    await publishConfirmedFinding(sdk, {
+      id, name: `Proof ${id}`, description: "Reproduced proof", severity: "medium",
+      validationStatus: "confirmed", confirmationMethod: "automatic", checkID: "proof-check",
+    }, { getHost: () => host });
+  }
+  assert.equal(native[0].reporter, "OffensIA Scanner · api.example.test");
+  assert.equal(native[1].reporter, native[0].reporter);
+  assert.equal(native[2].reporter, "OffensIA Scanner · admin.example.test");
+  assert.deepEqual(native.map((item) => item.dedupeKey), ["offensia-confirmed:a", "offensia-confirmed:b", "offensia-confirmed:c"]);
+  assert.equal(reporterForFinding({ host: "Fallback.Test" }, {}), "OffensIA Scanner · fallback.test");
+});
 
 test("passive monitoring checks the project's configured scopes when none was selected explicitly", async () => {
   let onResponse;
@@ -55,7 +74,7 @@ test("manual confirmation publishes once with selected severity and evidence", a
   const native = [];
   const highlights = [];
   setSDK({
-    requests: { get: async () => ({ request: { getId: () => 77 } }) },
+    requests: { get: async () => ({ request: { getId: () => 77, getHost: () => "test.invalid" } }) },
     findings: { create: async (spec) => { native.push(spec); return { getId: () => 91 }; } },
     graphql: { execute: async (_query, variables) => {
       highlights.push(variables);
@@ -72,6 +91,7 @@ test("manual confirmation publishes once with selected severity and evidence", a
   assert.equal(result.validationStatus, "confirmed");
   assert.equal(result.severity, "low");
   assert.equal(result.nativeFindingID, 91);
+  assert.equal(native[0].reporter, "OffensIA Scanner · test.invalid");
   assert.match(native[0].description, /Manual verification: Reproduced/);
   assert.deepEqual(highlights, [{ id: "52", input: { color: "var(--c-highlight-color-blue)" } }]);
   await apiConfirmFinding({}, "manual-1", "low", "Reproduced with a controlled request");
