@@ -1,7 +1,11 @@
 {
   "name": "offensia-scanner-package",
   "private": true,
-  "version": "2.0.3",
+  "version": "2.0.4",
+  "contributors": [
+    "Renato Borbolla",
+    "Eric Evideira Paulo"
+  ],
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
