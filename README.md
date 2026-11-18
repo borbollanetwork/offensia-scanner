@@ -64,22 +64,6 @@ O backend roda no **sandbox QuickJS** do Caido, sem builtins do Node (`crypto`, 
 - Não há socket cru nem navegador headless no backend. Checks que dependeriam disso degradam com elegância: detecções nativas via SDK (CORS, clickjacking, XSS refletido/armazenado, CSRF) quando o navegador está desligado; `http-smuggling` e o modo ativo de `websocket-security` permanecem inertes por impossibilidade no sandbox.
 - Compressão (RichFaces/GZIP) usa `fflate/browser` puro em JavaScript.
 
-### Cores no HTTP History
-
-| Cor | Significado |
-| :--- | :--- |
-| Cinza | Possibilidade ou informação ainda sem confirmação |
-| Azul | Vulnerabilidade confirmada de criticidade baixa |
-| Amarelo | Vulnerabilidade confirmada de criticidade média |
-| Vermelho | Vulnerabilidade confirmada de criticidade alta |
-| Roxo | Vulnerabilidade confirmada de criticidade crítica |
-
-Se uma request tiver mais de um achado, prevalece a maior criticidade confirmada. A cor é aplicada à **request original interceptada**, não às requests enviadas pelos checks. A confirmação manual de um achado passivo atualiza a cor; limpar o painel do plugin não remove destaques já gravados no projeto do Caido. Veja [operação](docs/INSTALL.md).
-
-### Findings nativos por host
-
-Após confirmação manual com prova ou prova automática reproduzida, o plugin publica a vulnerabilidade nos Findings do Caido com o reporter `OffensIA Scanner · host`. Nomes de host equivalentes, inclusive diferenças de maiúsculas e ponto final, entram no mesmo grupo; subdomínios distintos ficam em grupos separados. Possibilidades informativas continuam apenas no painel do plugin. Findings criados por versões anteriores mantêm o reporter que já foi salvo; a [API de backend de Findings](https://developer.caido.io/plugins/reference/sdks/backend/findings) não oferece atualização de achados existentes.
-
 ## O que o pacote contém
 
 ```text

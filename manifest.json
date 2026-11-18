@@ -4,7 +4,9 @@
   "version": "3.1.0",
   "description": "Scoped passive and active web/API scanner with bounded discovery and evidence-focused checks",
   "author": {
-    "name": "Renato Borbolla & Eric Evideira Paulo"
+    "name": "Renato Borbolla",
+    "email": "borbolla@simulacaoadversarial.com",
+    "url": "https://renatoborbolla.com"
   },
   "links": {},
   "plugins": [
