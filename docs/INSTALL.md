@@ -4,12 +4,12 @@
 
 É necessário ter o Caido com suporte a instalação de pacotes de plugin e um projeto com scope definido. Este pacote não exige Node.js ou pnpm para ser instalado. A versão mínima compatível do Caido não consta do artefato e não foi testada nesta preparação.
 
-1. Baixe [`offensia-scanner-v2.0.3.zip`](../dist/offensia-scanner-v2.0.3.zip) sem descompactar. A [versão original 2.0.1](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.1) continua disponível.
+1. Baixe [`offensia-scanner-v2.0.4.zip`](../dist/offensia-scanner-v2.0.4.zip) sem descompactar. A [versão original 2.0.1](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.1) continua disponível.
 2. No Caido, abra **Plugins → Install Package** e selecione o arquivo.
 3. Confirme que **OffensIA Scanner** aparece na navegação. Abra **Scan** e revise o perfil antes de qualquer check ativo.
 4. Configure o scope no projeto do Caido. Mantenha fora dele hosts e rotas sem autorização.
 
-O pacote 2.0.3 contém `manifest.json`, `backend/index.js`, `frontend/index.js`, `THIRD-PARTY-NOTICES.md` e o README atual. O ZIP 2.0.1 em `dist/` permanece byte a byte igual ao arquivo recebido.
+O pacote 2.0.4 contém `manifest.json`, `backend/index.js`, `frontend/index.js`, `THIRD-PARTY-NOTICES.md` e o README atual. O ZIP 2.0.1 em `dist/` permanece byte a byte igual ao arquivo recebido.
 
 ## Perfis
 
@@ -22,13 +22,15 @@ O pacote 2.0.3 contém `manifest.json`, `backend/index.js`, `frontend/index.js`,
 | Try Harder | 8.000 | 75 |
 | Bug Bounty | 10.000 | 100 |
 
-Esses são tetos internos do backend 2.0.3, não previsão do tráfego efetivo. O perfil seleciona agressividade e orçamento; **Threads** controla de 1 a 4 checks simultâneos. Cada check pode enviar múltiplas requests. O backend também define timeout de scan ativo de 30 minutos, de check de 5 minutos e timeout de request configurável. O contador no Dashboard e os Logs ajudam a acompanhar o volume real.
+Esses são tetos internos do backend 2.0.4, não previsão do tráfego efetivo. O perfil seleciona agressividade e orçamento; **Threads** controla de 1 a 4 checks simultâneos. Cada check pode enviar múltiplas requests. O backend também define timeout de scan ativo de 30 minutos, de check de 5 minutos e timeout de request configurável. O contador no Dashboard e os Logs ajudam a acompanhar o volume real.
 
 ## Executar
 
 ### Passivo
 
-Com o plugin habilitado, respostas interceptadas em scope passam pelos checks passivos habilitados. Revise a aba **Checks** e use **Findings** para examinar sinais. A seleção de projeto limpa a fila e o estado de sessões em memória quando o projeto muda.
+Com o plugin habilitado, respostas interceptadas em scope passam pelos checks passivos habilitados. Sem seleção explícita de scope no estado do plugin, o passivo considera todos os presets definidos no projeto; sem preset, ele não analisa requests. Revise a aba **Checks** e use **Findings** para examinar sinais. A seleção de projeto limpa a fila e o estado de sessões em memória quando o projeto muda.
+
+Quando o passivo encontra um sinal, a **request original** recebe uma cor no HTTP History: **cinza** para possibilidade informativa; **azul**, **amarelo**, **vermelho** e **roxo** para vulnerabilidade confirmada de severidade baixa, média, alta e crítica. Um mesmo registro mantém a maior severidade confirmada. Ao confirmar manualmente um achado passivo em **Findings**, a cor é promovida. O destaque é metadado nativo do Caido: limpar a lista de achados do plugin não apaga a cor. Para remover uma cor, clique com o botão direito na request no HTTP History e escolha **Highlight → No color**. Essa integração foi desenvolvida para o Caido 0.59.1 e depende da mutação GraphQL `updateRequestMetadata`.
 
 ### Ativo
 

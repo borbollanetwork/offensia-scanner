@@ -16,7 +16,7 @@ npm test
 npm run build
 ```
 
-O build produz `dist/offensia-scanner-v2.0.3.zip` e `dist/offensia-scanner-documentation-v2.0.3.zip`. O arquivo de plugin contém `manifest.json`, `README.md`, `THIRD-PARTY-NOTICES.md`, `backend/index.js` e `frontend/index.js`. O ZIP original 2.0.1 não é reescrito.
+O build produz `dist/offensia-scanner-v2.0.4.zip` e `dist/offensia-scanner-documentation-v2.0.4.zip`. O arquivo de plugin contém `manifest.json`, `README.md`, `THIRD-PARTY-NOTICES.md`, `backend/index.js` e `frontend/index.js`. O ZIP original 2.0.1 não é reescrito.
 
 ## Conferências disponíveis
 
@@ -26,4 +26,4 @@ Sem instalar o plugin, é possível rodar os testes sintéticos com `npm test`, 
 
 Se a árvore de fontes original aparecer no futuro, compare-a com o ZIP 2.0.1 e integre-a numa branch separada. Não converta comentários de caminho do bundle em afirmação de que as fontes estão disponíveis. Preserve o pacote original como baseline e teste a versão candidata em um projeto Caido de laboratório antes de publicar uma release.
 
-O código derivado ainda é menos fácil de manter que o projeto TypeScript original. Cada alteração funcional exige uma nova versão do manifesto, testes de comportamento, instalação do ZIP gerado e comparação com o baseline. A versão 2.0.3 está em teste; não substitui a release original até a validação no Caido.
+O código derivado ainda é menos fácil de manter que o projeto TypeScript original. Cada alteração funcional exige uma nova versão do manifesto, testes de comportamento, instalação do ZIP gerado e comparação com o baseline. A versão 2.0.4 está em teste; não substitui a release original até a validação no Caido.

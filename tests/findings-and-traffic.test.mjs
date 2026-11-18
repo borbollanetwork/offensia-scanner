@@ -3,8 +3,41 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const bundle = await readFile(new URL("../backend/index.js", import.meta.url), "utf8");
-const moduleUrl = `data:text/javascript;base64,${Buffer.from(`${bundle}\nexport { storedFindingFor, FindingsStore, RequestLogStore, apiConfirmFinding, apiStartActiveScan, apiGetRequestLogs, setSDK, createRegistry, ChecksStore };`).toString("base64")}`;
-const { storedFindingFor, FindingsStore, RequestLogStore, apiConfirmFinding, apiStartActiveScan, apiGetRequestLogs, setSDK, createRegistry, ChecksStore } = await import(moduleUrl);
+const moduleUrl = `data:text/javascript;base64,${Buffer.from(`${bundle}\nexport { storedFindingFor, FindingsStore, HistoryHighlightStore, RequestLogStore, apiConfirmFinding, apiStartActiveScan, apiGetRequestLogs, setSDK, createRegistry, ChecksStore };`).toString("base64")}`;
+const { init, storedFindingFor, FindingsStore, HistoryHighlightStore, RequestLogStore, apiConfirmFinding, apiStartActiveScan, apiGetRequestLogs, setSDK, createRegistry, ChecksStore } = await import(moduleUrl);
+
+test("passive monitoring checks the project's configured scopes when none was selected explicitly", async () => {
+  let onResponse;
+  const checked = [];
+  const sdk = {
+    api: { register: () => {} },
+    projects: { getCurrent: async () => ({ getId: () => "lab" }) },
+    events: { onInterceptResponse: (callback) => { onResponse = callback; }, onProjectChange: () => {} },
+    scope: { getAll: async () => [{ id: "scope-local" }] },
+    requests: { inScope: (_request, scopeIDs) => { checked.push(scopeIDs); return false; } },
+    console: { error: (message) => { throw new Error(message); } },
+  };
+  await init(sdk);
+  onResponse(sdk, { getId: () => 7 });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(checked, [["scope-local"]]);
+});
+
+test("HTTP History uses native Caido colors and keeps the highest verified severity", async () => {
+  const colors = [];
+  const sdk = { graphql: { execute: async (query, variables) => {
+    assert.match(query, /updateRequestMetadata/);
+    colors.push(variables.input.color);
+    return { data: { updateRequestMetadata: { metadata: { id: variables.id, color: variables.input.color } } } };
+  } } };
+  const store = HistoryHighlightStore.get();
+  store.switchProject();
+  await Promise.all([store.mark(sdk, 51, "info"), store.mark(sdk, 51, "high"), store.mark(sdk, 51, "low")]);
+  assert.deepEqual(colors, ["var(--c-highlight-color-gray)", "var(--c-highlight-color-red)"]);
+  store.switchProject();
+  await store.mark(sdk, 51, "critical");
+  assert.equal(colors.at(-1), "var(--c-highlight-color-purple)");
+});
 
 test("unconfirmed high-severity signals remain informational and outside native Findings", async () => {
   const potential = storedFindingFor({ name: "JSF state", description: "A marker was observed", severity: "high" }, { id: "potential-1", checkID: "java-deser-watch" });
@@ -20,12 +53,17 @@ test("unconfirmed high-severity signals remain informational and outside native 
 
 test("manual confirmation publishes once with selected severity and evidence", async () => {
   const native = [];
+  const highlights = [];
   setSDK({
     requests: { get: async () => ({ request: { getId: () => 77 } }) },
     findings: { create: async (spec) => { native.push(spec); return { getId: () => 91 }; } },
+    graphql: { execute: async (_query, variables) => {
+      highlights.push(variables);
+      return { data: { updateRequestMetadata: { metadata: { id: variables.id, color: variables.input.color } } } };
+    } },
   });
   const stored = storedFindingFor({ name: "Potential secret", description: "Secret-like token", severity: "high" }, {
-    id: "manual-1", checkID: "secrets-disclosure", requestID: 77, host: "test.invalid", path: "/test",
+    id: "manual-1", checkID: "secrets-disclosure", requestID: 77, historyRequestID: 52, host: "test.invalid", path: "/test",
   });
   FindingsStore.get().add(stored);
   await assert.rejects(apiConfirmFinding({}, "manual-1", "info", "Reproduced with a controlled request"), /severity/i);
@@ -35,6 +73,7 @@ test("manual confirmation publishes once with selected severity and evidence", a
   assert.equal(result.severity, "low");
   assert.equal(result.nativeFindingID, 91);
   assert.match(native[0].description, /Manual verification: Reproduced/);
+  assert.deepEqual(highlights, [{ id: "52", input: { color: "var(--c-highlight-color-blue)" } }]);
   await apiConfirmFinding({}, "manual-1", "low", "Reproduced with a controlled request");
   assert.equal(native.length, 1);
 });

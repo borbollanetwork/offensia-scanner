@@ -612,6 +612,61 @@ var FindingsStore = class _FindingsStore {
   }
 };
 
+// Caido 0.59.1 stores HTTP History highlights as request metadata. Keep the
+// highest verified severity for a request, even when checks finish out of order.
+var HISTORY_HIGHLIGHT = {
+  info: { rank: 0, color: "var(--c-highlight-color-gray)" },
+  low: { rank: 1, color: "var(--c-highlight-color-blue)" },
+  medium: { rank: 2, color: "var(--c-highlight-color-yellow)" },
+  high: { rank: 3, color: "var(--c-highlight-color-red)" },
+  critical: { rank: 4, color: "var(--c-highlight-color-purple)" }
+};
+var UPDATE_REQUEST_HIGHLIGHT = `mutation OffensiaHighlightRequest($id: ID!, $input: UpdateRequestMetadataInput!) {
+  updateRequestMetadata(id: $id, input: $input) { metadata { id color } }
+}`;
+var HistoryHighlightStore = class _HistoryHighlightStore {
+  static instance;
+  ranks = /* @__PURE__ */ new Map();
+  pending = /* @__PURE__ */ new Map();
+  generation = 0;
+  static get() {
+    if (_HistoryHighlightStore.instance === void 0) _HistoryHighlightStore.instance = new _HistoryHighlightStore();
+    return _HistoryHighlightStore.instance;
+  }
+  switchProject() {
+    this.generation += 1;
+    this.ranks.clear();
+    this.pending.clear();
+  }
+  async mark(sdk, requestID, severity) {
+    const highlight = HISTORY_HIGHLIGHT[severity];
+    if (!highlight || requestID === void 0 || requestID === null || !sdk.graphql?.execute) return;
+    const key = String(requestID);
+    const generation = this.generation;
+    const previous = this.pending.get(key) ?? Promise.resolve();
+    const task = previous.catch(() => {}).then(async () => {
+      if (generation !== this.generation || highlight.rank <= (this.ranks.get(key) ?? -1)) return;
+      const result = await sdk.graphql.execute(UPDATE_REQUEST_HIGHLIGHT, {
+        id: key,
+        input: { color: highlight.color }
+      });
+      if (result.errors?.length || result.data?.updateRequestMetadata?.metadata?.id == null) {
+        throw new Error(result.errors?.map((error) => error.message).join("; ") || "Caido did not update request metadata");
+      }
+      if (generation === this.generation) this.ranks.set(key, highlight.rank);
+    });
+    this.pending.set(key, task);
+    try {
+      await task;
+    } finally {
+      if (this.pending.get(key) === task) this.pending.delete(key);
+    }
+  }
+};
+function logHistoryHighlightError(sdk, error) {
+  sdk.console?.error?.(`OffensIA could not highlight HTTP History: ${error}`);
+}
+
 var RequestLogStore = class _RequestLogStore {
   static instance;
   entries = [];
@@ -869,6 +924,9 @@ async function apiConfirmFinding(_sdk, id, severity, evidence) {
   await publishConfirmedFinding(sdk, candidate, reqResp.request, evidence.trim());
   if (store.get(id) !== stored) throw new Error("Project changed while confirming the finding");
   Object.assign(stored, candidate, { confirmationEvidence: evidence.trim(), confirmedAt: Date.now() });
+  if (stored.historyRequestID !== void 0) {
+    await HistoryHighlightStore.get().mark(sdk, stored.historyRequestID, severity).catch((error) => logHistoryHighlightError(sdk, error));
+  }
   return stored;
 }
 async function apiStartActiveScan(_sdk, requestIDs, scanSelection) {
@@ -10229,17 +10287,19 @@ async function init(sdk) {
   let projectGeneration = 0;
   queueStore.switchProject(currentProjectId);
   let passiveDedupeKeys = /* @__PURE__ */ new Map();
+  HistoryHighlightStore.get().switchProject();
   sdk.events.onInterceptResponse((sdk2, request) => {
+    const runProjectGeneration = projectGeneration;
+    void (async () => {
     const config = configStore.getUserConfig();
     if (!config.passive.enabled) return;
-    const scopeIDs = config.passive.scopeIDs.length > 0 ? config.passive.scopeIDs : void 0;
-    if (!(scopeIDs === void 0 ? sdk2.requests.inScope(request) : sdk2.requests.inScope(request, scopeIDs))) return;
+    const scopeIDs = config.passive.scopeIDs.length > 0 ? config.passive.scopeIDs : (await sdk2.scope.getAll()).map((scope) => scope.id);
+    if (runProjectGeneration !== projectGeneration || scopeIDs.length === 0 || !sdk2.requests.inScope(request, scopeIDs)) return;
     const passiveChecks = checksStore.select({
       type: "passive",
       overrides: config.passive.overrides
     });
     if (passiveChecks.length === 0) return;
-    const runProjectGeneration = projectGeneration;
     const passiveTaskID = createPrefixedRandomId("pscan-");
     queueStore.addTask(passiveTaskID, toBasicRequest(request));
     void (async () => {
@@ -10249,7 +10309,7 @@ async function init(sdk) {
       }
       const runnable = registry.create(sdk2, {
         aggressivity: config.passive.aggressivity,
-        scopeIDs: config.passive.scopeIDs,
+        scopeIDs,
         concurrentChecks: 2,
         concurrentRequests: config.passive.concurrentRequests,
         concurrentTargets: 1,
@@ -10279,16 +10339,27 @@ async function init(sdk) {
             checkID,
             sessionID: passiveTaskID,
             requestID: finding.correlation.requestID,
+            historyRequestID: request.getId(),
             host: reqResp.request.getHost(),
             path: reqResp.request.getPath(),
             detectedAt: Date.now()
           });
           const isNew = FindingsStore.get().add(stored);
-          if (!isNew) return;
+          const markHistory = (severity) => {
+            if (runProjectGeneration !== projectGeneration) return Promise.resolve();
+            return HistoryHighlightStore.get().mark(sdk2, request.getId(), severity).catch((error) => logHistoryHighlightError(sdk2, error));
+          };
+          if (!isNew) {
+            void markHistory("info");
+            return;
+          }
           if (stored.validationStatus === "confirmed") {
-            void publishConfirmedFinding(sdk2, stored, reqResp.request).catch((error) => {
+            void publishConfirmedFinding(sdk2, stored, reqResp.request).then(() => markHistory(stored.severity)).catch((error) => {
               handleAutomaticPublicationError(sdk2, stored, error);
+              void markHistory("info");
             });
+          } else {
+            void markHistory("info");
           }
         });
         const result = await runnable.run([request.getId()]);
@@ -10313,6 +10384,7 @@ async function init(sdk) {
         queueStore.removeActiveRunnable(passiveTaskID);
       }
     })();
+    })().catch((error) => sdk2.console?.error?.(`OffensIA passive scan setup failed: ${error}`));
   });
   sdk.events.onProjectChange(async (sdk2, project2) => {
     const projectId = project2?.getId();
@@ -10332,6 +10404,7 @@ async function init(sdk) {
     await scannerStore.switchProject(projectId);
     queueStore.switchProject(projectId);
     FindingsStore.get().clear();
+    HistoryHighlightStore.get().switchProject();
     RequestLogStore.get().clear();
   });
 }
