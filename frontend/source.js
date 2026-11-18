@@ -444,7 +444,7 @@ function ke(s) {
   }, [
     r,
     o("span", { style: `font-size:11px;font-weight:800;letter-spacing:.16em;color:${e.accent};` }, ["OFFENSIA / SECURITY TOOLING"]),
-    o("span", { style: `font-size:10px;color:${e.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, ["v2.0.6"])
+    o("span", { style: `font-size:10px;color:${e.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, ["v2.0.7"])
   ]), I = o("div", { style: "min-width:0;flex:1 1 420px;" }, [
     o("div", { style: "display:inline-flex;align-items:center;gap:7px;margin-bottom:13px;color:#93c5fd;font:700 10px ui-monospace,monospace;letter-spacing:.13em;" }, [
       o("span", { style: `width:6px;height:6px;border-radius:50%;background:${e.green};box-shadow:0 0 9px ${e.green};` }),
@@ -989,12 +989,14 @@ async function openActiveScanDialog(s, requestIDs) {
     return { input, row };
   };
   const discoveryDisabled = config.activeOverrides?.["content-discovery"]?.enabled === false;
+  const java4ShellProofID = "spring4shell-jsp-proof";
   const crawl = makeOption("Crawling", "Segue links, robots.txt e sitemap.xml dentro do scope e dos limites do perfil.", discoveryDisabled);
   const directory = makeOption("Descoberta por wordlist", "Testa caminhos de diretórios e arquivos; pode gerar dezenas ou centenas de requests.", discoveryDisabled);
   const login = makeOption("SQLi em login POST", "Até quatro tentativas por campo com credenciais sintéticas; pode acionar rate limit. Requer Form Link Attack.", false);
+  const java4ShellWrite = makeOption("Permitir prova Spring4Shell com gravação de JSP", "Requer selecionar o check Spring4Shell JSP Proof. Altera o log do Tomcat e pode deixar um arquivo JSP; a restauração usa valores comuns, não a configuração original customizada.", false);
   const options = o("section", { style: `margin-top:14px;padding:10px 13px;border:1px solid ${e.border};border-radius:10px;background:${e.cardAlt};` }, [
     o("h3", { style: "font-size:12px;margin:0 0 8px;" }, ["Ações adicionais, sempre desligadas ao abrir"]),
-    crawl.row, directory.row, login.row
+    crawl.row, directory.row, login.row, java4ShellWrite.row
   ]);
   const count = o("span", { style: `color:${e.muted};font-size:11.5px;` });
   const error = o("p", { style: `min-height:16px;margin:9px 0 0;color:${k.high};font-size:11.5px;` });
@@ -1037,27 +1039,30 @@ async function openActiveScanDialog(s, requestIDs) {
     const formLinkSelected = selected.includes("form-link-attack");
     login.input.disabled = !formLinkSelected;
     if (!formLinkSelected) login.input.checked = false;
+    const java4ShellSelected = selected.includes(java4ShellProofID);
+    java4ShellWrite.input.disabled = !java4ShellSelected;
+    if (!java4ShellSelected) java4ShellWrite.input.checked = false;
     const total = selected.length + Number(crawl.input.checked) + Number(directory.input.checked);
-    count.textContent = `${total} ${total === 1 ? "ação escolhida" : "ações escolhidas"} · perfil ${config.scanMode}`;
-    start.disabled = busy || total === 0 || config.scanMode === "passive";
+    count.textContent = `${total} ${total === 1 ? "ação escolhida" : "ações escolhidas"} · perfil ${config.scanMode}${java4ShellSelected && !java4ShellWrite.input.checked ? " · habilite a gravação de JSP" : ""}`;
+    start.disabled = busy || total === 0 || config.scanMode === "passive" || java4ShellSelected && !java4ShellWrite.input.checked;
     start.style.opacity = start.disabled ? ".5" : "1";
     start.textContent = busy ? "Iniciando…" : "Iniciar scan";
     cancel.disabled = busy;
     return selected;
   };
   for (const { input } of entries) input.addEventListener("change", refresh);
-  for (const option of [crawl, directory, login]) option.input.addEventListener("change", refresh);
+  for (const option of [crawl, directory, login, java4ShellWrite]) option.input.addEventListener("change", refresh);
   search.addEventListener("input", () => {
     const query = search.value.trim().toLowerCase();
     for (const { check, row } of entries) row.style.display = !query || `${check.name} ${check.id} ${check.description} ${check.tags.join(" ")}`.toLowerCase().includes(query) ? "flex" : "none";
   });
   selectVisible.addEventListener("click", () => {
-    for (const { input, row } of entries) if (!input.disabled && row.style.display !== "none") input.checked = true;
+    for (const { check, input, row } of entries) if (check.id !== java4ShellProofID && !input.disabled && row.style.display !== "none") input.checked = true;
     refresh();
   });
   clear.addEventListener("click", () => {
     for (const { input } of entries) input.checked = false;
-    crawl.input.checked = directory.input.checked = login.input.checked = false;
+    crawl.input.checked = directory.input.checked = login.input.checked = java4ShellWrite.input.checked = false;
     refresh();
   });
   cancel.addEventListener("click", close);
@@ -1074,7 +1079,8 @@ async function openActiveScanDialog(s, requestIDs) {
         checkIDs,
         crawl: crawl.input.checked,
         directoryBruteforce: directory.input.checked,
-        loginSqlProbes: login.input.checked
+        loginSqlProbes: login.input.checked,
+        java4ShellWriteProbe: java4ShellWrite.input.checked
       });
       busy = false;
       close();

@@ -16,7 +16,7 @@ npm test
 npm run build
 ```
 
-O build produz `dist/offensia-scanner-v2.0.6.zip` e `dist/offensia-scanner-documentation-v2.0.6.zip`. O arquivo de plugin contém `manifest.json`, `README.md`, `THIRD-PARTY-NOTICES.md`, `backend/index.js` e `frontend/index.js`. O ZIP original 2.0.1 não é reescrito.
+O build produz `dist/offensia-scanner-v2.0.7.zip` e `dist/offensia-scanner-documentation-v2.0.7.zip`. O arquivo de plugin contém `manifest.json`, `README.md`, `THIRD-PARTY-NOTICES.md`, `backend/index.js` e `frontend/index.js`. O ZIP original 2.0.1 não é reescrito.
 
 ## Conferências disponíveis
 
@@ -24,8 +24,10 @@ Sem instalar o plugin, é possível rodar os testes sintéticos com `npm test`, 
 
 O agrupamento da versão 2.0.6 foi verificado num navegador local com quatro findings sintéticos em dois hosts: os grupos expandiram, a seleção mostrou o detalhe e a confirmação manual moveu um achado para a categoria confirmada sob o mesmo host. A visualização em uma área de 390px manteve o conteúdo na largura disponível. O SDK nativo foi coberto por testes de contrato com mock; o ZIP 2.0.6 ainda não foi instalado no Caido real.
 
+Para 2.0.7, `tests/spring4shell.test.mjs` verifica o parser passivo, o opt-in duplo e a exigência do marcador na PoC com SDK simulado. Não há prova de exploração em uma aplicação vulnerável nesta preparação; o Docker local não estava disponível para uma instância Spring/Tomcat controlada. A interface do diálogo deve ser validada no harness em desktop e 390px.
+
 ## Caminho para manutenção
 
 Se a árvore de fontes original aparecer no futuro, compare-a com o ZIP 2.0.1 e integre-a numa branch separada. Não converta comentários de caminho do bundle em afirmação de que as fontes estão disponíveis. Preserve o pacote original como baseline e teste a versão candidata em um projeto Caido de laboratório antes de publicar uma release.
 
-O código derivado ainda é menos fácil de manter que o projeto TypeScript original. Cada alteração funcional exige uma nova versão do manifesto, testes de comportamento, instalação do ZIP gerado e comparação com o baseline. A versão 2.0.6 está em teste; não substitui a release original até a validação no Caido.
+O código derivado ainda é menos fácil de manter que o projeto TypeScript original. Cada alteração funcional exige uma nova versão do manifesto, testes de comportamento, instalação do ZIP gerado e comparação com o baseline. A versão 2.0.7 está em teste; não substitui a release original até a validação no Caido.

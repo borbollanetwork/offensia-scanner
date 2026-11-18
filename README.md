@@ -6,19 +6,19 @@
 
 ### Scanner web e API para Caido com escopo, limites e evidências
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-2.0.6%20em%20teste-EA6B24?style=flat-square) ![Caido](https://img.shields.io/badge/plataforma-Caido-26364A?style=flat-square) ![Distribuição](https://img.shields.io/badge/distribui%C3%A7%C3%A3o-pacote%20compilado-26364A?style=flat-square)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-2.0.7%20em%20teste-EA6B24?style=flat-square) ![Caido](https://img.shields.io/badge/plataforma-Caido-26364A?style=flat-square) ![Distribuição](https://img.shields.io/badge/distribui%C3%A7%C3%A3o-pacote%20compilado-26364A?style=flat-square)
 
 [Instalar](#instalação-rápida) · [Usar](#fluxo-de-uso) · [Checks](docs/COVERAGE.md) · [Documentação](#documentação)
 
 </div>
 
-O **OffensIA Scanner 2.0.6** analisa respostas interceptadas por checks passivos e executa checks ativos sob demanda a partir de requests salvas no Caido. O passivo destaca no HTTP History a request original que produziu um achado. Antes de cada scan ativo, você escolhe os checks; crawling e descoberta por wordlist começam desligados. O Dashboard mostra scans ativos em andamento e vulnerabilidades confirmadas por severidade. Findings separa possibilidades informativas de vulnerabilidades confirmadas e agrupa ambas por host; os Findings nativos confirmados também são agrupados por host no reporter. Logs relaciona as chamadas feitas pelos checks. Esta versão é derivada do ZIP 2.0.1 recebido. Consulte [o conteúdo disponível para manutenção](docs/DEVELOPMENT.md).
+O **OffensIA Scanner 2.0.7** analisa respostas interceptadas por checks passivos e executa checks ativos sob demanda a partir de requests salvas no Caido. O passivo destaca no HTTP History a request original que produziu um achado. Antes de cada scan ativo, você escolhe os checks; crawling e descoberta por wordlist começam desligados. Há um detector passivo de Spring4Shell/Java4Shell e uma PoC ativa de JSP que exige opt-in próprio. O Dashboard mostra scans ativos em andamento e vulnerabilidades confirmadas por severidade. Findings separa possibilidades informativas de vulnerabilidades confirmadas e agrupa ambas por host; os Findings nativos confirmados também são agrupados por host no reporter. Logs relaciona as chamadas feitas pelos checks. Esta versão é derivada do ZIP 2.0.1 recebido. Consulte [o conteúdo disponível para manutenção](docs/DEVELOPMENT.md).
 
 > Execute checks ativos somente em alvos para os quais você tenha autorização. Um finding automático é um sinal para validação manual, não prova de exploração.
 
 ## Instalação rápida
 
-1. Baixe [`dist/offensia-scanner-v2.0.6.zip`](dist/offensia-scanner-v2.0.6.zip). A [documentação completa também está disponível em ZIP](dist/offensia-scanner-documentation-v2.0.6.zip). A [release 2.0.1](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.1) preserva o pacote original.
+1. Baixe [`dist/offensia-scanner-v2.0.7.zip`](dist/offensia-scanner-v2.0.7.zip). A [documentação completa também está disponível em ZIP](dist/offensia-scanner-documentation-v2.0.7.zip). A [release 2.0.1](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.1) preserva o pacote original.
 2. No Caido, abra **Plugins → Install Package** e selecione o ZIP.
 3. Configure o scope no projeto do Caido antes de monitorar ou iniciar scans.
 4. Abra **OffensIA Scanner → Scan** e escolha o perfil. No menu da request, selecione as ações desta execução antes de iniciar. A aba **Checks** controla quais ficam disponíveis.
@@ -55,26 +55,32 @@ Após confirmação manual com prova ou prova automática reproduzida, o plugin 
 
 Na aba **Findings** do plugin, cada categoria mostra os hosts em grupos expansíveis com a quantidade de achados. O primeiro grupo abre inicialmente; os demais podem ser abertos sob demanda. Selecionar um achado mantém seu grupo aberto e mostra a prova no painel de detalhes.
 
+### Spring4Shell / Java4Shell (CVE-2022-22965)
+
+O check **Spring4Shell Passive Watch** observa parâmetros `class.module.classLoader` em query e formulários. Uma correspondência aparece em **Possibilidades · Informativo** e colore a request original de cinza. Um nome de parâmetro, erro ou versão exposta não comprova exploração; o [aviso oficial do Spring](https://spring.io/security/cve-2022-22965/) descreve as condições de JDK, container, WAR e versão afetada.
+
+Para uma prova autorizada, selecione **Spring4Shell JSP Proof** no diálogo do scan e marque separadamente **Permitir prova Spring4Shell com gravação de JSP**. O botão **Marcar visíveis** não escolhe esse check. A PoC tenta escrever um JSP que imprime apenas um marcador exclusivo e se remove; não aceita comandos. Só um retorno HTTP 200 com o marcador esperado produz vulnerabilidade confirmada. A técnica altera temporariamente o AccessLogValve e a restauração usa valores comuns do Tomcat, que podem sobrescrever configuração customizada. Verifique e restaure os logs e remova o JSP se permanecer. Consulte [operação](docs/INSTALL.md) e [privacidade/segurança](docs/SECURITY.md).
+
 ## O que o pacote contém
 
 ```text
 manifest.json                   Metadados e entrypoints do Caido
-backend/index.js                Backend compilado e registro de 51 checks
+backend/index.js                Backend compilado e registro de 53 checks
 frontend/index.js               Interface compilada e texto de Ajuda embutido
 THIRD-PARTY-NOTICES.md          Licença da dependência incluída no frontend
 dist/offensia-scanner-v2.0.1.zip Baseline original, preservado
-dist/offensia-scanner-v2.0.6.zip Pacote candidato gerado pelo build
+dist/offensia-scanner-v2.0.7.zip Pacote candidato gerado pelo build
 docs/                           Guias deste repositório
 ```
 
-O ZIP original **não inclui** o monorepo TypeScript, testes ou lockfile citados em seu README antigo. Para esta versão, o frontend foi reconstruído a partir do bundle 2.0.1, com Anime.js, e um build verificável foi adicionado ao repositório. O backend ainda é editado no bundle derivado. Execute `npm ci`, `npm test` e `npm run build` para produzir o pacote 2.0.6. Veja [limitações e proveniência](docs/DEVELOPMENT.md).
+O ZIP original **não inclui** o monorepo TypeScript, testes ou lockfile citados em seu README antigo. Para esta versão, o frontend foi reconstruído a partir do bundle 2.0.1, com Anime.js, e um build verificável foi adicionado ao repositório. O backend ainda é editado no bundle derivado. Execute `npm ci`, `npm test` e `npm run build` para produzir o pacote 2.0.7. Veja [limitações e proveniência](docs/DEVELOPMENT.md).
 
 ## Segurança e limites
 
 - O backend confere o scope antes do scan ativo e ao enviar requests dos checks. O crawler limita a origem e o volume por perfil. Veja [arquitetura](docs/ARCHITECTURE.md).
 - Os seis perfis são Passivo, Leve, Médio, Agressivo, Try Harder e Bug Bounty. Os cinco perfis ativos têm tetos internos de 600 a 10.000 requests. Nenhum check ativo roda sem escolha por execução. Crawling e wordlist são opções independentes e desligadas ao abrir. Veja [operação](docs/INSTALL.md).
 - Probes opcionais de SQLi em login POST começam desligados e podem provocar rate limit ou bloqueio de conta.
-- Todo sinal sem confirmação, inclusive paths ocultos, arquivos, senhas, secrets e `jsf_tree`, aparece como **Informativo** apenas no painel do plugin. O envio ao Findings nativo do Caido requer confirmação manual documentada ou prova automática marcada pelo check. O bundle atual não marca provas automáticas; confira [limites](docs/ARCHITECTURE.md).
+- Todo sinal sem confirmação, inclusive paths ocultos, arquivos, senhas, secrets, `jsf_tree` e parâmetros Spring4Shell, aparece como **Informativo** apenas no painel do plugin. O envio ao Findings nativo do Caido requer confirmação manual documentada ou prova automática reproduzida. Apenas a PoC Spring4Shell pode marcar prova automática nesta versão, após opt-in; confira [limites](docs/ARCHITECTURE.md).
 - Findings de dados sensíveis podem guardar **valores completos** no painel do plugin e, quando confirmados, no projeto do Caido e em exports. Restrinja acesso e saneie material antes de compartilhar. Veja [privacidade](docs/SECURITY.md).
 - Marcadores de serialização, tokens, paths e respostas diferentes são hipóteses; valide e contextualize o impacto.
 - Requests geradas pelo plugin ficam em **Search → Advanced → Source → Plugin**; essa origem vem desmarcada por padrão. No teste isolado com Caido 0.59.1, elas não apareceram no **HTTP History**. Veja [operação](docs/INSTALL.md).
@@ -85,7 +91,7 @@ O ZIP original **não inclui** o monorepo TypeScript, testes ou lockfile citados
 | Guia | Conteúdo |
 | :--- | :--- |
 | [Instalação e operação](docs/INSTALL.md) | Instalação, perfis, fluxo e erros comuns |
-| [Cobertura](docs/COVERAGE.md) | 51 checks registrados e interpretação |
+| [Cobertura](docs/COVERAGE.md) | 53 checks registrados e interpretação |
 | [Arquitetura](docs/ARCHITECTURE.md) | Componentes, APIs internas, estado e dados |
 | [Segurança e privacidade](docs/SECURITY.md) | Autorização, tráfego, retenção e publicação |
 | [Desenvolvimento](docs/DEVELOPMENT.md) | Artefato, validação e fonte editável |

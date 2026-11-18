@@ -4,12 +4,12 @@
 
 É necessário ter o Caido com suporte a instalação de pacotes de plugin e um projeto com scope definido. Este pacote não exige Node.js ou pnpm para ser instalado. A versão mínima compatível do Caido não consta do artefato e não foi testada nesta preparação.
 
-1. Baixe [`offensia-scanner-v2.0.6.zip`](../dist/offensia-scanner-v2.0.6.zip) sem descompactar. A [versão original 2.0.1](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.1) continua disponível.
+1. Baixe [`offensia-scanner-v2.0.7.zip`](../dist/offensia-scanner-v2.0.7.zip) sem descompactar. A [versão original 2.0.1](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.1) continua disponível.
 2. No Caido, abra **Plugins → Install Package** e selecione o arquivo.
 3. Confirme que **OffensIA Scanner** aparece na navegação. Abra **Scan** e revise o perfil antes de qualquer check ativo.
 4. Configure o scope no projeto do Caido. Mantenha fora dele hosts e rotas sem autorização.
 
-O pacote 2.0.6 contém `manifest.json`, `backend/index.js`, `frontend/index.js`, `THIRD-PARTY-NOTICES.md` e o README atual. O ZIP 2.0.1 em `dist/` permanece byte a byte igual ao arquivo recebido.
+O pacote 2.0.7 contém `manifest.json`, `backend/index.js`, `frontend/index.js`, `THIRD-PARTY-NOTICES.md` e o README atual. O ZIP 2.0.1 em `dist/` permanece byte a byte igual ao arquivo recebido.
 
 ## Perfis
 
@@ -22,7 +22,7 @@ O pacote 2.0.6 contém `manifest.json`, `backend/index.js`, `frontend/index.js`,
 | Try Harder | 8.000 | 75 |
 | Bug Bounty | 10.000 | 100 |
 
-Esses são tetos internos do backend 2.0.6, não previsão do tráfego efetivo. O perfil seleciona agressividade e orçamento; **Threads** controla de 1 a 4 checks simultâneos. Cada check pode enviar múltiplas requests. O backend também define timeout de scan ativo de 30 minutos, de check de 5 minutos e timeout de request configurável. O contador no Dashboard e os Logs ajudam a acompanhar o volume real.
+Esses são tetos internos do backend 2.0.7, não previsão do tráfego efetivo. O perfil seleciona agressividade e orçamento; **Threads** controla de 1 a 4 checks simultâneos. Cada check pode enviar múltiplas requests. O backend também define timeout de scan ativo de 30 minutos, de check de 5 minutos e timeout de request configurável. O contador no Dashboard e os Logs ajudam a acompanhar o volume real.
 
 ## Executar
 
@@ -46,6 +46,14 @@ Na aba **Findings** do plugin, abra o grupo do host para ver suas possibilidades
 Nos Findings nativos, filtre os reporters `OffensIA Scanner · <host>` para ver as vulnerabilidades confirmadas separadas por host. Subdomínios são grupos próprios. Findings criados antes da versão 2.0.5 continuam no reporter antigo; uma atualização do plugin não altera registros já salvos pelo Caido.
 
 O perfil **Passivo** impede o início do scan ativo. O scan ativo inclui apenas checks ativos e passivos selecionados no diálogo. Crawling e wordlist só entram quando marcados explicitamente para aquela execução. O crawler de conteúdo respeita mesma origem, profundidade, scope e orçamento. Os probes opcionais de SQLi em login POST geram até quatro requests por campo com credenciais sintéticas; podem disparar rate limit ou bloqueio.
+
+### Validar Spring4Shell / Java4Shell
+
+O check passivo `spring4shell-passive` procura nomes de parâmetros `class.module.classLoader` em query ou formulários de requests já interceptadas. O sinal aparece como **Possibilidade · Informativo**, com destaque cinza no HTTP History. Ele não prova versão, WAR, JDK, binding efetivo ou execução. O [aviso do Spring](https://spring.io/security/cve-2022-22965/) descreve as condições conhecidas; JSON em `@RequestBody` não é um sinal positivo para essa rota.
+
+Para tentar uma prova ativa, escolha uma request salva do endpoint de formulário autorizado e abra **Scan with OffensIA**. Marque **Spring4Shell JSP Proof** e, separadamente, **Permitir prova Spring4Shell com gravação de JSP**. A opção começa desligada a cada abertura e **Marcar visíveis** não seleciona a PoC. O plugin tenta gravar `/offensia-j4s-<nonce>.jsp` em `webapps/ROOT`, consultá-lo e confirmar somente se a resposta contiver o marcador exclusivo. O JSP imprime o marcador e tenta apagar o próprio arquivo; não oferece execução de comandos recebidos por HTTP.
+
+**Prepare a restauração antes do teste.** A PoC muda as propriedades de AccessLogValve e tenta repor valores comuns (`pattern=common`, `directory=logs`, `prefix=localhost_access_log`, `suffix=.txt`, data diária). Esses valores podem diferir do ambiente real. Verifique o log do Tomcat, restaure a configuração original e remova qualquer JSP residual. Falha da PoC não descarta a vulnerabilidade: outras topologias, caminhos de WAR e controles de escrita podem impedir este método específico.
 
 Os Logs exibem chamadas feitas pelos checks ativos e passivos, incluindo o ID da request salva pelo Caido. A lista carrega 200 itens por vez com **Mostrar mais** até alcançar todo o registro em memória do projeto. Para abrir o tráfego na interface nativa, vá a **Search → Advanced → Source** e marque **Plugin**, que vem desmarcado por padrão. Use o ID exibido em Logs para filtrar a request. No Caido 0.59.1, o teste isolado confirmou que a request do plugin aparece em Search com essa opção e **não** em HTTP History; essa aba mostra tráfego passado pelo proxy. O SDK do Caido não expõe uma opção para publicar requests geradas pelo plugin em HTTP History.
 

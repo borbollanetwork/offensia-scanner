@@ -18,11 +18,13 @@
   const checks = [
     { id: "boolean-blind-sqli", name: "Boolean SQLi", type: "active", description: "Teste sintético de seleção", tags: ["injection"], severities: ["high"] },
     { id: "form-link-attack", name: "Form Link Attack", type: "active", description: "Teste sintético de formulário", tags: ["injection"], severities: ["medium"] },
+    { id: "spring4shell-jsp-proof", name: "Spring4Shell JSP Proof (writes server file)", type: "active", description: "Requer opt-in; grava JSP de marcador e altera log do Tomcat", tags: ["framework", "rce"], severities: ["critical"] },
     { id: "content-discovery", name: "Content & Directory Discovery", type: "active", description: "Crawl e wordlist", tags: ["discovery"], severities: ["low"] },
     { id: "security-headers-missing", name: "Security Headers", type: "passive", description: "Análise de headers", tags: ["headers"], severities: ["low"] },
   ];
   const findings = [
     { id: "possible-jsf", name: "JSF view state marker", description: "Synthetic potential: jsf_tree_64 was observed. This is not proof of unsafe deserialization.", severity: "info", suggestedSeverity: "medium", validationStatus: "suspected", checkID: "java-deser-watch", host: "lab.invalid", path: "/view", detectedAt: Date.now(), requestID: 42 },
+    { id: "possible-spring4shell", name: "Spring4Shell classloader binding path observed", description: "Synthetic passive candidate; no server-side write confirmed.", severity: "info", validationStatus: "suspected", checkID: "spring4shell-passive", host: "other.lab.invalid", path: "/form", detectedAt: Date.now() - 500, requestID: 44 },
     { id: "confirmed-xss", name: "Reproduced XSS", description: "Synthetic confirmed finding for UI review.", severity: "high", validationStatus: "confirmed", checkID: "synthetic-proof", host: "lab.invalid", path: "/search", detectedAt: Date.now() - 1000, requestID: 43 },
   ];
   const logs = Array.from({ length: 225 }, (_, index) => ({ id: index + 1, at: Date.now() - index * 1000, sessionID: index % 2 ? "passive-scan" : "active-scan", checkID: "synthetic-check", method: "GET", host: "lab.invalid", path: `/probe-${index + 1}`, status: "completed", responseCode: 200, responseBytes: 42, durationMs: 12, requestID: index + 100 }));
