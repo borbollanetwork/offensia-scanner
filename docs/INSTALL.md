@@ -1,0 +1,52 @@
+# Instalação e operação
+
+## Requisitos e instalação
+
+É necessário ter o Caido com suporte a instalação de pacotes de plugin e um projeto com scope definido. Este pacote não exige Node.js ou pnpm para ser instalado. A versão mínima compatível do Caido não consta do artefato e não foi testada nesta preparação.
+
+1. Baixe [`offensia-scanner-v2.0.1.zip`](../dist/offensia-scanner-v2.0.1.zip) sem descompactar.
+2. No Caido, abra **Plugins → Install Package** e selecione o arquivo.
+3. Confirme que **OffensIA Scanner** aparece na navegação. Abra **Scan** e revise o perfil antes de qualquer check ativo.
+4. Configure o scope no projeto do Caido. Mantenha fora dele hosts e rotas sem autorização.
+
+O pacote contém `manifest.json`, `backend/index.js`, `frontend/index.js` e um README original. O ZIP em `dist/` é a cópia recebida, não uma reconstrução.
+
+## Perfis
+
+| Perfil | Requests ativas máximas por scan | Alvos descobertos máximos |
+| :--- | ---: | ---: |
+| Passivo | 0 | 0 |
+| Leve | 600 | 5 |
+| Médio | 2.500 | 20 |
+| Agressivo | 5.000 | 50 |
+| Try Harder | 8.000 | 75 |
+| Bug Bounty | 10.000 | 100 |
+
+Esses são tetos internos do backend 2.0.1, não previsão do tráfego efetivo. O perfil seleciona agressividade e orçamento; **Threads** controla de 1 a 4 checks simultâneos. Cada check pode enviar múltiplas requests. O backend também define timeout de scan ativo de 30 minutos, de check de 5 minutos e timeout de request configurável. O contador no Dashboard e os Logs ajudam a acompanhar o volume real.
+
+## Executar
+
+### Passivo
+
+Com o plugin habilitado, respostas interceptadas em scope passam pelos checks passivos habilitados. Revise a aba **Checks** e use **Findings** para examinar sinais. A seleção de projeto limpa a fila e o estado de sessões em memória quando o projeto muda.
+
+### Ativo
+
+1. Selecione uma request **salva** no HTTP History ou no editor após enviá-la/salvá-la.
+2. Clique com o botão direito e escolha **Plugins → OffensIA Scanner → Scan with OffensIA**.
+3. Acompanhe **Dashboard** e **Logs**. Use **Pause/Resume** para suspender novas etapas ou **Stop** para cancelar. Requests em voo podem terminar.
+4. Revise os findings no contexto da request original e confirme sinais manualmente.
+
+O perfil **Passivo** impede o início do scan ativo. O scan ativo inclui checks ativos e passivos selecionados. O crawler de conteúdo respeita mesma origem, profundidade, scope e orçamento. Habilitar os probes opcionais de SQLi em login POST gera até quatro requests por campo com credenciais sintéticas; pode disparar rate limit ou bloqueio.
+
+## Diagnóstico
+
+| Sintoma | Verifique |
+| :--- | :--- |
+| Menu indisponível ou request rejeitada | Salve a request, confira o ID e o scope no Caido. |
+| Scan não começa | Confira se o perfil não é Passivo, se há uma request selecionada e se o plugin está carregado. |
+| Scan termina cedo | Veja orçamento atingido, timeout e erro em Dashboard/Logs. |
+| Finding ausente | Confira check habilitado, condição de aplicabilidade, resposta recebida e deduplicação. Ausência não prova segurança. |
+| Configuração/sessões somem após reinício | O backend deste pacote mantém config e sessões em memória; não há persistência própria implementada. Findings criados pela API do Caido podem seguir a retenção do projeto. |
+
+Não execute um scan em um alvo real somente para diagnosticar a instalação. Use ambiente de laboratório sob seu controle e registre a versão do Caido antes de concluir compatibilidade.

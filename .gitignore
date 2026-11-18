@@ -1,0 +1,17 @@
+README.package-original.md
+.DS_Store
+Thumbs.db
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+*.db
+*.sqlite*
+*.har
+*.pcap
+*.pem
+*.key
+*.p12
+*.pfx
