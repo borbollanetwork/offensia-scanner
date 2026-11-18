@@ -6,6 +6,10 @@ Use somente projetos e alvos autorizados. Defina o scope no Caido, revise o perf
 
 Checks que enviam payloads podem afetar logs, controles de rate limit, sessão e respostas do alvo. Os probes de login POST usam credenciais sintéticas, mas podem acionar defesa automática; ficam desativados por padrão. Não habilite em produção sem escopo e orçamento adequados.
 
+O detector passivo Spring4Shell não envia requests. A PoC ativa Spring4Shell exige selecionar o check e habilitar a gravação de JSP para cada scan. Ela reconfigura o AccessLogValve do Tomcat para escrever um JSP de marcador, consulta o arquivo e tenta restaurar valores comuns de log e apagar o JSP ao executá-lo. Esses valores **não são necessariamente a configuração anterior do alvo**. Falhas, parada do scan ou peculiaridades do container podem deixar o arquivo ou a configuração alterada. Antes de usar, combine com o responsável pelo servidor como inspecionar e restaurar logs e remover o artefato. Não execute em aplicações sem permissão explícita para escrita no servidor.
+
+Os checks `java4shell-detection` e `nginx2root-detection` inspecionam apenas o tráfego já capturado. O primeiro não envia Base64 malformado ao decodificador do OpenJDK; o segundo não dispara a falha de memória do nginx. Ambos são possibilidades informativas, pois as condições decisivas dependem de runtime, CPU, configuração ou correções locais não demonstradas por HTTP.
+
 ## Dados em findings
 
 Findings de `sensitive-discoverer` e `secrets-disclosure` podem conter tokens, PII ou outros valores completos. Possibilidades ficam como **Informativo** no painel do plugin; somente vulnerabilidades confirmadas são criadas nos Findings nativos do Caido. Uma confirmação manual exige prova textual e pode copiar valores sensíveis para o projeto do Caido. Antes de exportar projeto, relatório, log ou captura, remova dados de cliente e segredos. Restrinja acesso ao projeto e trate seus backups como material sensível.
