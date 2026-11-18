@@ -1,4 +1,4 @@
-# Arquitetura do pacote 2.0.1
+# Arquitetura do pacote 2.0.2
 
 ## Componentes
 
@@ -12,13 +12,13 @@ flowchart LR
   G[Frontend: Scan, Checks, Dashboard, Findings, Logs] <--> B
 ```
 
-O `manifest.json` identifica o plugin `offensia-scanner`, versão `2.0.1`, e aponta para `backend/index.js` e `frontend/index.js`. Ambos são bundles JavaScript; comentários preservam caminhos das fontes originais, mas essas fontes não estão no ZIP.
+O `manifest.json` identifica o plugin `offensia-scanner`, versão `2.0.2`, e aponta para `backend/index.js` e `frontend/index.js`. O backend é derivado do bundle 2.0.1; o frontend é compilado de `frontend/source.js` com Anime.js. As fontes TypeScript originais não estão disponíveis.
 
 ## Fluxos
 
 - **Passivo:** `onInterceptResponse` seleciona respostas em scope, registra tarefa na fila em memória e executa checks de tipo `passive`. O estado do perfil passivo habilita esse fluxo por padrão.
-- **Ativo:** a API `startActiveScan` consulta cada ID, rejeita requests ausentes ou fora de scope, combina checks ativos e passivos habilitados e aplica o orçamento do perfil. O wrapper de envio verifica scope e conta requests antes de enviá-las pelo SDK do Caido.
-- **Discovery:** checks podem enfileirar requests descobertas, com limite por perfil. O crawler trabalha na mesma origem; uma referência a subdomínio não amplia o scope.
+- **Ativo:** `startActiveScan(requestIDs, scanSelection)` exige IDs de checks selecionados e três flags explícitas (`crawl`, `directoryBruteforce`, `loginSqlProbes`). Rejeita seleção vazia, checks indisponíveis e requests fora de scope. O wrapper de envio verifica scope e conta requests antes de enviá-las pelo SDK do Caido.
+- **Discovery:** `content-discovery` só entra quando crawling ou wordlist foi marcado. O check separa seeds/links da wordlist; crawling trabalha na mesma origem e pode enfileirar alvos descobertos dentro do orçamento. Wordlist isolada não segue links nem amplia o scope.
 - **Evidência:** o backend guarda findings e sessões em memória e cria findings no Caido pelo SDK. A severidade e o estado de validação são campos separados; `suspected` é o padrão de achados não informativos sem status explícito.
 
 ## API interna frontend/backend
@@ -27,6 +27,6 @@ O backend registra `getChecks`, `getUserConfig`, `updateUserConfig`, `getQueueTa
 
 ## Estado e limites
 
-`ConfigStore.initialize`, `ConfigStore.switchProject` e `ScannerStore.initialize` não implementam persistência. Configuração, sessões, fila e lista própria de findings vivem em memória do backend. Trocar de projeto limpa sessões e fila; selecionar novamente o mesmo projeto não reinicia esses estados. Findings gravados pela API do Caido podem ter ciclo de vida próprio do projeto, que precisa ser verificado na instalação usada.
+`ConfigStore.initialize`, `ConfigStore.switchProject` e `ScannerStore.initialize` não implementam persistência. Configuração, sessões, fila e lista própria de findings vivem em memória do backend. Trocar de projeto limpa sessões, fila e findings do plugin, cancela checks passivos em andamento e descarta achados tardios do projeto anterior; selecionar novamente o mesmo projeto não reinicia esses estados. Findings gravados pela API do Caido podem ter ciclo de vida próprio do projeto, que precisa ser verificado na instalação usada.
 
 Logs de requests da sessão são limitados aos 200 registros mais recentes, embora o total enviado continue contado. Timeout por request no wrapper é limitado a 30 segundos. Os orçamentos e a checagem de scope reduzem tráfego acidental, mas não garantem que um check seja sem efeitos no alvo.

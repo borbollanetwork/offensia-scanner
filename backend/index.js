@@ -709,6 +709,11 @@ var QueueStore = class _QueueStore {
   clearTasks() {
     this.tasks.clear();
   }
+  async cancelActiveRunnables(reason) {
+    const active = Array.from(this.runnables.values());
+    await Promise.allSettled(active.map((runnable) => runnable.cancel(reason)));
+    this.runnables.clear();
+  }
 };
 
 // packages/backend/src/sdk.ts
@@ -775,16 +780,43 @@ function apiGetFindings() {
 function apiClearFindings() {
   FindingsStore.get().clear();
 }
-async function apiStartActiveScan(_sdk, requestIDs) {
+async function apiStartActiveScan(_sdk, requestIDs, scanSelection) {
   const sdk = getSDK();
   const configStore = ConfigStore.get();
   const checksStore = ChecksStore.get();
   const scannerStore = ScannerStore.get();
   const findingsStore = FindingsStore.get();
   const userConfig = configStore.getUserConfig();
+  if (!scanSelection || typeof scanSelection !== "object" || !Array.isArray(scanSelection.checkIDs)) {
+    throw new Error("Explicit scan selection required");
+  }
+  const { checkIDs, crawl, directoryBruteforce, loginSqlProbes } = scanSelection;
+  if (![crawl, directoryBruteforce, loginSqlProbes].every((flag) => typeof flag === "boolean")) {
+    throw new Error("Scan selection flags must be explicit booleans");
+  }
+  if (!checkIDs.every((id) => typeof id === "string" && id.length > 0)) {
+    throw new Error("Scan selection contains an invalid check ID");
+  }
+  const selectedIDs = new Set(checkIDs);
+  if (selectedIDs.size !== checkIDs.length || selectedIDs.has("content-discovery")) {
+    throw new Error("Duplicate check or discovery selected outside its explicit options");
+  }
+  if (crawl || directoryBruteforce) selectedIDs.add("content-discovery");
+  if (selectedIDs.size === 0) throw new Error("Select at least one check or discovery action");
+  if (loginSqlProbes && !selectedIDs.has("form-link-attack")) {
+    throw new Error("Login SQL probes require the Form Link Attack check");
+  }
   if (userConfig.scanMode === "passive") {
     throw new Error("Passive profile selected; active scan is disabled");
   }
+  const availableActive = checksStore.select({ type: "active", overrides: userConfig.activeOverrides });
+  const availablePassive = checksStore.select({ type: "passive", overrides: userConfig.passive.overrides });
+  const availableIDs = new Set([...availableActive, ...availablePassive].map((check) => check.metadata.id));
+  const unavailable = [...selectedIDs].filter((id) => !availableIDs.has(id));
+  if (unavailable.length > 0) throw new Error(`Selected checks unavailable or disabled: ${unavailable.join(", ")}`);
+  const activeChecks = availableActive.filter((check) => selectedIDs.has(check.metadata.id));
+  const passiveChecks = availablePassive.filter((check) => selectedIDs.has(check.metadata.id));
+  const allChecks = [...activeChecks, ...passiveChecks];
   if (requestIDs.length === 0) throw new Error("No requests selected for active scan");
   for (const id of requestIDs) {
     const entry = await sdk.requests.get(id);
@@ -792,9 +824,6 @@ async function apiStartActiveScan(_sdk, requestIDs) {
       throw new Error(`Active scan blocked: request ${id} is missing or outside Caido scope`);
     }
   }
-  const activeChecks = checksStore.select({ type: "active", overrides: userConfig.activeOverrides });
-  const passiveChecks = checksStore.select({ type: "passive", overrides: userConfig.passive.overrides });
-  const allChecks = [...activeChecks, ...passiveChecks];
   const budget = scanBudgetForProfile(userConfig.scanMode);
   const registry = createRegistry();
   for (const check of allChecks) {
@@ -806,8 +835,11 @@ async function apiStartActiveScan(_sdk, requestIDs) {
     scopeIDs: [],
     concurrentChecks: userConfig.defaults.concurrentChecks,
     maxRequests: budget.maxRequests,
-    maxDiscoveredTargets: budget.maxDiscoveredTargets,
-    allowLoginSqlProbes: userConfig.defaults.allowLoginSqlProbes,
+    maxDiscoveredTargets: crawl ? budget.maxDiscoveredTargets : 0,
+    selectedCheckIDs: [...selectedIDs],
+    allowCrawling: crawl,
+    allowDirectoryBruteforce: directoryBruteforce,
+    allowLoginSqlProbes: loginSqlProbes,
     concurrentRequests: userConfig.defaults.concurrentRequests,
     concurrentTargets: userConfig.defaults.concurrentTargets,
     requestsDelayMs: userConfig.defaults.requestsDelayMs,
@@ -898,15 +930,14 @@ async function apiStartActiveScan(_sdk, requestIDs) {
   });
   runnable.on("scan:finding", async ({ finding, checkID, targetRequestID }) => {
     const session = scannerStore.getSession(sessionId);
-    if (session) {
-      session.findings.push(finding);
-      const entry = session.progress.find(
-        (p) => p.checkID === checkID && p.targetRequestID === targetRequestID
-      );
-      if (entry) entry.findings += 1;
-    }
+    if (!session) return;
+    session.findings.push(finding);
+    const entry = session.progress.find(
+      (p) => p.checkID === checkID && p.targetRequestID === targetRequestID
+    );
+    if (entry) entry.findings += 1;
     const reqResp = await sdk.requests.get(finding.correlation.requestID);
-    if (!reqResp) return;
+    if (!reqResp || scannerStore.getSession(sessionId) !== session) return;
     const stored = {
       id: createPrefixedRandomId("find-"),
       name: finding.name,
@@ -4196,28 +4227,32 @@ var content_discovery_default = defineCheck(({ step }) => {
         return "";
       }
     };
-    const robots = await fetchText("/robots.txt");
-    const sitemap = await fetchText("/sitemap.xml");
+    const robots = context.config.allowCrawling ? await fetchText("/robots.txt") : "";
+    const sitemap = context.config.allowCrawling ? await fetchText("/sitemap.xml") : "";
     const limit = limitForAggressivity(context.config.aggressivity);
     const profile = context.config.profile;
     const crawlCap = profile === "bug-bounty" ? 250 : profile === "try-harder" ? 160 : profile === "aggressive" ? 100 : profile === "medium" ? 60 : 30;
-    const declared = discoveryCandidates(robots, sitemap, origin, crawlCap);
+    const declared = context.config.allowCrawling ? discoveryCandidates(robots, sitemap, origin, crawlCap) : [];
     const seen = new Set(declared.map((item) => item.path));
     const candidates = [...declared];
     const maxDepth = profile === "bug-bounty" ? 5 : profile === "try-harder" ? 4 : context.config.aggressivity === ScanAggressivity.HIGH ? 3 : context.config.aggressivity === ScanAggressivity.MEDIUM ? 2 : 1;
-    const startBody = context.target.response?.getBody()?.toText() ?? "";
-    for (const item of htmlCandidates(startBody, target.getPath(), origin, crawlCap)) {
-      if (!seen.has(item.path)) {
-        seen.add(item.path);
-        candidates.push({ ...item, depth: 1 });
+    if (context.config.allowCrawling) {
+      const startBody = context.target.response?.getBody()?.toText() ?? "";
+      for (const item of htmlCandidates(startBody, target.getPath(), origin, crawlCap)) {
+        if (!seen.has(item.path)) {
+          seen.add(item.path);
+          candidates.push({ ...item, depth: 1 });
+        }
       }
     }
-    for (const word of WORDLIST.slice(0, limit)) {
-      const path = `/${word.replace(/^\/+/, "")}`;
-      if (/\/(?:logout|signout|delete|remove|destroy|reset|unsubscribe)(?:\/|$)/i.test(path)) continue;
-      if (!seen.has(path)) {
-        seen.add(path);
-        candidates.push({ path, source: "wordlist" });
+    if (context.config.allowDirectoryBruteforce) {
+      for (const word of WORDLIST.slice(0, limit)) {
+        const path = `/${word.replace(/^\/+/, "")}`;
+        if (/\/(?:logout|signout|delete|remove|destroy|reset|unsubscribe)(?:\/|$)/i.test(path)) continue;
+        if (!seen.has(path)) {
+          seen.add(path);
+          candidates.push({ path, source: "wordlist" });
+        }
       }
     }
     return continueWith({
@@ -4253,7 +4288,7 @@ var content_discovery_default = defineCheck(({ step }) => {
         const status = response.getCode();
         const body = response.getBody()?.toText() ?? "";
         const bodyLen = body.length;
-        if (status >= 300 && status < 400 && (candidate.depth ?? 0) < state.maxDepth) {
+        if (context.config.allowCrawling && status >= 300 && status < 400 && (candidate.depth ?? 0) < state.maxDepth) {
           const location = response.getHeader("Location")?.[0];
           const redirected = location && localPath(location, state.origin, url.href);
           if (redirected && !nextState.candidates.some((item) => item.path === redirected)) {
@@ -4266,10 +4301,10 @@ var content_discovery_default = defineCheck(({ step }) => {
         }
         if (status === 200 && !(state.baselineStatus === 200 && state.baselineLength !== void 0 && Math.abs(bodyLen - state.baselineLength) < 32)) {
           const contentType = response.getHeader("Content-Type")?.[0]?.toLowerCase() ?? "";
-          if (url.search && source !== "wordlist" && (contentType.includes("html") || contentType.includes("json") || contentType.includes("xml"))) {
+          if (context.config.allowCrawling && url.search && source !== "wordlist" && (contentType.includes("html") || contentType.includes("json") || contentType.includes("xml"))) {
             context.runtime.discovery.enqueue(request.getId());
           }
-          if ((contentType.includes("html") || contentType.includes("xml") || contentType.includes("javascript") || /\.(?:js|mjs)(?:\?|$)/i.test(path)) && (candidate.depth ?? 0) < state.maxDepth) {
+          if (context.config.allowCrawling && (contentType.includes("html") || contentType.includes("xml") || contentType.includes("javascript") || /\.(?:js|mjs)(?:\?|$)/i.test(path)) && (candidate.depth ?? 0) < state.maxDepth) {
             const remaining = Math.max(0, state.crawlCap - nextState.candidates.filter((item) => item.source === "html" || item.source === "javascript" || item.source === "sitemap.xml").length);
             const known = new Set(nextState.candidates.map((item) => item.path));
             const fromBody = contentType.includes("html") ? [
@@ -10106,6 +10141,7 @@ async function init(sdk) {
   await scannerStore.initialize(sdk);
   const project = await sdk.projects.getCurrent();
   let currentProjectId = project?.getId();
+  let projectGeneration = 0;
   queueStore.switchProject(currentProjectId);
   let passiveDedupeKeys = /* @__PURE__ */ new Map();
   sdk.events.onInterceptResponse((sdk2, request) => {
@@ -10118,6 +10154,7 @@ async function init(sdk) {
       overrides: config.passive.overrides
     });
     if (passiveChecks.length === 0) return;
+    const runProjectGeneration = projectGeneration;
     const passiveTaskID = createPrefixedRandomId("pscan-");
     queueStore.addTask(passiveTaskID, toBasicRequest(request));
     void (async () => {
@@ -10145,8 +10182,9 @@ async function init(sdk) {
           queueStore.addExecutedCheck(passiveTaskID, checkID);
         });
         runnable.on("scan:finding", async ({ finding, checkID }) => {
+          if (runProjectGeneration !== projectGeneration) return;
           const reqResp = await sdk2.requests.get(finding.correlation.requestID);
-          if (!reqResp) return;
+          if (!reqResp || runProjectGeneration !== projectGeneration) return;
           if (!config.passive.severities.includes(finding.severity)) return;
           const stored = {
             id: createPrefixedRandomId("find-"),
@@ -10200,8 +10238,10 @@ ${finding.description}`;
     const projectId = project2?.getId();
     if (projectId === currentProjectId) return;
     currentProjectId = projectId;
+    projectGeneration += 1;
     queueStore.clearTasks();
     passiveDedupeKeys = /* @__PURE__ */ new Map();
+    await queueStore.cancelActiveRunnables("ProjectChanged");
     const runningSessionIds = scannerStore.listRunningSessionIds();
     for (const sessionId of runningSessionIds) {
       const runnable = scannerStore.getRunnable(sessionId);
@@ -10211,6 +10251,7 @@ ${finding.description}`;
     await configStore.switchProject(projectId);
     await scannerStore.switchProject(projectId);
     queueStore.switchProject(projectId);
+    FindingsStore.get().clear();
   });
 }
 export {

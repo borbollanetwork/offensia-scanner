@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OffensIA Scanner UI harness</title>
+<style>
+  body { margin: 0; background: #0b1018; color: #e6e9ef; font-family: system-ui, sans-serif; }
+  #bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #202838; }
+  #launch { padding: 8px 12px; cursor: pointer; }
+  #result { font-size: 11px; overflow-wrap: anywhere; }
+  #app { height: calc(100dvh - 54px); }
+</style>
+<div id="bar"><button id="launch">Abrir seleção de scan</button><span id="result">Nenhum scan iniciado</span><span id="toast"></span></div>
+<main id="app"></main>
+<script type="module">
+  import { init } from "../frontend/index.js";
+  let scanCommand;
+  const checks = [
+    { id: "boolean-blind-sqli", name: "Boolean SQLi", type: "active", description: "Teste sintético de seleção", tags: ["injection"], severities: ["high"] },
+    { id: "form-link-attack", name: "Form Link Attack", type: "active", description: "Teste sintético de formulário", tags: ["injection"], severities: ["medium"] },
+    { id: "content-discovery", name: "Content & Directory Discovery", type: "active", description: "Crawl e wordlist", tags: ["discovery"], severities: ["low"] },
+    { id: "security-headers-missing", name: "Security Headers", type: "passive", description: "Análise de headers", tags: ["headers"], severities: ["low"] },
+  ];
+  const sdk = {
+    navigation: { addPage: (_path, { body }) => document.querySelector("#app").append(body) },
+    sidebar: { registerItem: () => {} },
+    commands: { register: (_id, command) => { scanCommand = command; } },
+    menu: { registerItem: () => {} },
+    window: { showToast: (message) => { document.querySelector("#toast").textContent = message; } },
+    backend: {
+      getChecks: async () => checks,
+      getUserConfig: async () => ({ scanMode: "medium", activeOverrides: {}, passive: { enabled: true, overrides: {} }, defaults: { concurrentChecks: 1 } }),
+      getScanSessions: async () => [],
+      getQueueTasks: async () => [],
+      getFindings: async () => [],
+      startActiveScan: async (ids, selection) => {
+        window.lastScan = { ids, selection };
+        document.querySelector("#result").textContent = JSON.stringify(window.lastScan);
+        return "synthetic-session";
+      },
+    },
+  };
+  init(sdk);
+  document.querySelector("#launch").addEventListener("click", () => scanCommand.run({ type: "RequestRowContext", requests: [{ id: 42 }] }));
+</script>
+</html>

@@ -2,7 +2,7 @@
 
 ## Autorização e tráfego
 
-Use somente projetos e alvos autorizados. Defina o scope no Caido, revise o perfil e os checks antes de iniciar. O bundle verifica scope na entrada do scan e no envio de requests ativas, mas uma chamada em curso pode concluir após Stop. Perfis altos podem enviar milhares de requests. Teste primeiro em laboratório controlado quando avaliar mudança de comportamento.
+Use somente projetos e alvos autorizados. Defina o scope no Caido, revise o perfil e marque as ações de cada scan ativo no diálogo. Nada começa selecionado; crawling e wordlist são opt-ins independentes. O bundle verifica scope na entrada do scan e no envio de requests ativas, mas uma chamada em curso pode concluir após Stop. Perfis altos podem enviar milhares de requests. Teste primeiro em laboratório controlado quando avaliar mudança de comportamento.
 
 Checks que enviam payloads podem afetar logs, controles de rate limit, sessão e respostas do alvo. Os probes de login POST usam credenciais sintéticas, mas podem acionar defesa automática; ficam desativados por padrão. Não habilite em produção sem escopo e orçamento adequados.
 
