@@ -25,7 +25,7 @@
   const findings = [
     { id: "cookie-policy", name: "Cookie SameSite configuration", description: "Cookies without SameSite observed. Impact requires a separate CSRF proof.\n\n**Affected attributes:**\n```\nSameSite\n```", severity: "info", suggestedSeverity: "low", validationStatus: "suspected", checkID: "cookie-samesite", groupKey: "same-site-policy", host: "lab.invalid", path: "/login", detectedAt: Date.now(), requestID: 45, historyRequestID: 45, occurrences: [{requestID:45,path:"/login"},{requestID:46,path:"/account"}], affectedCookies: [{name:"SESSION",issue:"missing-samesite",requestID:45,path:"/login"},{name:"PREF",issue:"none-without-secure",requestID:46,path:"/account"}] },
     { id: "phone-info", name: "Phone number disclosed", description: "Public contact detail in the response.", severity: "info", validationStatus: "informational", checkID: "sensitive-discover", host: "lab.invalid", path: "/contact", detectedAt: Date.now(), requestID: 47 },
-    { id: "possible-jsf", name: "JSF view state marker", description: "A JSF view-state field contains a serialized Java stream with Base64 encoding. The passive observation does not prove that the server deserializes untrusted input or that execution is possible.\n\nThe following routes share this signal. Investigate with an authorized active check before reporting a vulnerability.", severity: "info", suggestedSeverity: "medium", validationStatus: "suspected", checkID: "java-deser-watch", host: "lab.invalid", path: "/view", detectedAt: Date.now(), requestID: 42, occurrences: [{requestID:42,path:"/view"},{requestID:48,path:"/a/very/long/application/path/with/parameters/that/needs/to/remain/available"},{requestID:49,path:"/view2"},{requestID:50,path:"/view3"}] },
+    { id: "possible-jsf", name: "JSF serialized ViewState observed", description: "A JSF view-state field contains a serialized Java stream with Base64 encoding. The passive observation does not prove that the server deserializes untrusted input or that execution is possible.\n\nThe following routes share this signal. Investigate with an authorized active check before reporting a vulnerability.", severity: "info", suggestedSeverity: "medium", validationStatus: "suspected", checkID: "java-deser-watch", host: "lab.invalid", path: "/view", detectedAt: Date.now(), requestID: 42, occurrences: [{requestID:42,path:"/view"},{requestID:48,path:"/a/very/long/application/path/with/parameters/that/needs/to/remain/available"},{requestID:49,path:"/view2"},{requestID:50,path:"/view3"}] },
     { id: "possible-spring4shell", name: "Spring4Shell classloader binding path observed", description: "Synthetic passive candidate; no server-side write confirmed.", severity: "info", validationStatus: "suspected", checkID: "spring4shell-passive", host: "other.lab.invalid", path: "/form", detectedAt: Date.now() - 500, requestID: 44 },
     { id: "confirmed-xss", name: "Reproduced XSS", description: "Synthetic confirmed finding for UI review.", severity: "high", validationStatus: "confirmed", checkID: "synthetic-proof", host: "lab.invalid", path: "/search", detectedAt: Date.now() - 1000, requestID: 43 },
   ];
@@ -38,7 +38,7 @@
     menu: { registerItem: () => {} },
     window: { showToast: (message) => { document.querySelector("#toast").textContent = message; } },
     backend: {
-      getOobSettings: async () => ({ zone: "", apiURL: "", hasApiKey: false }),
+      getOobSettings: async () => ({ zone: "oob.lab.invalid", apiURL: "https://api.lab.invalid/events", hasApiKey: false }),
       saveOobSettings: async (input) => ({ zone: input.zone, apiURL: input.apiURL, hasApiKey: Boolean(input.apiKey) }),
       getHostRequests: async (host) => host === "lab.invalid" ? [42, 43] : [44],
       getRequestHost: async () => "lab.invalid",
@@ -50,6 +50,16 @@
       ],
       getQueueTasks: async () => [],
       getFindings: async () => findings,
+      getFindingInvestigation: async (id) => {
+        const finding = findings.find((item) => item.id === id);
+        if (id === "possible-jsf") return { findingID: id, kind: "jsf", name: finding.name, host: finding.host, occurrences: finding.occurrences.map((item) => ({ ...item, method: "POST", triageEligible: true, proofEligible: true, dnsConfirmed: item.requestID === 50 })) };
+        throw new Error("No deep investigation module for this synthetic finding");
+      },
+      startFindingInvestigation: async (findingID, requestID, stage, consent) => {
+        window.lastInvestigation = { findingID, requestID, stage, consent };
+        document.querySelector("#result").textContent = JSON.stringify(window.lastInvestigation);
+        return "synthetic-investigation";
+      },
       getRequestLogs: async (limit = 200) => ({ total: logs.length, entries: logs.slice(-limit) }),
       confirmFinding: async (id, severity, evidence) => { const finding = findings.find((item) => item.id === id); finding.severity = severity; finding.validationStatus = "confirmed"; finding.confirmationEvidence = evidence; return finding; },
       clearFindings: async () => { findings.length = 0; },

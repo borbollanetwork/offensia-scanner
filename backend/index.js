@@ -943,6 +943,57 @@ function apiGetScanSession(_sdk, id) {
 function apiGetFindings() {
   return FindingsStore.get().getAll();
 }
+function investigationKind(finding) {
+  if (finding?.checkID === "java-deser-watch" && finding.name === "JSF serialized ViewState observed") return "jsf";
+  if (["jsf-deser-active-triage", "jsf-deser-dns-proof"].includes(finding?.checkID)) return "jsf";
+  if (finding?.checkID === "spring4shell-passive") return "spring4shell";
+}
+async function apiGetFindingInvestigation(_sdk, findingID) {
+  const finding = FindingsStore.get().get(findingID);
+  const kind = investigationKind(finding);
+  if (!kind) throw new Error("Este achado não possui um módulo de validação profunda associado");
+  const sdk = getSDK();
+  const host = String(finding.host ?? "").toLowerCase().replace(/\.$/, "");
+  const occurrences = [];
+  const peers = FindingsStore.get().getAll().filter((candidate) => candidate.checkID === finding.checkID && candidate.name === finding.name && candidate.validationStatus === finding.validationStatus && String(candidate.host ?? "").toLowerCase().replace(/\.$/, "") === host);
+  const allOccurrences = peers.flatMap((candidate) => candidate.occurrences ?? [{ requestID: candidate.historyRequestID ?? candidate.requestID, path: candidate.path }]);
+  for (const item of allOccurrences) {
+    const id = Number(item.requestID);
+    if (!Number.isSafeInteger(id) || id < 1 || occurrences.some((candidate) => candidate.requestID === id)) continue;
+    const entry = await sdk.requests.get(id);
+    const request = entry?.request;
+    if (!request || !sdk.requests.inScope(request) || String(request.getHost?.() ?? "").toLowerCase().replace(/\.$/, "") !== host) continue;
+    const path = request.getPath?.() ?? item.path ?? "/";
+    if (item.path && path !== item.path) continue;
+    const body = request.getBody?.()?.toText?.() ?? "";
+    const query = request.getQuery?.() ?? "";
+    const triageEligible = kind === "jsf" && JSF_FIELD.test(`${query}\n${body}`);
+    const proofEligible = kind === "jsf" ? request.getMethod?.() === "POST" && /(^|&)jsf_tree_64=/i.test(body) : true;
+    const dnsConfirmed = kind === "jsf" && FindingsStore.get().getAll().some((candidate) => candidate.checkID === "jsf-deser-dns-proof" && candidate.validationStatus === "confirmed" && Number(candidate.historyRequestID) === id && String(candidate.host ?? "").toLowerCase().replace(/\.$/, "") === host && candidate.path === path);
+    occurrences.push({ requestID: id, path, method: request.getMethod?.() ?? "?", triageEligible, proofEligible, dnsConfirmed });
+  }
+  if (FindingsStore.get().get(findingID) !== finding) throw new Error("Achado indisponível após mudança de projeto");
+  return { findingID, kind, name: finding.name, host, occurrences };
+}
+async function apiStartFindingInvestigation(_sdk, findingID, requestID, stage, consent = false) {
+  const plan = await apiGetFindingInvestigation(_sdk, findingID);
+  const target = plan.occurrences.find((item) => item.requestID === Number(requestID));
+  if (!target) throw new Error("Escolha uma request original em scope deste achado");
+  if (typeof consent !== "boolean") throw new Error("Opt-in inválido");
+  const selected = { checkIDs: [], crawl: false, directoryBruteforce: false, loginSqlProbes: false, spring4ShellWriteProbe: false, jsfRceProof: false };
+  if (plan.kind === "jsf") {
+    if (stage === "triage" && target.triageEligible) selected.checkIDs = ["jsf-deser-active-triage"];
+    else if (stage === "dns" && target.proofEligible) selected.checkIDs = ["jsf-deser-dns-proof"];
+    else if (stage === "rce" && target.proofEligible && target.dnsConfirmed && consent) {
+      selected.checkIDs = ["jsf-deser-rce-proof"];
+      selected.jsfRceProof = true;
+    } else throw new Error("Etapa indisponível: use uma POST com jsf_tree_64; RCE exige DNS confirmado na mesma request original e opt-in explícito");
+  } else if (plan.kind === "spring4shell" && stage === "jsp" && consent) {
+    selected.checkIDs = ["spring4shell-jsp-proof"];
+    selected.spring4ShellWriteProbe = true;
+  } else throw new Error("Prova Spring4Shell exige opt-in explícito nesta execução");
+  return apiStartActiveScan(_sdk, [target.requestID], selected);
+}
 async function apiGetHostRequests(_sdk, host) {
   const sdk = getSDK();
   const name = String(host ?? "").trim().toLowerCase().replace(/\.$/, "");
@@ -6673,7 +6724,7 @@ var jsf_deser_rce_proof_default = defineCheck(({ step }) => {
   step("prove-command", async (state, context) => {
     if (!context.config.allowJsfRceProof) return done({ state });
     const source = context.target.request;
-    const previous = FindingsStore.get().getAll().some((finding) => finding.checkID === "jsf-deser-dns-proof" && finding.validationStatus === "confirmed" && finding.host === source.getHost() && finding.path === source.getPath());
+    const previous = FindingsStore.get().getAll().some((finding) => finding.checkID === "jsf-deser-dns-proof" && finding.validationStatus === "confirmed" && Number(finding.historyRequestID) === Number(source.getId()) && String(finding.host ?? "").toLowerCase().replace(/\.$/, "") === String(source.getHost() ?? "").toLowerCase().replace(/\.$/, "") && finding.path === source.getPath());
     if (!previous) return done({ state });
     const settings = await jsfOobSettings(context.sdk);
     const host = jsfCallbackHost("rce", settings.zone);
@@ -6686,14 +6737,14 @@ var jsf_deser_rce_proof_default = defineCheck(({ step }) => {
     if (!output) return done({ state });
     return done({ state, findings: [{
       name: "JSF Java deserialization command execution",
-      description: `After a prior DNS proof on this route, a CC6 gadget attempted the fixed whoami command. The OOB service observed a nonce-bound marker and output label ${output}. The output label is limited to DNS-safe characters.`,
+      description: `After a prior DNS proof on this same saved request, a CC6 gadget attempted the fixed whoami command. The OOB service observed a nonce-bound marker and output label ${output}. The output label is limited to DNS-safe characters.`,
       severity: Severity.CRITICAL,
       validationStatus: "confirmed",
       correlation: { requestID: sent.request.getId(), locations: [] }
     }] });
   });
   return {
-    metadata: { id: "jsf-deser-rce-proof", name: "JSF deserialization RCE proof (CC6)", description: "Explicit opt-in after a confirmed DNS proof; attempts fixed whoami and checks nonce-bound OOB output", type: "active", tags: [Tags.DESERIALIZATION, Tags.RCE], severities: [Severity.CRITICAL], aggressivity: { minRequests: 0, maxRequests: 1 } },
+    metadata: { id: "jsf-deser-rce-proof", name: "JSF deserialization RCE proof (CC6)", description: "Explicit opt-in after a confirmed DNS proof on the same saved request; attempts fixed whoami and checks nonce-bound OOB output", type: "active", tags: [Tags.DESERIALIZATION, Tags.RCE], severities: [Severity.CRITICAL], aggressivity: { minRequests: 0, maxRequests: 1 } },
     dedupeKey: keyStrategy().withHost().withPort().withPath().build(),
     initState: () => ({}),
     when: () => true
@@ -10734,6 +10785,8 @@ async function init(sdk) {
   sdk.api.register("resumeScanSession", apiResumeScanSession);
   sdk.api.register("deleteScanSession", apiDeleteScanSession);
   sdk.api.register("getFindings", apiGetFindings);
+  sdk.api.register("getFindingInvestigation", apiGetFindingInvestigation);
+  sdk.api.register("startFindingInvestigation", apiStartFindingInvestigation);
   sdk.api.register("getHostRequests", apiGetHostRequests);
   sdk.api.register("getRequestHost", apiGetRequestHost);
   sdk.api.register("clearFindings", apiClearFindings);

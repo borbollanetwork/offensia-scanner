@@ -1,4 +1,4 @@
-# Arquitetura do pacote 2.0.11
+# Arquitetura do pacote 2.0.12
 
 ## Componentes
 
@@ -14,15 +14,16 @@ flowchart LR
   G[Frontend: Scan, Checks, Dashboard, Findings, Logs] <--> B
 ```
 
-O `manifest.json` identifica o plugin `offensia-scanner`, versão `2.0.11`, e aponta para `backend/index.js` e `frontend/index.js`. O backend é derivado do bundle 2.0.1; o frontend é compilado de `frontend/source.js` com Anime.js. As fontes TypeScript originais não estão disponíveis.
+O `manifest.json` identifica o plugin `offensia-scanner`, versão `2.0.12`, e aponta para `backend/index.js` e `frontend/index.js`. O backend é derivado do bundle 2.0.1; o frontend é compilado de `frontend/source.js` com Anime.js. As fontes TypeScript originais não estão disponíveis.
 
 ## Fluxos
 
 - **Passivo:** `onInterceptResponse` seleciona respostas em scope, registra tarefa na fila em memória e executa checks de tipo `passive`. O estado do perfil passivo habilita esse fluxo por padrão. Quando `passive.scopeIDs` está vazio, o backend consulta `sdk.scope.getAll()` e considera todos os presets de scope do projeto; se nenhum existir, não analisa requests.
 - **Destaque no History:** quando um check passivo emite um achado, o backend usa o ID da request interceptada e a mutação GraphQL `updateRequestMetadata` para gravar a cor nativa do Caido. Possibilidades são sempre cinza; vulnerabilidades só recebem azul, amarelo, vermelho ou roxo após confirmação manual ou publicação automática de prova. Atualizações por request são serializadas e a maior severidade prevalece. A API GraphQL foi observada no Caido 0.59.1; uma versão futura pode mudar seu contrato. Os destaques persistem como metadados do projeto mesmo após a lista em memória do plugin ser limpa.
 - **Ativo:** `startActiveScan(requestIDs, scanSelection)` exige IDs de checks selecionados e três flags explícitas (`crawl`, `directoryBruteforce`, `loginSqlProbes`). Rejeita seleção vazia, checks indisponíveis e requests fora de scope. O wrapper de envio verifica scope e conta requests antes de enviá-las pelo SDK do Caido.
+- **Investigação de achado:** `getFindingInvestigation` reúne requests originais do mesmo achado e host, confere se ainda existem e estão em scope e indica as etapas aptas de cada request. `startFindingInvestigation` fixa um único check por execução: triagem, DNS ou comando para JSF; prova JSP para Spring4Shell. DNS exige uma POST salva com `jsf_tree_64`; comando exige DNS confirmado na mesma request original e opt-in próprio. A prova JSP também exige opt-in. Essas execuções não ativam crawling nem wordlist.
 - **Discovery:** `content-discovery` só entra quando crawling ou wordlist foi marcado. O check separa seeds/links da wordlist; crawling trabalha na mesma origem e pode enfileirar alvos descobertos dentro do orçamento. Wordlist isolada não segue links nem amplia o scope.
-- **Evidência:** o backend guarda findings e sessões em memória. Qualquer achado não confirmado tem severidade efetiva `info`, mesmo se a regra sugerir severidade maior; o valor sugerido fica em `suggestedSeverity`. Apenas `validationStatus: "confirmed"` e severidade baixa/média/alta/crítica podem criar Findings nativos do Caido. A confirmação manual exige criticidade e descrição da prova, e a publicação é concluída antes de promover o achado no painel. A PoC Spring4Shell exige seu marcador JSP exclusivo; a prova DNS JSF exige callback único; a prova RCE JSF exige antes a prova DNS na mesma rota e depois dois callbacks vinculados ao mesmo nonce.
+- **Evidência:** o backend guarda findings e sessões em memória. Qualquer achado não confirmado tem severidade efetiva `info`, mesmo se a regra sugerir severidade maior; o valor sugerido fica em `suggestedSeverity`. Apenas `validationStatus: "confirmed"` e severidade baixa/média/alta/crítica podem criar Findings nativos do Caido. A confirmação manual exige criticidade e descrição da prova, e a publicação é concluída antes de promover o achado no painel. A PoC Spring4Shell exige seu marcador JSP exclusivo; a prova DNS JSF exige callback único; a prova RCE JSF exige antes a prova DNS na mesma request original e depois dois callbacks vinculados ao mesmo nonce.
 - **Spring4Shell:** o check passivo examina nomes de parâmetros de query e formulários em tráfego interceptado; nenhuma request adicional é enviada. Ele ignora JSON, pois `@RequestBody` não constitui o caminho de data binding do exploit relatado. O check ativo separado exige `spring4ShellWriteProbe: true` por execução e selecioná-lo pelo ID. Seu wrapper de envio usa os limites de scope e orçamento existentes. A sequência consulta um JSP aleatório para evitar colisão, altera o AccessLogValve, dispara a escrita, tenta restaurar valores comuns e consulta o JSP para validar o marcador. A restauração não recupera configuração customizada original; a remoção pelo próprio JSP é tentativa, não garantia.
 - **Triagem do PR #3:** os checks passivos `java4shell-detection` e `nginx2root-detection` cruzam metadados observáveis. Ambos ficam informativos no painel e destacam a request original em cinza. Não inferem confirmação de CVE pela presença de Java ou por um banner de versão.
 - **Reporter nativo:** a publicação confirmada usa `OffensIA Scanner · <host>` no campo `reporter`, derivado da request associada à prova. O host é normalizado em minúsculas e sem ponto final para agrupar grafias equivalentes; subdomínios distintos não são combinados. O dedupe key por achado permanece igual. Registros antigos conservam seu reporter, pois o SDK de backend expõe criação e consulta, mas não atualização.
@@ -30,7 +31,7 @@ O `manifest.json` identifica o plugin `offensia-scanner`, versão `2.0.11`, e ap
 
 ## API interna frontend/backend
 
-O backend registra `getChecks`, `getUserConfig`, `updateUserConfig`, `getQueueTasks`, `getQueueTask`, `clearQueueTasks`, `startActiveScan`, `getScanSession`, `getScanSessions`, `cancelScanSession`, `pauseScanSession`, `resumeScanSession`, `deleteScanSession`, `getFindings`, `clearFindings`, `confirmFinding` e `getRequestLogs(limit)`. Não é uma API HTTP pública documentada para integrações externas; é a interface do plugin no Caido.
+O backend registra `getChecks`, `getUserConfig`, `updateUserConfig`, `getQueueTasks`, `getQueueTask`, `clearQueueTasks`, `startActiveScan`, `getFindingInvestigation`, `startFindingInvestigation`, `getScanSession`, `getScanSessions`, `cancelScanSession`, `pauseScanSession`, `resumeScanSession`, `deleteScanSession`, `getFindings`, `clearFindings`, `confirmFinding` e `getRequestLogs(limit)`. Não é uma API HTTP pública documentada para integrações externas; é a interface do plugin no Caido.
 
 ## Estado e limites
 

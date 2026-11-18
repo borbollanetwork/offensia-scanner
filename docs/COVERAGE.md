@@ -1,6 +1,6 @@
 # Cobertura registrada
 
-O array `checks` em `backend/index.js` registra **58 checks** na versão 2.0.11. A tabela agrupa IDs reais do bundle; estar registrado não significa ser aplicável a toda request, estar habilitado em toda configuração, ser escolhido para um scan ativo ou ter resultado confirmado. A PoC Spring4Shell e as provas JSF DNS/RCE podem confirmar automaticamente após a evidência esperada; os demais sinais sem prova continuam informativos.
+O array `checks` em `backend/index.js` registra **58 checks** na versão 2.0.12. A tabela agrupa IDs reais do bundle; estar registrado não significa ser aplicável a toda request, estar habilitado em toda configuração, ser escolhido para um scan ativo ou ter resultado confirmado. A PoC Spring4Shell e as provas JSF DNS/RCE podem confirmar automaticamente após a evidência esperada; os demais sinais sem prova continuam informativos.
 
 | Grupo | Checks (IDs) |
 | :--- | :--- |

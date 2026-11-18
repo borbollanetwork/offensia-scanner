@@ -6,19 +6,19 @@
 
 ### Scanner web e API para Caido com escopo, limites e evidências
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-2.0.11%20em%20teste-EA6B24?style=flat-square) ![Caido](https://img.shields.io/badge/plataforma-Caido-26364A?style=flat-square) ![Distribuição](https://img.shields.io/badge/distribui%C3%A7%C3%A3o-pacote%20compilado-26364A?style=flat-square)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-2.0.12%20em%20teste-EA6B24?style=flat-square) ![Caido](https://img.shields.io/badge/plataforma-Caido-26364A?style=flat-square) ![Distribuição](https://img.shields.io/badge/distribui%C3%A7%C3%A3o-pacote%20compilado-26364A?style=flat-square)
 
 [Instalar](#instalação-rápida) · [Usar](#fluxo-de-uso) · [Checks](docs/COVERAGE.md) · [Documentação](#documentação)
 
 </div>
 
-O **OffensIA Scanner 2.0.11** analisa respostas interceptadas por checks passivos e executa checks ativos sob demanda a partir de requests salvas no Caido. O passivo destaca no HTTP History a request original que produziu um achado. Antes de cada scan ativo, você escolhe os checks; crawling e descoberta por wordlist começam desligados. Java4Shell e Spring4Shell têm detecções passivas separadas; a prova de JSP pertence somente a Spring4Shell e exige opt-in próprio. O Dashboard mostra scans ativos em andamento, contagem de informativos e vulnerabilidades confirmadas por severidade. Findings separa possibilidades, observações informativas e vulnerabilidades confirmadas, agrupa achados repetidos por host e lista as chamadas afetadas; os Findings nativos confirmados também são agrupados por host no reporter. Logs relaciona as chamadas feitas pelos checks. A aba Setup configura a zona OOB usada pelos módulos ativos com callback DNS. Esta versão é derivada do ZIP 2.0.1 recebido. Consulte [o conteúdo disponível para manutenção](docs/DEVELOPMENT.md).
+O **OffensIA Scanner 2.0.12** analisa respostas interceptadas por checks passivos e executa checks ativos sob demanda a partir de requests salvas no Caido. O passivo destaca no HTTP History a request original que produziu um achado. Antes de cada scan ativo, você escolhe os checks; crawling e descoberta por wordlist começam desligados. Java4Shell e Spring4Shell têm detecções passivas separadas; a prova de JSP pertence somente a Spring4Shell e exige opt-in próprio. O Dashboard mostra scans ativos em andamento, contagem de informativos e vulnerabilidades confirmadas por severidade. Findings separa possibilidades, observações informativas e vulnerabilidades confirmadas, agrupa achados repetidos por host e lista as chamadas afetadas. O botão de investigação abre etapas próprias do achado: para JSF, prova DNS na POST original e, após callback confirmado na mesma request, prova de comando com opt-in; para Spring4Shell, prova JSP com opt-in; os Findings nativos confirmados também são agrupados por host no reporter. Logs relaciona as chamadas feitas pelos checks. A aba Setup configura a zona OOB usada pelos módulos ativos com callback DNS. Esta versão é derivada do ZIP 2.0.1 recebido. Consulte [o conteúdo disponível para manutenção](docs/DEVELOPMENT.md).
 
 > Execute checks ativos somente em alvos para os quais você tenha autorização. Achados sem prova reproduzida são possibilidades informativas; a prova JSP confirmada exige revisão do impacto e limpeza no servidor.
 
 ## Instalação rápida
 
-1. Baixe [`dist/offensia-scanner-v2.0.11.zip`](dist/offensia-scanner-v2.0.11.zip). A [documentação completa também está disponível em ZIP](dist/offensia-scanner-documentation-v2.0.11.zip). A [release 2.0.1](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.1) preserva o pacote original.
+1. Baixe [`dist/offensia-scanner-v2.0.12.zip`](dist/offensia-scanner-v2.0.12.zip). A [documentação completa também está disponível em ZIP](dist/offensia-scanner-documentation-v2.0.12.zip). A [release 2.0.1](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.1) preserva o pacote original.
 2. No Caido, abra **Plugins → Install Package** e selecione o ZIP.
 3. Configure o scope no projeto do Caido antes de monitorar ou iniciar scans.
 4. Abra **OffensIA Scanner → Scan** e escolha o perfil. No menu da request, selecione as ações desta execução antes de iniciar. A aba **Checks** controla quais ficam disponíveis.
@@ -81,11 +81,11 @@ backend/index.js                Backend compilado e registro de 58 checks
 frontend/index.js               Interface compilada e texto de Ajuda embutido
 THIRD-PARTY-NOTICES.md          Licença da dependência incluída no frontend
 dist/offensia-scanner-v2.0.1.zip Baseline original, preservado
-dist/offensia-scanner-v2.0.11.zip Pacote candidato gerado pelo build
+dist/offensia-scanner-v2.0.12.zip Pacote candidato gerado pelo build
 docs/                           Guias deste repositório
 ```
 
-O ZIP original **não inclui** o monorepo TypeScript, testes ou lockfile citados em seu README antigo. Para esta versão, o frontend foi reconstruído a partir do bundle 2.0.1, com Anime.js, e um build verificável foi adicionado ao repositório. O backend ainda é editado no bundle derivado. Execute `npm ci`, `npm test` e `npm run build` para produzir o pacote 2.0.11. Veja [limitações e proveniência](docs/DEVELOPMENT.md).
+O ZIP original **não inclui** o monorepo TypeScript, testes ou lockfile citados em seu README antigo. Para esta versão, o frontend foi reconstruído a partir do bundle 2.0.1, com Anime.js, e um build verificável foi adicionado ao repositório. O backend ainda é editado no bundle derivado. Execute `npm ci`, `npm test` e `npm run build` para produzir o pacote 2.0.12. Veja [limitações e proveniência](docs/DEVELOPMENT.md).
 
 ## Segurança e limites
 

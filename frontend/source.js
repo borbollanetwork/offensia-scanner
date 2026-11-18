@@ -456,7 +456,7 @@ function ke(s) {
   }, [
     r,
     o("span", { style: `font-size:11px;font-weight:800;letter-spacing:.16em;color:${e.accent};` }, ["OFFENSIA / SECURITY TOOLING"]),
-    o("span", { style: `font-size:10px;color:${e.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, ["v2.0.11"])
+    o("span", { style: `font-size:10px;color:${e.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, ["v2.0.12"])
   ]), I = o("div", { style: "min-width:0;flex:1 1 420px;" }, [
     o("div", { style: "display:inline-flex;align-items:center;gap:7px;margin-bottom:13px;color:#93c5fd;font:700 10px ui-monospace,monospace;letter-spacing:.13em;" }, [
       o("span", { style: `width:6px;height:6px;border-radius:50%;background:${e.green};box-shadow:0 0 9px ${e.green};` }),
@@ -739,9 +739,9 @@ function ke(s) {
       }
       calls.append(callList);
       S.append(calls);
-      if (d.validationStatus === "suspected") {
-        const investigate = o("button", { type: "button", style: `margin-top:12px;padding:8px 11px;border:1px solid ${e.accent};border-radius:7px;background:${e.accentSoft};color:${e.text};font-weight:700;cursor:pointer;` }, ["Investigar ativamente este achado"]);
-        investigate.addEventListener("click", () => void openActiveScanDialog(s, [d.requestID], { mode: "finding", finding: d }));
+      if (d.checkID === "java-deser-watch" && d.name === "JSF serialized ViewState observed" || ["jsf-deser-active-triage", "jsf-deser-dns-proof", "spring4shell-passive"].includes(d.checkID)) {
+        const investigate = o("button", { type: "button", style: `margin-top:12px;padding:8px 11px;border:1px solid ${e.accent};border-radius:7px;background:${e.accentSoft};color:${e.text};font-weight:700;cursor:pointer;` }, [d.checkID === "jsf-deser-dns-proof" ? "Continuar para prova de execução" : "Investigar ativamente este achado"]);
+        investigate.addEventListener("click", () => void openFindingInvestigationDialog(s, d.id));
         S.append(investigate);
       }
     }
@@ -1063,6 +1063,121 @@ function renderOobSetup(s, container) {
   });
 }
 let activeScanDialog;
+async function openFindingInvestigationDialog(s, findingID) {
+  if (activeScanDialog) { activeScanDialog.focus(); return; }
+  let plan, settings, config;
+  try {
+    [plan, settings, config] = await Promise.all([
+      s.backend.getFindingInvestigation(findingID),
+      s.backend.getOobSettings(),
+      s.backend.getUserConfig()
+    ]);
+  } catch (cause) {
+    s.window.showToast(`Investigação indisponível: ${cause instanceof Error ? cause.message : String(cause)}`, { variant: "error" });
+    return;
+  }
+  if (!plan.occurrences.length) {
+    s.window.showToast("Nenhuma request original em scope está disponível para este achado.", { variant: "error" });
+    return;
+  }
+  const dialog = o("dialog", { className: "offensia-scan-dialog", style: "border:0;padding:0;background:transparent;color:#e6e9ef;width:min(660px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:visible;" });
+  const backdropStyle = o("style", {}, [".offensia-scan-dialog::backdrop{background:rgba(5,9,16,.78)}"]);
+  const panel = o("div", { style: `box-sizing:border-box;max-height:calc(100dvh - 24px);overflow-y:auto;padding:clamp(16px,3vw,24px);background:${e.bg};border:1px solid ${e.border};border-radius:15px;box-shadow:0 24px 80px rgba(0,0,0,.5);` });
+  const title = o("h2", { style: "margin:0 0 7px;font-size:18px;line-height:1.3;overflow-wrap:anywhere;" }, [`Investigar: ${plan.name}`]);
+  title.id = "offensia-investigation-title";
+  dialog.setAttribute("aria-labelledby", title.id);
+  const intro = o("p", { style: `margin:0 0 15px;color:${e.muted};font-size:12px;line-height:1.5;` }, [
+    plan.kind === "jsf" ? "Escolha uma request original e avance por etapas. A prova DNS confirma processamento do objeto; a prova de comando exige DNS confirmado na mesma request e novo opt-in." : "Esta validação tenta a prova JSP de Spring4Shell somente na request escolhida. Ela pode alterar o log do Tomcat e deixar um arquivo temporário."
+  ]);
+  const targetLabel = o("label", { style: `display:grid;gap:6px;margin-bottom:14px;color:${e.text};font-size:12px;font-weight:700;` }, ["Request original"]);
+  const target = o("select", { style: `box-sizing:border-box;min-width:0;width:100%;padding:9px 10px;background:${e.card};color:${e.text};border:1px solid ${e.border};border-radius:8px;font-size:12px;` });
+  for (const item of plan.occurrences) target.append(o("option", { value: String(item.requestID) }, [`#${item.requestID} · ${item.method} ${item.path}${plan.kind === "jsf" && !item.proofEligible ? " · sem POST jsf_tree_64" : ""}`]));
+  target.value = String(plan.occurrences.find((item) => item.proofEligible && item.dnsConfirmed)?.requestID ?? plan.occurrences.find((item) => item.proofEligible)?.requestID ?? plan.occurrences[0].requestID);
+  targetLabel.append(target);
+  const stageArea = o("fieldset", { style: "border:0;padding:0;margin:0;min-width:0;" });
+  stageArea.append(o("legend", { style: `padding:0;margin-bottom:7px;font-size:12px;font-weight:700;color:${e.text};` }, ["Etapa de validação"]));
+  const stageDefinitions = plan.kind === "jsf" ? [
+    ["triage", "Triagem do formulário", "GET da página JSF; confirma somente que o campo continua exposto."],
+    ["dns", "Prova de desserialização por DNS", "Uma POST com objeto URLDNS; exige callback único na zona configurada."],
+    ["rce", "Prova de execução de comando", "CC6 com whoami fixo; só após DNS confirmado para a mesma request."]
+  ] : [["jsp", "Prova JSP de Spring4Shell", "Tenta gravação de JSP de marcador e restauração do log; requer opt-in."]];
+  const stageInputs = new Map();
+  for (const [id, label, detail] of stageDefinitions) {
+    const input = o("input", { type: "radio", name: `investigation-stage-${findingID}`, value: id, style: `margin:2px 0 0;accent-color:${e.accent};flex:none;` });
+    const row = o("label", { style: `display:flex;gap:9px;align-items:flex-start;padding:10px;margin-bottom:7px;background:${e.card};border:1px solid ${e.border};border-radius:8px;cursor:pointer;` }, [input, o("span", { style: "min-width:0;" }, [o("strong", { style: "display:block;font-size:12px;" }, [label]), o("small", { style: `display:block;margin-top:3px;color:${e.muted};font-size:11px;line-height:1.4;` }, [detail])])]);
+    stageInputs.set(id, { input, row });
+    stageArea.append(row);
+  }
+  const consent = o("input", { type: "checkbox", style: `margin:2px 0 0;accent-color:${e.accent};flex:none;` });
+  const consentText = o("span", { style: "font-size:11px;line-height:1.45;" });
+  const consentRow = o("label", { style: `display:none;gap:9px;align-items:flex-start;margin:12px 0;padding:11px;border:1px solid ${e.accent};border-radius:8px;background:${e.accentSoft};color:${e.text};cursor:pointer;` }, [consent, consentText]);
+  const note = o("p", { style: `margin:12px 0;color:${e.muted};font-size:11px;line-height:1.5;` });
+  const error = o("p", { role: "status", style: `min-height:16px;margin:10px 0;color:${k.high};font-size:11px;` });
+  const cancel = o("button", { type: "button", style: `padding:9px 13px;border:1px solid ${e.border};border-radius:8px;background:${e.cardAlt};color:${e.text};cursor:pointer;` }, ["Cancelar"]);
+  const start = o("button", { type: "button", style: `padding:9px 13px;border:1px solid ${e.accent};border-radius:8px;background:${e.accent};color:#111721;font-weight:700;cursor:pointer;` }, ["Iniciar esta etapa"]);
+  const footer = o("div", { style: "display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;" }, [cancel, start]);
+  panel.append(title, intro, targetLabel, stageArea, consentRow, note, error, footer);
+  dialog.append(panel);
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let openingAnimation, busy = false, closed = false;
+  const stopMotion = () => { if (reducedMotion.matches) { openingAnimation?.cancel(); panel.style.opacity = "1"; panel.style.transform = "none"; } };
+  const close = () => {
+    if (closed || busy) return;
+    closed = true;
+    activeScanDialog = void 0;
+    openingAnimation?.cancel();
+    reducedMotion.removeEventListener("change", stopMotion);
+    dialog.close(); dialog.remove(); backdropStyle.remove();
+  };
+  const refresh = () => {
+    const item = plan.occurrences.find((occurrence) => String(occurrence.requestID) === target.value);
+    for (const [id, entry] of stageInputs) {
+      entry.input.disabled = id === "triage" ? !item?.triageEligible : id === "dns" ? !item?.proofEligible : id === "rce" ? !item?.proofEligible || !item?.dnsConfirmed : false;
+      entry.row.style.opacity = entry.input.disabled ? ".5" : "1";
+      entry.row.style.cursor = entry.input.disabled ? "not-allowed" : "pointer";
+      if (entry.input.disabled) entry.input.checked = false;
+    }
+    if (![...stageInputs.values()].some((entry) => entry.input.checked)) {
+      const preferred = item?.dnsConfirmed ? "rce" : item?.proofEligible ? "dns" : item?.triageEligible ? "triage" : "jsp";
+      if (stageInputs.get(preferred) && !stageInputs.get(preferred).input.disabled) stageInputs.get(preferred).input.checked = true;
+    }
+    const stage = [...stageInputs].find(([, entry]) => entry.input.checked)?.[0];
+    const risky = stage === "rce" || stage === "jsp";
+    consentRow.style.display = risky ? "flex" : "none";
+    if (!risky) consent.checked = false;
+    consentText.textContent = stage === "rce" ? "Autorizo esta prova CC6 com whoami fixo. O resultado pode ser enviado como label DNS à zona OOB configurada." : "Autorizo a gravação temporária do JSP de marcador e a alteração do log do Tomcat nesta request.";
+    const needsOob = stage === "dns" || stage === "rce";
+    note.textContent = !item?.proofEligible && plan.kind === "jsf" ? "Esta request não é uma POST com jsf_tree_64. Escolha uma chamada original apta para a prova DNS/RCE." : needsOob && !settings?.zone ? "Configure a zona e a API de callbacks na aba Setup antes desta prova." : stage === "rce" ? "A etapa RCE só confirma se o callback trouxer marcador e saída vinculados à tentativa. Ausência de callback não prova segurança." : "Apenas a etapa escolhida será executada nesta request; não há crawling nem wordlist.";
+    start.disabled = busy || !stage || config.scanMode === "passive" || needsOob && !settings?.zone || risky && !consent.checked;
+    start.style.opacity = start.disabled ? ".5" : "1";
+    start.textContent = busy ? "Iniciando…" : "Iniciar esta etapa";
+    return stage;
+  };
+  target.addEventListener("change", () => { consent.checked = false; refresh(); });
+  for (const { input } of stageInputs.values()) input.addEventListener("change", () => { consent.checked = false; refresh(); });
+  consent.addEventListener("change", refresh);
+  cancel.addEventListener("click", close);
+  dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) close(); });
+  start.addEventListener("click", async () => {
+    if (start.disabled || busy) return;
+    const stage = refresh();
+    busy = true; error.textContent = ""; refresh();
+    try {
+      await s.backend.startFindingInvestigation(findingID, Number(target.value), stage, consent.checked);
+      busy = false; close();
+      s.window.showToast("Etapa de investigação ativa iniciada para a request escolhida.", { variant: "success" });
+    } catch (cause) { error.textContent = `Etapa não iniciada: ${cause instanceof Error ? cause.message : String(cause)}`; }
+    finally { busy = false; if (!closed) refresh(); }
+  });
+  refresh();
+  document.head.append(backdropStyle);
+  document.body.append(dialog);
+  activeScanDialog = dialog;
+  dialog.showModal();
+  reducedMotion.addEventListener("change", stopMotion);
+  if (!reducedMotion.matches) openingAnimation = animate(panel, { opacity: [0, 1], y: [8, 0], duration: 180, ease: "out(3)" });
+}
 async function openActiveScanDialog(s, requestIDs, context = {}) {
   if (activeScanDialog) {
     activeScanDialog.focus();

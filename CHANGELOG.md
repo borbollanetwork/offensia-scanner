@@ -1,5 +1,13 @@
 # Histórico
 
+## 2.0.12 — em teste
+
+- **Investigar ativamente este achado** abre uma investigação dirigida ao check, em vez da seleção genérica de módulos. Mostra as requests originais do grupo que continuam em scope e informa quais são aptas para cada etapa.
+- JSF: triagem GET opcional, prova URLDNS por POST com `jsf_tree_64` e prova de comando CC6 somente após DNS confirmado na mesma request, com opt-in separado. Cada clique inicia apenas a etapa escolhida; crawling e wordlist ficam desligados.
+- Spring4Shell: a ação dirige à prova JSP já existente e exige consentimento explícito para a escrita. Outros sinais sem módulo profundo não mostram esse botão.
+- Testes sintéticos cobrem a seleção por achado, request e etapa, bem como os bloqueios de RCE e JSP. Nenhum alvo real foi testado nesta revisão.
+
+
 ## 2.0.11 — em teste
 
 - Corrige o espaçamento da aba Findings com colunas proporcionais e passagem para coluna única quando a área do plugin fica estreita.
