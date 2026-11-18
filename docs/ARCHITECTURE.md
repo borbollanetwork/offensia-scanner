@@ -1,4 +1,4 @@
-# Arquitetura do pacote 2.0.3
+# Arquitetura do pacote 2.0.5
 
 ## Componentes
 
@@ -10,17 +10,20 @@ flowchart LR
   D --> E[Resposta e evidência]
   E --> F[Possibilidades informativas no plugin]
   F -->|Confirmação documentada| H[Findings nativos do Caido]
+  E --> I[Metadado de cor da request original no HTTP History]
   G[Frontend: Scan, Checks, Dashboard, Findings, Logs] <--> B
 ```
 
-O `manifest.json` identifica o plugin `offensia-scanner`, versão `2.0.3`, e aponta para `backend/index.js` e `frontend/index.js`. O backend é derivado do bundle 2.0.1; o frontend é compilado de `frontend/source.js` com Anime.js. As fontes TypeScript originais não estão disponíveis.
+O `manifest.json` identifica o plugin `offensia-scanner`, versão `2.0.5`, e aponta para `backend/index.js` e `frontend/index.js`. O backend é derivado do bundle 2.0.1; o frontend é compilado de `frontend/source.js` com Anime.js. As fontes TypeScript originais não estão disponíveis.
 
 ## Fluxos
 
-- **Passivo:** `onInterceptResponse` seleciona respostas em scope, registra tarefa na fila em memória e executa checks de tipo `passive`. O estado do perfil passivo habilita esse fluxo por padrão.
+- **Passivo:** `onInterceptResponse` seleciona respostas em scope, registra tarefa na fila em memória e executa checks de tipo `passive`. O estado do perfil passivo habilita esse fluxo por padrão. Quando `passive.scopeIDs` está vazio, o backend consulta `sdk.scope.getAll()` e considera todos os presets de scope do projeto; se nenhum existir, não analisa requests.
+- **Destaque no History:** quando um check passivo emite um achado, o backend usa o ID da request interceptada e a mutação GraphQL `updateRequestMetadata` para gravar a cor nativa do Caido. Possibilidades são sempre cinza; vulnerabilidades só recebem azul, amarelo, vermelho ou roxo após confirmação manual ou publicação automática de prova. Atualizações por request são serializadas e a maior severidade prevalece. A API GraphQL foi observada no Caido 0.59.1; uma versão futura pode mudar seu contrato. Os destaques persistem como metadados do projeto mesmo após a lista em memória do plugin ser limpa.
 - **Ativo:** `startActiveScan(requestIDs, scanSelection)` exige IDs de checks selecionados e três flags explícitas (`crawl`, `directoryBruteforce`, `loginSqlProbes`). Rejeita seleção vazia, checks indisponíveis e requests fora de scope. O wrapper de envio verifica scope e conta requests antes de enviá-las pelo SDK do Caido.
 - **Discovery:** `content-discovery` só entra quando crawling ou wordlist foi marcado. O check separa seeds/links da wordlist; crawling trabalha na mesma origem e pode enfileirar alvos descobertos dentro do orçamento. Wordlist isolada não segue links nem amplia o scope.
 - **Evidência:** o backend guarda findings e sessões em memória. Qualquer achado não confirmado tem severidade efetiva `info`, mesmo se a regra sugerir severidade maior; o valor sugerido fica em `suggestedSeverity`. Apenas `validationStatus: "confirmed"` e severidade baixa/média/alta/crítica podem criar Findings nativos do Caido. A confirmação manual exige criticidade e descrição da prova, e a publicação é concluída antes de promover o achado no painel. Os checks do bundle atual não emitem `confirmed` automaticamente.
+- **Reporter nativo:** a publicação confirmada usa `OffensIA Scanner · <host>` no campo `reporter`, derivado da request associada à prova. O host é normalizado em minúsculas e sem ponto final para agrupar grafias equivalentes; subdomínios distintos não são combinados. O dedupe key por achado permanece igual. Registros antigos conservam seu reporter, pois o SDK de backend expõe criação e consulta, mas não atualização.
 - **Tráfego:** o wrapper de `requests.send` exige scope, solicita `save: true` e emite log de pendente/concluída/falha para checks ativos e passivos. O log do plugin guarda metadados e ID da request, sem duplicar corpo ou query string. O [SDK do Caido](https://developer.caido.io/plugins/reference/sdks/backend/requests.html) persiste request e resposta para **Search**; nessa aba é preciso habilitar **Advanced → Source → Plugin**. O teste isolado no Caido 0.59.1 mostrou a request #2 em Search e apenas a request #1, enviada pelo proxy, em HTTP History. A [documentação do HTTP History](https://docs.caido.io/app/quickstart/http_history.html) descreve a aba como tráfego passado pelo proxy. Não há opção documentada no `RequestSendOptions` para atribuir esse tráfego ao HTTP History.
 
 ## API interna frontend/backend

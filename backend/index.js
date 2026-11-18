@@ -11023,11 +11023,14 @@ async function init(sdk) {
   queueStore.switchProject(currentProjectId);
   CoverageStore.get().switchProject(currentProjectId);
   let passiveDedupeKeys = /* @__PURE__ */ new Map();
+  HistoryHighlightStore.get().switchProject();
   sdk.events.onInterceptResponse((sdk2, request) => {
+    const runProjectGeneration = projectGeneration;
+    void (async () => {
     const config = configStore.getUserConfig();
     if (!config.passive.enabled) return;
-    const scopeIDs = config.passive.scopeIDs.length > 0 ? config.passive.scopeIDs : void 0;
-    if (!(scopeIDs === void 0 ? sdk2.requests.inScope(request) : sdk2.requests.inScope(request, scopeIDs))) return;
+    const scopeIDs = config.passive.scopeIDs.length > 0 ? config.passive.scopeIDs : (await sdk2.scope.getAll()).map((scope) => scope.id);
+    if (runProjectGeneration !== projectGeneration || scopeIDs.length === 0 || !sdk2.requests.inScope(request, scopeIDs)) return;
     const passiveChecks = checksStore.select({
       type: "passive",
       overrides: config.passive.overrides
@@ -11042,7 +11045,7 @@ async function init(sdk) {
       }
       const runnable = registry.create(sdk2, {
         aggressivity: config.passive.aggressivity,
-        scopeIDs: config.passive.scopeIDs,
+        scopeIDs,
         concurrentChecks: 2,
         concurrentRequests: config.passive.concurrentRequests,
         concurrentTargets: 1,
@@ -11077,6 +11080,7 @@ async function init(sdk) {
             checkID,
             sessionID: passiveTaskID,
             requestID: finding.correlation.requestID,
+            historyRequestID: request.getId(),
             host: reqResp.request.getHost(),
             path: reqResp.request.getPath(),
             detectedAt: Date.now()
@@ -11115,6 +11119,7 @@ ${finding.description}`;
         queueStore.removeActiveRunnable(passiveTaskID);
       }
     })();
+    })().catch((error) => sdk2.console?.error?.(`OffensIA passive scan setup failed: ${error}`));
   });
   sdk.events.onProjectChange(async (sdk2, project2) => {
     const projectId = project2?.getId();
