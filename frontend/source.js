@@ -444,7 +444,7 @@ function ke(s) {
   }, [
     r,
     o("span", { style: `font-size:11px;font-weight:800;letter-spacing:.16em;color:${e.accent};` }, ["OFFENSIA / SECURITY TOOLING"]),
-    o("span", { style: `font-size:10px;color:${e.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, ["v2.0.3"])
+    o("span", { style: `font-size:10px;color:${e.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, ["v2.0.6"])
   ]), I = o("div", { style: "min-width:0;flex:1 1 420px;" }, [
     o("div", { style: "display:inline-flex;align-items:center;gap:7px;margin-bottom:13px;color:#93c5fd;font:700 10px ui-monospace,monospace;letter-spacing:.13em;" }, [
       o("span", { style: `width:6px;height:6px;border-radius:50%;background:${e.green};box-shadow:0 0 9px ${e.green};` }),
@@ -513,6 +513,7 @@ function ke(s) {
   p.append(ne);
   let chartSignature = "";
   let chartAnimations = [];
+  let findingGroupAnimations = [];
   const chartMotionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
   chartMotionPreference.addEventListener("change", () => {
     if (!chartMotionPreference.matches) return;
@@ -521,6 +522,8 @@ function ke(s) {
       bar.style.width = width;
     }
     chartAnimations = [];
+    for (const animation of findingGroupAnimations) animation.cancel();
+    findingGroupAnimations = [];
   });
   const le = (t, m) => {
     const h = t.filter((f) => f.status === "running"), w = t.filter((f) => f.status === "paused"), a = t.filter((f) => f.status === "stopping"), v = (/* @__PURE__ */ new Date()).toLocaleTimeString(), c = (f, S) => {
@@ -625,9 +628,14 @@ function ke(s) {
   };
   let Q;
   let findingView = "potential";
+  const openFindingHosts = new Map();
+  const findingHost = (finding) => String(finding.host ?? "").trim().toLowerCase().replace(/\.$/, "") || "Host desconhecido";
   const validationLabel = (status) => status === "confirmed" ? "confirmada" : status === "suspected" ? "possibilidade" : "informativo";
   const se = (t) => {
     const m = z.Findings;
+    const focusedHost = m.contains(document.activeElement) && document.activeElement?.tagName === "SUMMARY" ? document.activeElement.parentElement?.dataset.host : void 0;
+    for (const animation of findingGroupAnimations) animation.cancel();
+    findingGroupAnimations = [];
     m.replaceChildren();
     const confirmed = t.filter((finding) => finding.validationStatus === "confirmed" && finding.severity !== "info");
     const potential = t.filter((finding) => finding.validationStatus !== "confirmed" || finding.severity === "info");
@@ -698,13 +706,40 @@ function ke(s) {
       });
       S.append(form);
     }
-    for (const i of v) {
+    const groups = new Map();
+    for (const finding of v) {
+      const host = findingHost(finding);
+      if (!groups.has(host)) groups.set(host, []);
+      groups.get(host).push(finding);
+    }
+    for (const [index, host] of [...groups.keys()].sort((a, b) => a.localeCompare(b)).entries()) {
+      const items = groups.get(host);
+      const groupKey = `${findingView}:${host}`;
+      const group = o("details", { style: `background:${e.cardAlt};border:1px solid ${e.border};border-radius:10px;margin-bottom:10px;overflow:hidden;` });
+      group.dataset.host = host;
+      group.open = openFindingHosts.get(groupKey) ?? (index === 0 || items.some((item) => item.id === Q));
+      const summary = o("summary", { style: `cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;color:${e.text};font-size:12px;font-weight:700;list-style:none;` }, [
+        o("span", { style: "overflow-wrap:anywhere;min-width:0;font-family:ui-monospace,monospace;" }, [host]),
+        o("span", { style: `flex:none;color:${e.muted};font-size:11px;` }, [`${items.length} achado(s) ${group.open ? "▾" : "▸"}`])
+      ]);
+      group.addEventListener("toggle", () => {
+        openFindingHosts.set(groupKey, group.open);
+        summary.lastChild.textContent = `${items.length} achado(s) ${group.open ? "▾" : "▸"}`;
+      });
+      const cards = o("div", { style: "padding:0 8px 2px;" });
+      summary.addEventListener("click", () => {
+        if (group.open || chartMotionPreference.matches) return;
+        requestAnimationFrame(() => {
+          if (group.isConnected && group.open) findingGroupAnimations.push(animate(cards, { opacity: [0, 1], y: [-4, 0], duration: 180, ease: "out(3)" }));
+        });
+      });
+      for (const i of items) {
       const x = k[i.severity] ?? k.info, C = o("button", {
         type: "button",
         style: `display:block;width:100%;text-align:left;cursor:pointer;background:${Q === i.id ? e.cardAlt : e.card};border:1px solid ${Q === i.id ? x : e.border};border-left:4px solid ${x};border-radius:10px;padding:11px 14px;margin-bottom:9px;`
       });
       C.addEventListener("click", () => {
-        Q = i.id, se(t);
+        Q = i.id, openFindingHosts.set(groupKey, true), se(t);
       }), C.append(
         o("div", { style: "display:flex;gap:9px;align-items:center;margin-bottom:5px;" }, [
           ce(i.severity),
@@ -714,9 +749,15 @@ function ke(s) {
         o("div", { style: `font-size:11.5px;color:${e.muted};font-family:ui-monospace,monospace;` }, [
           `${i.checkID} · ${i.host ?? ""}${i.path ?? ""}`
         ])
-      ), f.append(C);
+      ), cards.append(C);
+      }
+      group.append(summary, cards);
+      f.append(group);
     }
     c.append(f, S), m.append(c);
+    if (focusedHost) f.querySelectorAll("details").forEach((group) => {
+      if (group.dataset.host === focusedHost) group.querySelector("summary")?.focus({ preventScroll: true });
+    });
   };
   let j = [], g;
   const me = [

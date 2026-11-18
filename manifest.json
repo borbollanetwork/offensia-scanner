@@ -1,7 +1,7 @@
 {
   "id": "offensia-scanner",
   "name": "OffensIA Scanner",
-  "version": "2.0.5",
+  "version": "2.0.6",
   "description": "Scoped passive and active web/API scanner with bounded discovery and evidence-focused checks",
   "author": {
     "name": "Renato Borbolla & Eric Evideira Paulo"
