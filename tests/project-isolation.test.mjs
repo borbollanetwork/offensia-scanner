@@ -3,8 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const bundle = await readFile(new URL("../backend/index.js", import.meta.url), "utf8");
-const moduleUrl = `data:text/javascript;base64,${Buffer.from(`${bundle}\nexport { FindingsStore, QueueStore };`).toString("base64")}`;
-const { init, FindingsStore, QueueStore } = await import(moduleUrl);
+const moduleUrl = `data:text/javascript;base64,${Buffer.from(`${bundle}\nexport { FindingsStore, QueueStore, RequestLogStore };`).toString("base64")}`;
+const { init, FindingsStore, QueueStore, RequestLogStore } = await import(moduleUrl);
 
 test("switching Caido projects clears plugin findings from the previous project", async () => {
   const api = new Map();
@@ -27,6 +27,7 @@ test("switching Caido projects clears plugin findings from the previous project"
     name: "Synthetic finding",
     description: "Synthetic data only",
   });
+  RequestLogStore.get().upsert("project-a-scan", { id: 1, method: "GET", host: "project-a.invalid", path: "/probe" });
   assert.equal(api.get("getFindings")().length, 1);
   await onProjectChange(sdk, { getId: () => currentProjectId });
   assert.equal(api.get("getFindings")().length, 1);
@@ -38,6 +39,7 @@ test("switching Caido projects clears plugin findings from the previous project"
   currentProjectId = "project-b";
   await onProjectChange(sdk, { getId: () => currentProjectId });
   assert.deepEqual(api.get("getFindings")(), []);
+  assert.deepEqual(api.get("getRequestLogs")().entries, []);
   assert.equal(passiveCancelCalls, 1);
   assert.equal(QueueStore.get().runnables.size, 0);
 });

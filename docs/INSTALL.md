@@ -4,12 +4,12 @@
 
 É necessário ter o Caido com suporte a instalação de pacotes de plugin e um projeto com scope definido. Este pacote não exige Node.js ou pnpm para ser instalado. A versão mínima compatível do Caido não consta do artefato e não foi testada nesta preparação.
 
-1. Baixe [`offensia-scanner-v2.0.2.zip`](../dist/offensia-scanner-v2.0.2.zip) sem descompactar. A [versão original 2.0.1](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.1) continua disponível.
+1. Baixe [`offensia-scanner-v2.0.3.zip`](../dist/offensia-scanner-v2.0.3.zip) sem descompactar. A [versão original 2.0.1](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.1) continua disponível.
 2. No Caido, abra **Plugins → Install Package** e selecione o arquivo.
 3. Confirme que **OffensIA Scanner** aparece na navegação. Abra **Scan** e revise o perfil antes de qualquer check ativo.
 4. Configure o scope no projeto do Caido. Mantenha fora dele hosts e rotas sem autorização.
 
-O pacote 2.0.2 contém `manifest.json`, `backend/index.js`, `frontend/index.js` e o README atual. O ZIP 2.0.1 em `dist/` permanece byte a byte igual ao arquivo recebido.
+O pacote 2.0.3 contém `manifest.json`, `backend/index.js`, `frontend/index.js`, `THIRD-PARTY-NOTICES.md` e o README atual. O ZIP 2.0.1 em `dist/` permanece byte a byte igual ao arquivo recebido.
 
 ## Perfis
 
@@ -22,7 +22,7 @@ O pacote 2.0.2 contém `manifest.json`, `backend/index.js`, `frontend/index.js` 
 | Try Harder | 8.000 | 75 |
 | Bug Bounty | 10.000 | 100 |
 
-Esses são tetos internos do backend 2.0.2, não previsão do tráfego efetivo. O perfil seleciona agressividade e orçamento; **Threads** controla de 1 a 4 checks simultâneos. Cada check pode enviar múltiplas requests. O backend também define timeout de scan ativo de 30 minutos, de check de 5 minutos e timeout de request configurável. O contador no Dashboard e os Logs ajudam a acompanhar o volume real.
+Esses são tetos internos do backend 2.0.3, não previsão do tráfego efetivo. O perfil seleciona agressividade e orçamento; **Threads** controla de 1 a 4 checks simultâneos. Cada check pode enviar múltiplas requests. O backend também define timeout de scan ativo de 30 minutos, de check de 5 minutos e timeout de request configurável. O contador no Dashboard e os Logs ajudam a acompanhar o volume real.
 
 ## Executar
 
@@ -37,9 +37,11 @@ Com o plugin habilitado, respostas interceptadas em scope passam pelos checks pa
 3. Marque os checks desta execução. Nenhum começa marcado. **Crawling** e **Descoberta por wordlist** são opções separadas, ambas desligadas ao abrir. O botão **Marcar visíveis** não as ativa.
 4. Se necessário, marque **Form Link Attack** e então a opção independente **SQLi em login POST**. Ela também começa desligada.
 5. Clique **Iniciar scan**. Acompanhe **Dashboard** e **Logs**. Use **Pause/Resume** para suspender novas etapas ou **Stop** para cancelar. Requests em voo podem terminar.
-6. Revise os findings no contexto da request original e confirme sinais manualmente.
+6. Revise **Possibilidades · Informativo** no contexto da request original. Se reproduzir uma vulnerabilidade, selecione **Baixa**, **Média**, **Alta** ou **Crítica**, descreva a prova e confirme no painel. Somente então o plugin cria um Finding nativo no Caido. A aba **Vulnerabilidades confirmadas** e o gráfico do Dashboard refletem essa promoção.
 
 O perfil **Passivo** impede o início do scan ativo. O scan ativo inclui apenas checks ativos e passivos selecionados no diálogo. Crawling e wordlist só entram quando marcados explicitamente para aquela execução. O crawler de conteúdo respeita mesma origem, profundidade, scope e orçamento. Os probes opcionais de SQLi em login POST geram até quatro requests por campo com credenciais sintéticas; podem disparar rate limit ou bloqueio.
+
+Os Logs exibem chamadas feitas pelos checks ativos e passivos, incluindo o ID da request salva pelo Caido. A lista carrega 200 itens por vez com **Mostrar mais** até alcançar todo o registro em memória do projeto. A persistência via SDK é solicitada explicitamente. Verifique no seu Caido se essas requests aparecem em **HTTP History**; a documentação do SDK garante visibilidade na aba **Search**, mas não documenta a apresentação em HTTP History para requests enviadas pelo plugin.
 
 ## Diagnóstico
 

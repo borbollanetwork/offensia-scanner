@@ -4,7 +4,7 @@
 
 O arquivo `offensia-scanner-v2.0.1.zip` contém somente `README.md`, `manifest.json`, `backend/index.js` e `frontend/index.js`. Os dois arquivos JavaScript são bundles compilados. O README dentro do ZIP descreve um monorepo TypeScript com `packages/` e um fluxo `pnpm install && pnpm build`, mas esses arquivos não foram incluídos. O ZIP 2.0.1 permanece intacto como baseline.
 
-Para a versão 2.0.2, `frontend/source.js` foi derivado do bundle compilado e passou a ser a entrada do build esbuild. O build incorpora Anime.js, gera `frontend/index.js`, inclui o README e o changelog atualizados na aba **Sobre** e cria o ZIP instalável. O backend continua editado no bundle derivado. As fontes TypeScript originais ainda não estão disponíveis.
+Desde a versão 2.0.2, `frontend/source.js` é derivado do bundle compilado e serve de entrada para o build esbuild. O build incorpora Anime.js, gera `frontend/index.js`, inclui o README e o changelog atualizados na aba **Sobre** e cria o ZIP instalável. O backend continua editado no bundle derivado. As fontes TypeScript originais ainda não estão disponíveis.
 
 ## Construir e testar a candidata
 
@@ -16,7 +16,7 @@ npm test
 npm run build
 ```
 
-O build produz `dist/offensia-scanner-v2.0.2.zip` e `dist/offensia-scanner-documentation-v2.0.2.zip`. O arquivo de plugin contém `manifest.json`, `README.md`, `THIRD-PARTY-NOTICES.md`, `backend/index.js` e `frontend/index.js`. O ZIP original 2.0.1 não é reescrito.
+O build produz `dist/offensia-scanner-v2.0.3.zip` e `dist/offensia-scanner-documentation-v2.0.3.zip`. O arquivo de plugin contém `manifest.json`, `README.md`, `THIRD-PARTY-NOTICES.md`, `backend/index.js` e `frontend/index.js`. O ZIP original 2.0.1 não é reescrito.
 
 ## Conferências disponíveis
 
@@ -26,4 +26,4 @@ Sem instalar o plugin, é possível rodar os testes sintéticos com `npm test`, 
 
 Se a árvore de fontes original aparecer no futuro, compare-a com o ZIP 2.0.1 e integre-a numa branch separada. Não converta comentários de caminho do bundle em afirmação de que as fontes estão disponíveis. Preserve o pacote original como baseline e teste a versão candidata em um projeto Caido de laboratório antes de publicar uma release.
 
-O código derivado ainda é menos fácil de manter que o projeto TypeScript original. Cada alteração funcional exige uma nova versão do manifesto, testes de comportamento, instalação do ZIP gerado e comparação com o baseline. A versão 2.0.2 está em teste; não substitui a release original até a validação no Caido.
+O código derivado ainda é menos fácil de manter que o projeto TypeScript original. Cada alteração funcional exige uma nova versão do manifesto, testes de comportamento, instalação do ZIP gerado e comparação com o baseline. A versão 2.0.3 está em teste; não substitui a release original até a validação no Caido.

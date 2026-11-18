@@ -1,6 +1,6 @@
 # Cobertura registrada
 
-O array `checks` em `backend/index.js` registra **51 checks** na versão 2.0.2. A tabela agrupa IDs reais do bundle; estar registrado não significa ser aplicável a toda request, estar habilitado em toda configuração, ser escolhido para um scan ativo ou ter resultado confirmado.
+O array `checks` em `backend/index.js` registra **51 checks** na versão 2.0.3. A tabela agrupa IDs reais do bundle; estar registrado não significa ser aplicável a toda request, estar habilitado em toda configuração, ser escolhido para um scan ativo ou ter resultado confirmado. Nenhum check do bundle atual marca prova automática com `validationStatus: "confirmed"`; seus sinais permanecem informativos até confirmação manual documentada.
 
 | Grupo | Checks (IDs) |
 | :--- | :--- |

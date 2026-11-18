@@ -405,12 +405,13 @@ function o(s, p = {}, u = []) {
 }
 function ce(s) {
   const p = k[s] ?? k.info;
+  const label = { critical: "Crítica", high: "Alta", medium: "Média", low: "Baixa", info: "Informativo" }[s] ?? s;
   return o(
     "span",
     {
       style: `display:inline-block;padding:2px 9px;border-radius:999px;color:#0b0f17;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:${p};`
     },
-    [s]
+    [label]
   );
 }
 function we(s, p) {
@@ -443,7 +444,7 @@ function ke(s) {
   }, [
     r,
     o("span", { style: `font-size:11px;font-weight:800;letter-spacing:.16em;color:${e.accent};` }, ["OFFENSIA / SECURITY TOOLING"]),
-    o("span", { style: `font-size:10px;color:${e.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, ["v2.0.2"])
+    o("span", { style: `font-size:10px;color:${e.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, ["v2.0.3"])
   ]), I = o("div", { style: "min-width:0;flex:1 1 420px;" }, [
     o("div", { style: "display:inline-flex;align-items:center;gap:7px;margin-bottom:13px;color:#93c5fd;font:700 10px ui-monospace,monospace;letter-spacing:.13em;" }, [
       o("span", { style: `width:6px;height:6px;border-radius:50%;background:${e.green};box-shadow:0 0 9px ${e.green};` }),
@@ -495,7 +496,7 @@ function ke(s) {
   };
   z.Checks.style.maxHeight = "min(62vh, 620px)", z.Checks.style.overflowY = "auto", z.Checks.style.paddingRight = "6px";
   const J = {}, H = (t) => `padding:7px 16px;border:none;cursor:pointer;font-size:12.5px;font-weight:600;border-radius:8px;background:${t ? e.accent : "transparent"};color:${t ? "#0b0f17" : e.muted};transition:all .15s;`, ae = o("div", {
-    style: `display:flex;gap:4px;margin-bottom:16px;background:${e.cardAlt};padding:4px;border-radius:10px;width:fit-content;border:1px solid ${e.border};`
+    style: `display:flex;gap:4px;margin-bottom:16px;background:${e.cardAlt};padding:4px;border-radius:10px;width:fit-content;max-width:100%;box-sizing:border-box;overflow-x:auto;border:1px solid ${e.border};`
   }), te = (t) => {
     L = t;
     for (const m of E)
@@ -509,32 +510,41 @@ function ke(s) {
   p.append(ae);
   const ne = o("div");
   for (const t of E) ne.append(z[t]);
-  p.append(ne), p.append(
-    o("style", {}, ["@keyframes oai-pulse{0%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}100%{opacity:1;transform:scale(1)}}@keyframes oai-scan{0%{transform:translateX(-110%)}100%{transform:translateX(510%)}}"])
-  );
+  p.append(ne);
+  let chartSignature = "";
+  let chartAnimations = [];
+  const chartMotionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  chartMotionPreference.addEventListener("change", () => {
+    if (!chartMotionPreference.matches) return;
+    for (const { animation, bar, width } of chartAnimations) {
+      animation.cancel();
+      bar.style.width = width;
+    }
+    chartAnimations = [];
+  });
   const le = (t, m) => {
-    const h = t.filter((f) => f.status === "running"), w = t.filter((f) => f.status === "paused"), a = t.filter((f) => f.status === "stopping"), n = m.filter((f) => f.status === "running"), v = (/* @__PURE__ */ new Date()).toLocaleTimeString(), c = (f, S) => {
-      $.style.cssText = `width:10px;height:10px;border-radius:50%;background:${f};display:inline-block;flex:none;${S ? "animation:oai-pulse 1s infinite;" : ""}`;
+    const h = t.filter((f) => f.status === "running"), w = t.filter((f) => f.status === "paused"), a = t.filter((f) => f.status === "stopping"), v = (/* @__PURE__ */ new Date()).toLocaleTimeString(), c = (f, S) => {
+      $.style.cssText = `width:10px;height:10px;border-radius:50%;background:${f};display:inline-block;flex:none;`;
     };
     if (h.length > 0) {
       c(e.green, !0);
       const f = h.reduce((d, i) => d + i.checksTotal, 0), S = h.reduce((d, i) => d + i.checksCompleted, 0);
-      b.textContent = n.length > 0 ? `ATIVO + PASSIVO — ${h.length} sessão(ões), ${n.length} tarefa(s)` : `SCAN EXECUTANDO — ${h.length} sessão(ões) ativa(s)`, b.style.color = e.greenText, A.style.borderLeftColor = e.green, A.style.background = "rgba(34,197,94,0.10)", q.textContent = `${S}/${f} checks · ${v}`;
+      b.textContent = `SCAN EXECUTANDO — ${h.length} sessão(ões) ativa(s)`, b.style.color = e.greenText, A.style.borderLeftColor = e.green, A.style.background = "rgba(34,197,94,0.10)", q.textContent = `${S}/${f} checks · ${v}`;
     } else if (a.length > 0)
       c(e.accent, !0), b.textContent = `PARANDO — ${a.length} sessão(ões); aguardando request em curso`, b.style.color = e.accent, A.style.borderLeftColor = e.accent, A.style.background = e.card, q.textContent = v;
     else if (w.length > 0)
       c(e.accent, !1), b.textContent = `SCAN PAUSADO — ${w.length} sessão(ões)`, b.style.color = e.accent, A.style.borderLeftColor = e.accent, A.style.background = e.card, q.textContent = v;
-    else if (n.length > 0)
-      c(e.blue, !0), b.textContent = `PASSIVO EXECUTANDO — ${n.length} tarefa(s)`, b.style.color = e.blueText, A.style.borderLeftColor = e.blue, A.style.background = "rgba(59,130,246,0.10)", q.textContent = v;
     else {
       c(e.faint, !1);
-      const f = t.length > 0 ? t[t.length - 1] : void 0;
-      b.textContent = f ? `SCAN PARADO — última sessão: ${f.status}` : "Idle — nenhum scan executado", b.style.color = e.muted, A.style.borderLeftColor = e.faint, A.style.background = e.card, q.textContent = v;
+      b.textContent = "Nenhum scan ativo em andamento", b.style.color = e.muted, A.style.borderLeftColor = e.faint, A.style.background = e.card, q.textContent = v;
     }
-  }, M = (t) => o("h2", { style: `font-size:13px;font-weight:700;margin:0 0 10px;color:${e.text};text-transform:uppercase;letter-spacing:.04em;` }, [t]), N = (t) => o("div", { style: `color:${e.faint};font-size:13px;padding:18px;text-align:center;border:1px dashed ${e.border};border-radius:10px;` }, [t]), ue = (t, m) => {
+  }, M = (t) => o("h2", { style: `font-size:13px;font-weight:700;margin:0 0 10px;color:${e.text};text-transform:uppercase;letter-spacing:.04em;` }, [t]), N = (t) => o("div", { style: `color:${e.faint};font-size:13px;padding:18px;text-align:center;border:1px dashed ${e.border};border-radius:10px;` }, [t]), ue = (t, findings) => {
     const h = z.Dashboard;
-    h.replaceChildren(), h.append(M("Sessões de Scan Ativo")), t.length === 0 && h.append(N("Nenhuma sessão de scan ativo ainda."));
-    for (const a of [...t].reverse()) {
+    for (const { animation } of chartAnimations) animation.cancel();
+    chartAnimations = [];
+    const active = t.filter((session) => ["running", "paused", "stopping"].includes(session.status));
+    h.replaceChildren(), h.append(M("Scans ativos em andamento")), active.length === 0 && h.append(N("Nenhum scan ativo em andamento."));
+    for (const a of [...active].reverse()) {
       const n = a.checksTotal > 0 ? Math.round(a.checksCompleted / a.checksTotal * 100) : 0, v = a.status === "running" ? e.greenText : a.status === "paused" || a.status === "stopping" ? e.accent : a.status === "completed" ? e.green : a.status === "failed" ? k.high : e.muted, c = o("div", {
         style: `background:${e.card};border:1px solid ${e.border};border-radius:12px;padding:14px 16px;margin-bottom:12px;`
       });
@@ -550,8 +560,7 @@ function ke(s) {
           `${a.requestsTotal} requests · ${a.progress.filter((d) => d.status === "running").length} / ${a.config.concurrentChecks} threads ativas`
         ]),
         o("div", { style: `height:8px;background:${e.cardAlt};border-radius:999px;overflow:hidden;position:relative;` }, [
-          o("div", { style: `height:100%;width:${n}%;background:linear-gradient(90deg,${e.accent},#fb923c);transition:width .4s;border-radius:999px;` }),
-          ...a.status === "running" ? [o("div", { style: "position:absolute;top:0;left:0;width:18%;height:100%;background:linear-gradient(90deg,transparent,rgba(251,146,60,.75),transparent);animation:oai-scan 2.2s linear infinite;" })] : []
+          o("div", { style: `height:100%;width:${n}%;background:linear-gradient(90deg,${e.accent},#fb923c);border-radius:999px;` })
         ])
       ), a.interruptReason === "RequestLimit" && c.append(o("div", { style: `margin-top:10px;color:${e.accent};font-size:12px;` }, ["Scan encerrado no limite de requests configurado."])), a.error && a.interruptReason !== "RequestLimit" && c.append(o("div", {
         style: `margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(248,113,113,.10);border:1px solid rgba(248,113,113,.35);color:${k.high};font-size:12px;overflow-wrap:anywhere;`
@@ -589,45 +598,62 @@ function ke(s) {
       }
       h.append(c);
     }
-    h.append(o("div", { style: "height:18px;" }), M("Fila Passiva"));
-    const w = [...m].reverse().slice(0, 15);
-    if (w.length === 0)
-      h.append(N("Nenhuma tarefa passiva ainda."));
-    else {
-      const a = o("div", { style: `background:${e.card};border:1px solid ${e.border};border-radius:12px;overflow:hidden;` });
-      w.forEach((n, v) => {
-        const c = n.status === "running" ? e.blue : n.status === "completed" ? e.green : n.status === "failed" ? k.high : e.faint;
-        a.append(o("div", {
-          style: `display:flex;align-items:center;gap:10px;padding:9px 14px;${v > 0 ? `border-top:1px solid ${e.border};` : ""}font-size:12px;`
-        }, [
-          o("span", { style: `width:8px;height:8px;border-radius:50%;background:${c};flex:none;` }),
-          o("span", { style: `color:${e.text};font-family:ui-monospace,monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;` }, [`${n.request.method} ${n.request.host}${n.request.path}`]),
-          o("span", { style: `color:${e.muted};` }, [`${n.executedChecks.length} checks`]),
-          o("span", { style: `color:${c};text-transform:uppercase;font-size:10px;font-weight:700;` }, [n.status])
-        ]));
-      }), h.append(a);
+    const confirmed = findings.filter((finding) => finding.validationStatus === "confirmed" && finding.severity !== "info");
+    const levels = ["critical", "high", "medium", "low"];
+    const counts = Object.fromEntries(levels.map((severity) => [severity, confirmed.filter((finding) => finding.severity === severity).length]));
+    const max = Math.max(1, ...Object.values(counts));
+    const chart = o("div", { style: `background:${e.card};border:1px solid ${e.border};border-radius:12px;padding:16px;` });
+    chart.setAttribute("role", "img");
+    chart.setAttribute("aria-label", `Vulnerabilidades confirmadas por severidade: crítica ${counts.critical}, alta ${counts.high}, média ${counts.medium}, baixa ${counts.low}`);
+    const bars = [];
+    for (const severity of levels) {
+      const width = `${counts[severity] / max * 100}%`;
+      const bar = o("div", { style: `height:100%;width:${width};background:${k[severity]};` });
+      bars.push({ bar, width });
+      chart.append(o("div", { style: "display:grid;grid-template-columns:72px minmax(0,1fr) 34px;align-items:center;gap:10px;margin:9px 0;font-size:12px;" }, [
+      o("span", { style: `color:${k[severity]};font-weight:700;text-transform:capitalize;` }, [severity === "critical" ? "Crítica" : severity === "high" ? "Alta" : severity === "medium" ? "Média" : "Baixa"]),
+      o("div", { style: `height:16px;background:${e.cardAlt};border-radius:5px;overflow:hidden;` }, [bar]),
+      o("strong", { style: `text-align:right;color:${e.text};` }, [String(counts[severity])])
+      ]));
     }
+    h.append(o("div", { style: "height:18px;" }), M(`Vulnerabilidades confirmadas (${confirmed.length})`), chart);
+    const currentSignature = JSON.stringify(counts);
+    if (currentSignature !== chartSignature && !chartMotionPreference.matches) {
+      for (const { bar, width } of bars) if (width !== "0%") chartAnimations.push({ bar, width, animation: animate(bar, { width: ["0%", width], duration: 320, ease: "out(3)" }) });
+    }
+    chartSignature = currentSignature;
   };
   let Q;
+  let findingView = "potential";
+  const validationLabel = (status) => status === "confirmed" ? "confirmada" : status === "suspected" ? "possibilidade" : "informativo";
   const se = (t) => {
     const m = z.Findings;
     m.replaceChildren();
-    const h = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
-    for (const i of t) h[i.severity] = (h[i.severity] ?? 0) + 1;
+    const confirmed = t.filter((finding) => finding.validationStatus === "confirmed" && finding.severity !== "info");
+    const potential = t.filter((finding) => finding.validationStatus !== "confirmed" || finding.severity === "info");
+    const shown = findingView === "confirmed" ? confirmed : potential;
     const w = o("div", { style: "display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px;flex-wrap:wrap;" });
-    w.append(M(`Achados do Scanner (${t.length})`));
+    w.append(M("Achados do Scanner"));
     const a = o("button", {
       style: `padding:5px 12px;font-size:11.5px;font-weight:600;border:1px solid ${e.border};border-radius:8px;cursor:pointer;background:${e.cardAlt};color:${e.muted};`
-    }, ["Limpar"]);
-    if (a.addEventListener("click", () => void s.backend.clearFindings()), w.append(a), m.append(w), t.length === 0) {
+    }, ["Limpar painel"]);
+    if (a.addEventListener("click", () => void s.backend.clearFindings().then(() => O())), w.append(a), m.append(w), t.length === 0) {
       m.append(N("Nenhum achado registrado ainda."));
       return;
     }
-    const n = o("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;" });
-    for (const i of ["critical", "high", "medium", "low", "info"])
-      h[i] > 0 && n.append(we(i, h[i]));
-    m.append(n);
-    const v = [...t].sort(
+    const tabs = o("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;" });
+    for (const [id, label, count] of [["potential", "Possibilidades · Informativo", potential.length], ["confirmed", "Vulnerabilidades confirmadas", confirmed.length]]) {
+      const button = o("button", { type: "button", style: `padding:8px 12px;border-radius:8px;border:1px solid ${findingView === id ? e.accent : e.border};background:${findingView === id ? e.cardAlt : e.card};color:${e.text};cursor:pointer;font-size:12px;font-weight:700;` }, [`${label} (${count})`]);
+      button.setAttribute("aria-pressed", String(findingView === id));
+      button.addEventListener("click", () => { findingView = id; Q = void 0; se(t); });
+      tabs.append(button);
+    }
+    m.append(tabs);
+    if (shown.length === 0) {
+      m.append(N(findingView === "confirmed" ? "Nenhuma vulnerabilidade confirmada." : "Nenhuma possibilidade informativa."));
+      return;
+    }
+    const v = [...shown].sort(
       (i, x) => (W[i.severity] ?? 9) - (W[x.severity] ?? 9) || x.detectedAt - i.detectedAt
     ), c = o("div", {
       style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start;"
@@ -637,7 +663,7 @@ function ke(s) {
     d ? S.append(
       o("h3", { style: "margin:0 0 10px;font-size:15px;" }, [d.name]),
       ce(d.severity),
-      o("span", { style: `display:inline-block;margin-left:8px;color:${e.muted};font-size:11px;` }, [`Validação: ${d.validationStatus}`]),
+      o("span", { style: `display:inline-block;margin-left:8px;color:${e.muted};font-size:11px;` }, [`Validação: ${validationLabel(d.validationStatus)}`]),
       o("p", { style: `color:${e.muted};font-size:12px;` }, [
         `${d.checkID} · ${d.host ?? ""}${d.path ?? ""}`
       ]),
@@ -645,6 +671,32 @@ function ke(s) {
         d.description || "Sem detalhes fornecidos pelo check."
       ])
     ) : S.append(N("Selecione um achado para ver o que foi detectado e por quê."));
+    if (d && d.validationStatus !== "confirmed") {
+      const form = o("form", { style: `margin-top:18px;padding-top:14px;border-top:1px solid ${e.border};display:grid;gap:9px;` });
+      form.dataset.offensiaConfirm = "";
+      const severity = o("select", { required: true, style: `padding:9px;background:${e.cardAlt};color:${e.text};border:1px solid ${e.border};border-radius:7px;` });
+      severity.append(o("option", { value: "" }, ["Escolha a criticidade"]));
+      for (const [value, label] of [["low", "Baixa"], ["medium", "Média"], ["high", "Alta"], ["critical", "Crítica"]]) severity.append(o("option", { value }, [label]));
+      const evidence = o("textarea", { required: true, minLength: 15, rows: 4, placeholder: "Descreva a reprodução e a evidência de impacto (mínimo 15 caracteres)", style: `box-sizing:border-box;width:100%;padding:9px;background:${e.cardAlt};color:${e.text};border:1px solid ${e.border};border-radius:7px;font:inherit;resize:vertical;` });
+      const message = o("p", { style: `margin:0;color:${k.high};font-size:11px;` });
+      message.setAttribute("role", "status");
+      const submit = o("button", { type: "submit", style: `padding:9px 12px;border:1px solid ${e.accent};border-radius:7px;background:${e.accent};color:#111721;font-weight:700;cursor:pointer;` }, ["Confirmar vulnerabilidade e enviar ao Caido"]);
+      form.append(o("strong", { style: "font-size:12px;" }, ["Confirmação manual"]), o("label", {}, ["Criticidade", severity]), o("label", {}, ["Prova reproduzida", evidence]), message, submit);
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        submit.disabled = true;
+        message.textContent = "Publicando a vulnerabilidade confirmada…";
+        try {
+          await s.backend.confirmFinding(d.id, severity.value, evidence.value);
+          Q = d.id; findingView = "confirmed";
+          await O(true);
+        } catch (error) {
+          message.textContent = `Não foi possível confirmar: ${error instanceof Error ? error.message : String(error)}`;
+          submit.disabled = false;
+        }
+      });
+      S.append(form);
+    }
     for (const i of v) {
       const x = k[i.severity] ?? k.info, C = o("button", {
         type: "button",
@@ -655,7 +707,7 @@ function ke(s) {
       }), C.append(
         o("div", { style: "display:flex;gap:9px;align-items:center;margin-bottom:5px;" }, [
           ce(i.severity),
-          o("span", { style: `font-size:10px;color:${e.muted};` }, [i.validationStatus]),
+          o("span", { style: `font-size:10px;color:${e.muted};` }, [validationLabel(i.validationStatus)]),
           o("strong", { style: `font-size:13px;color:${e.text};` }, [i.name])
         ]),
         o("div", { style: `font-size:11.5px;color:${e.muted};font-family:ui-monospace,monospace;` }, [
@@ -771,18 +823,19 @@ function ke(s) {
       }), t.append(i);
     };
     v("Ativos", m, k.high), v("Passivos", h, e.blueText);
-  }, ge = (t) => {
+  }, ge = (result) => {
     const m = z.Logs;
+    const logs = result.entries;
     m.replaceChildren(), m.append(M("Tráfego do scan"), o("p", {
       style: `color:${e.muted};font-size:12px;margin:0 0 14px;`
-    }, ["Últimas 200 requests por sessão. A lista mostra método, host, path, status, tamanho e duração; não armazena corpos nem query strings."]));
-    const h = t.flatMap((a) => (a.requestLogs ?? []).map((n) => ({ session: a, log: n }))).sort((a, n) => n.log.at - a.log.at || n.log.id - a.log.id).slice(0, 200);
+    }, [`${result.total} chamadas de checks ativos e passivos neste projeto. Cada linha mostra método, host, path, status, duração e ID salvo no Caido; corpos e query strings não são duplicados neste log.`]));
+    const h = [...logs].sort((a, n) => n.at - a.at || n.id - a.id);
     if (h.length === 0) {
-      m.append(N("Nenhuma request ativa registrada. Inicie um scan e acompanhe os probes aqui."));
+      m.append(N("Nenhuma chamada do plugin registrada neste projeto."));
       return;
     }
     const w = o("div", { style: `background:${e.card};border:1px solid ${e.border};border-radius:12px;overflow:hidden;` });
-    h.forEach(({ session: a, log: n }, v) => {
+    h.forEach((n, v) => {
       const c = n.status === "completed" ? e.greenText : n.status === "failed" ? k.high : e.accent, f = o("div", { style: `padding:10px 14px;${v ? `border-top:1px solid ${e.border};` : ""}` });
       f.append(
         o("div", { style: "display:flex;align-items:center;gap:9px;flex-wrap:wrap;" }, [
@@ -793,10 +846,15 @@ function ke(s) {
           ])
         ]),
         o("div", { style: `color:${e.faint};font-size:10.5px;margin-top:4px;` }, [
-          `${new Date(n.at).toLocaleTimeString()} · ${a.id} · ${n.checkID}` + (n.status === "completed" ? ` · ${n.responseBytes ?? 0} bytes · ${n.durationMs ?? 0} ms` : n.durationMs !== void 0 ? ` · ${n.durationMs} ms` : "")
+          `${new Date(n.at).toLocaleTimeString()} · ${n.sessionID} · ${n.checkID}` + (n.requestID ? ` · Caido #${n.requestID}` : "") + (n.status === "completed" ? ` · ${n.responseBytes ?? 0} bytes · ${n.durationMs ?? 0} ms` : n.durationMs !== void 0 ? ` · ${n.durationMs} ms` : "")
         ])
       ), w.append(f);
     }), m.append(w);
+    if (h.length < result.total) {
+      const more = o("button", { type: "button", style: `display:block;margin:14px auto;padding:8px 14px;border:1px solid ${e.border};border-radius:8px;background:${e.cardAlt};color:${e.text};cursor:pointer;` }, [`Mostrar mais (${h.length}/${result.total})`]);
+      more.addEventListener("click", () => { visibleLogs += 200; O(); });
+      m.append(more);
+    }
   };
   (async () => {
     try {
@@ -806,14 +864,16 @@ function ke(s) {
     }
   })();
   let K = 0;
-  const O = async () => {
+  let visibleLogs = 200;
+  const O = async (force = false) => {
     try {
-      const [t, m, h] = await Promise.all([
+      const [t, m, h, logs] = await Promise.all([
         s.backend.getScanSessions(),
         s.backend.getQueueTasks(),
-        s.backend.getFindings()
+        s.backend.getFindings(),
+        L === "Logs" ? s.backend.getRequestLogs(visibleLogs) : Promise.resolve({ total: 0, entries: [] })
       ]);
-      le(t, m), K = 0, L === "Dashboard" && ue(t, m), L === "Findings" && se(h), L === "Logs" && ge(t);
+      le(t, m), K = 0, L === "Dashboard" && ue(t, h), L === "Findings" && (force || !document.activeElement?.closest?.("[data-offensia-confirm]")) && se(h), L === "Logs" && ge(logs);
     } catch {
       K += 1, K >= 3 && (b.textContent = "Sem conexão com o backend do OffensIA", b.style.color = k.high, A.style.borderLeftColor = k.high, q.textContent = "Aguardando reconexão");
     }
