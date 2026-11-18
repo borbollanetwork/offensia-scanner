@@ -21,4 +21,4 @@ O [boletim da Red Hat para Java4Shell](https://access.redhat.com/security/vulner
 
 ## Verificação e limite
 
-Os testes sintéticos exercitam os dois checks passivos, opt-in da PoC de Spring4Shell e regras de publicação de Findings. Eles não atestam exploração real, taxa de falsos positivos ou compatibilidade com todos os servidores. O pacote continua em teste até validação numa instância Caido e laboratório controlado. As fontes TypeScript do monorepo referidas pelo PR não foram entregues neste repositório; o backend continua um bundle derivado.
+Os testes sintéticos exercitam os dois checks passivos, opt-in da PoC de Spring4Shell e regras de publicação de Findings. Na versão 2.0.8, uma prova adicional em laboratório local descartável confirmou o marcador JSP em Spring WebMVC 5.3.17/Tomcat 8.5.77/JDK 11. Ela não atesta taxa de falsos positivos ou compatibilidade com todos os servidores. O pacote continua em teste até validação numa instância Caido. As fontes TypeScript do monorepo referidas pelo PR não foram entregues neste repositório; o backend continua um bundle derivado.
