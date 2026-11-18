@@ -1,0 +1,337 @@
+import { createRegistry } from "engine";
+import { createPrefixedRandomId, ScanAggressivity, type ScanConfig, type StoredFinding, type UserConfigScanMode } from "shared";
+
+import { ChecksStore } from "../stores/checks";
+import { ConfigStore } from "../stores/config";
+import { FindingsStore } from "../stores/findings";
+import { ScannerStore } from "../stores/scanner";
+import { QueueStore } from "../stores/queue";
+import { CoverageStore } from "../stores/coverage";
+import { getSDK } from "../sdk";
+import { validationStatusFor } from "../utils/validation";
+
+export function scanBudgetForProfile(profile: UserConfigScanMode) {
+  switch (profile) {
+    case "light": return { maxRequests: 600, maxDiscoveredTargets: 5 };
+    case "medium": return { maxRequests: 2500, maxDiscoveredTargets: 20 };
+    case "aggressive": return { maxRequests: 5000, maxDiscoveredTargets: 50 };
+    case "try-harder": return { maxRequests: 8000, maxDiscoveredTargets: 75 };
+    case "bug-bounty": return { maxRequests: 10000, maxDiscoveredTargets: 100 };
+    case "passive": return { maxRequests: 0, maxDiscoveredTargets: 0 };
+  }
+}
+
+export function apiGetChecks() {
+  return ChecksStore.get().getMetadata();
+}
+
+export function apiGetUserConfig() {
+  return ConfigStore.get().getUserConfig();
+}
+
+export function apiGetCoverage() {
+  const coverage = CoverageStore.get();
+  return ChecksStore.get().getMetadata().map((check) => {
+    const cell = coverage.get(check.id);
+    return {
+      surface: check.id,
+      checkID: check.id,
+      status: cell?.status ?? ("not_tested" as const),
+      ...(cell ? {
+        confidence: cell.confidence,
+        evidenceRequestID: cell.evidenceRequestID,
+        revisitWhen: cell.revisitWhen,
+        stale: cell.stale,
+      } : {}),
+    };
+  });
+}
+
+export function apiUpdateUserConfig(_sdk: unknown, config: unknown) {
+  const updated = ConfigStore.get().updateUserConfig(config as never);
+  CoverageStore.get().markAllStale("configuration_changed");
+  return updated;
+}
+
+export function apiGetQueueTasks() {
+  return QueueStore.get().getTasks();
+}
+
+export function apiGetQueueTask(_sdk: unknown, id: string) {
+  return QueueStore.get().getTask(id);
+}
+
+export function apiClearQueueTasks() {
+  QueueStore.get().clearTasks();
+}
+
+export function apiGetScanSessions() {
+  return ScannerStore.get().getSessions();
+}
+
+export function apiGetScanSession(_sdk: unknown, id: string) {
+  return ScannerStore.get().getSession(id);
+}
+
+export function apiGetFindings(): StoredFinding[] {
+  return FindingsStore.get().getAll();
+}
+
+export function apiClearFindings(): void {
+  FindingsStore.get().clear();
+}
+
+export async function apiStartActiveScan(
+  _sdk: unknown,
+  requestIDs: string[],
+) {
+  const sdk = getSDK();
+  const configStore = ConfigStore.get();
+  const checksStore = ChecksStore.get();
+  const scannerStore = ScannerStore.get();
+  const findingsStore = FindingsStore.get();
+
+  const userConfig = configStore.getUserConfig();
+  if (userConfig.scanMode === "passive") {
+    throw new Error("Passive profile selected; active scan is disabled");
+  }
+  if (requestIDs.length === 0) throw new Error("No requests selected for active scan");
+  for (const id of requestIDs) {
+    const entry = await sdk.requests.get(id);
+    if (!entry || !sdk.requests.inScope(entry.request)) {
+      throw new Error(`Active scan blocked: request ${id} is missing or outside Caido scope`);
+    }
+  }
+  const activeChecks = checksStore.select({ type: "active", overrides: userConfig.activeOverrides });
+  const passiveChecks = checksStore.select({ type: "passive", overrides: userConfig.passive.overrides });
+  const allChecks = [...activeChecks, ...passiveChecks];
+  const budget = scanBudgetForProfile(userConfig.scanMode);
+
+  const registry = createRegistry();
+  for (const check of allChecks) {
+    registry.register(check);
+  }
+
+  const config: ScanConfig = {
+    aggressivity: userConfig.scanMode === "light" ? ScanAggressivity.LOW
+      : userConfig.scanMode === "medium" ? ScanAggressivity.MEDIUM : ScanAggressivity.HIGH,
+    profile: userConfig.scanMode,
+    scopeIDs: [],
+    concurrentChecks: userConfig.defaults.concurrentChecks,
+    maxRequests: budget.maxRequests,
+    maxDiscoveredTargets: budget.maxDiscoveredTargets,
+    allowLoginSqlProbes: userConfig.defaults.allowLoginSqlProbes,
+    concurrentRequests: userConfig.defaults.concurrentRequests,
+    concurrentTargets: userConfig.defaults.concurrentTargets,
+    requestsDelayMs: userConfig.defaults.requestsDelayMs,
+    scanTimeout: 30 * 60,
+    checkTimeout: 5 * 60,
+    requestTimeout: userConfig.requestTimeout,
+    motor: userConfig.motor,
+    severities: ["info", "low", "medium", "high", "critical"],
+  };
+
+  const runnable = registry.create(sdk, config);
+  const sessionId = createPrefixedRandomId("ascan-");
+
+  scannerStore.addSession({
+    id: sessionId,
+    status: "running",
+    config,
+    requestIDs,
+    discoveredTargets: 0,
+    findings: [],
+    checksTotal: allChecks.length * requestIDs.length,
+    checksCompleted: 0,
+    progress: [],
+    requestLogs: [],
+    requestsTotal: 0,
+    startedAt: Date.now(),
+  });
+  scannerStore.addRunnable(sessionId, runnable);
+
+  runnable.on("scan:request-log", (entry) => {
+    const session = scannerStore.getSession(sessionId);
+    if (!session) return;
+    const index = session.requestLogs.findIndex((item) => item.id === entry.id);
+    if (index >= 0) session.requestLogs[index] = entry;
+    else {
+      session.requestLogs.push(entry);
+      session.requestsTotal += 1;
+      if (session.requestLogs.length > 200) session.requestLogs.shift();
+    }
+  });
+
+  runnable.on("scan:target-discovered", ({ checksTotal }) => {
+    const session = scannerStore.getSession(sessionId);
+    if (!session) return;
+    session.discoveredTargets = (session.discoveredTargets ?? 0) + 1;
+    session.checksTotal += checksTotal;
+  });
+
+  runnable.on("scan:check-started", ({ checkID, targetRequestID }) => {
+    const session = scannerStore.getSession(sessionId);
+    if (!session) return;
+    session.progress.push({
+      checkID,
+      targetRequestID,
+      status: "running",
+      findings: 0,
+      requestsSent: 0,
+    });
+  });
+
+  runnable.on("scan:check-progress", ({ checkID, targetRequestID, stepName, requestsSent }) => {
+    const session = scannerStore.getSession(sessionId);
+    const entry = session?.progress.find(
+      (p) => p.checkID === checkID && p.targetRequestID === targetRequestID && p.status === "running",
+    );
+    if (entry) {
+      entry.stepName = stepName;
+      entry.requestsSent = requestsSent;
+    }
+  });
+
+  runnable.on("scan:check-skipped", () => {
+    const session = scannerStore.getSession(sessionId);
+    if (session) session.checksCompleted += 1;
+  });
+
+  runnable.on("scan:check-finished", ({ checkID, targetRequestID }) => {
+    const completion = checksStore.getMetadata().find((check) => check.id === checkID)?.completionCoverage;
+    CoverageStore.get().recordCompletion(checkID, targetRequestID, completion);
+    const session = scannerStore.getSession(sessionId);
+    if (!session) return;
+    const entry = session.progress.find(
+      (p) => p.checkID === checkID && p.targetRequestID === targetRequestID,
+    );
+    if (entry) entry.status = "completed";
+    session.checksCompleted += 1;
+  });
+
+  runnable.on("scan:check-failed", ({ checkID, targetRequestID, errorMessage }) => {
+    CoverageStore.get().recordFailure(checkID, targetRequestID);
+    const session = scannerStore.getSession(sessionId);
+    if (!session) return;
+    const entry = session.progress.find(
+      (p) => p.checkID === checkID && p.targetRequestID === targetRequestID,
+    );
+    if (entry) {
+      entry.status = "failed";
+      entry.errorMessage = errorMessage;
+    } else session.progress.push({ checkID, targetRequestID, status: "failed", findings: 0, errorMessage });
+    session.checksCompleted += 1;
+  });
+
+  runnable.on("scan:finding", async ({ finding, checkID, targetRequestID }) => {
+    CoverageStore.get().recordFinding(checkID, targetRequestID, finding.validationStatus);
+    const session = scannerStore.getSession(sessionId);
+    if (session) {
+      session.findings.push(finding);
+      const entry = session.progress.find(
+        (p) => p.checkID === checkID && p.targetRequestID === targetRequestID,
+      );
+      if (entry) entry.findings += 1;
+    }
+
+    const reqResp = await sdk.requests.get(finding.correlation.requestID);
+    if (!reqResp) return;
+
+    const stored: StoredFinding = {
+      id: createPrefixedRandomId("find-"),
+      name: finding.name,
+      description: finding.description,
+      severity: finding.severity,
+      validationStatus: validationStatusFor(finding),
+      checkID,
+      sessionID: sessionId,
+      requestID: finding.correlation.requestID,
+      host: reqResp.request.getHost(),
+      path: reqResp.request.getPath(),
+      detectedAt: Date.now(),
+    };
+    const isNew = findingsStore.add(stored);
+    if (!isNew) return;
+
+    const wrappedDescription = `Severity: \`${finding.severity.toUpperCase()}\`. Validation: \`${stored.validationStatus}\`. Check: \`${checkID}\`.\n\n${finding.description}`;
+
+    sdk.findings.create({
+      reporter: "OffensIA Scanner: Active",
+      request: reqResp.request,
+      title: finding.name,
+      description: wrappedDescription,
+    });
+  });
+
+  void runnable.run(requestIDs).then((result) => {
+    const session = scannerStore.getSession(sessionId);
+    if (!session) return;
+    if (session.status === "stopping") {
+      session.status = "cancelled";
+      session.finishedAt = Date.now();
+      return;
+    }
+    switch (result.kind) {
+      case "Finished":
+        session.status = "completed";
+        session.finishedAt = Date.now();
+        break;
+      case "Interrupted":
+        session.status = result.reason === "RequestLimit" ? "completed" : "cancelled";
+        session.interruptReason = result.reason;
+        if (result.reason === "RequestLimit") session.error = "Limite de requests atingido";
+        session.finishedAt = Date.now();
+        break;
+      case "Error":
+        session.status = "failed";
+        session.error = result.error;
+        session.finishedAt = Date.now();
+        sdk.console.error(`OffensIA scan ${sessionId} failed: ${result.error}`);
+        break;
+    }
+  }).catch((error: unknown) => {
+    const session = scannerStore.getSession(sessionId);
+    if (!session) return;
+    session.status = "failed";
+    session.error = error instanceof Error ? error.message : String(error);
+    session.finishedAt = Date.now();
+    sdk.console.error(`OffensIA scan ${sessionId} failed: ${session.error}`);
+  });
+
+  return sessionId;
+}
+
+export async function apiCancelScanSession(_sdk: unknown, id: string) {
+  const store = ScannerStore.get();
+  const session = store.getSession(id);
+  if (!session || (session.status !== "running" && session.status !== "paused")) return;
+  session.status = "stopping";
+  const runnable = store.getRunnable(id);
+  await runnable?.cancel("Cancelled");
+}
+
+export function apiPauseScanSession(_sdk: unknown, id: string) {
+  const store = ScannerStore.get();
+  const session = store.getSession(id);
+  if (!session || session.status !== "running") return;
+  store.getRunnable(id)?.pause();
+  session.status = "paused";
+}
+
+export function apiResumeScanSession(_sdk: unknown, id: string) {
+  const store = ScannerStore.get();
+  const session = store.getSession(id);
+  if (!session || session.status !== "paused") return;
+  store.getRunnable(id)?.resume();
+  session.status = "running";
+}
+
+export async function apiDeleteScanSession(_sdk: unknown, id: string) {
+  const store = ScannerStore.get();
+  const session = store.getSession(id);
+  if (!session) return;
+  if (session.status === "running" || session.status === "paused" || session.status === "stopping") {
+    await store.getRunnable(id)?.cancel("Cancelled");
+  }
+  store.deleteSession(id);
+}
