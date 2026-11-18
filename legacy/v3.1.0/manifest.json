@@ -1,0 +1,30 @@
+{
+  "id": "offensia-scanner",
+  "name": "OffensIA Scanner",
+  "version": "3.1.0",
+  "description": "Scoped passive and active web/API scanner with bounded discovery and evidence-focused checks",
+  "author": {
+    "name": "Renato Borbolla",
+    "email": "borbolla@simulacaoadversarial.com",
+    "url": "https://renatoborbolla.com"
+  },
+  "links": {},
+  "plugins": [
+    {
+      "id": "backend",
+      "kind": "backend",
+      "name": "backend",
+      "entrypoint": "backend/index.js",
+      "runtime": "javascript"
+    },
+    {
+      "id": "frontend",
+      "kind": "frontend",
+      "name": "frontend",
+      "entrypoint": "frontend/index.js",
+      "backend": {
+        "id": "backend"
+      }
+    }
+  ]
+}

@@ -8,4 +8,4 @@ Este repositório parte de um pacote Caido compilado. Antes de propor uma mudan�
 4. Atualize o guia pertinente e o histórico quando o comportamento mudar.
 5. Preserve no manifesto a autoria original de Renato Borbolla; identifique contribuições separadamente.
 
-Não há pipeline de build ou testes do projeto original neste pacote. Uma futura importação das fontes deve trazer lockfile, comandos reproduzíveis, testes e conferência do ZIP gerado. Não publique uma nova versão apenas por editar o bundle sem testar instalação e comportamento controlado no Caido.
+As fontes TypeScript originais não estão no ZIP. Este repositório agora inclui `frontend/source.js` derivado do bundle, um build com lockfile e testes sintéticos: use `npm ci`, `npm test` e `npm run build`. O backend ainda é editado no bundle derivado. Não publique uma nova versão apenas por editar o bundle sem testar instalação e comportamento controlado no Caido.

@@ -2,6 +2,7 @@ README.package-original.md
 .DS_Store
 Thumbs.db
 node_modules/
+.npm/
 .env
 .env.*
 !.env.example

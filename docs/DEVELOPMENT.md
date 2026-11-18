@@ -2,16 +2,28 @@
 
 ## Estado recebido
 
-O arquivo `offensia-scanner-v2.0.1.zip` contém somente `README.md`, `manifest.json`, `backend/index.js` e `frontend/index.js`. Os dois arquivos JavaScript são bundles compilados. O README dentro do ZIP descreve um monorepo TypeScript com `packages/` e um fluxo `pnpm install && pnpm build`, mas esses arquivos não foram incluídos. Ele é preservado dentro do ZIP original, não como instrução de build deste repositório.
+O arquivo `offensia-scanner-v2.0.1.zip` contém somente `README.md`, `manifest.json`, `backend/index.js` e `frontend/index.js`. Os dois arquivos JavaScript são bundles compilados. O README dentro do ZIP descreve um monorepo TypeScript com `packages/` e um fluxo `pnpm install && pnpm build`, mas esses arquivos não foram incluídos. O ZIP 2.0.1 permanece intacto como baseline.
 
-O README da raiz e os guias em `docs/` documentam o pacote real. Nenhum arquivo do ZIP foi modificado durante a criação do repositório. O texto da aba **Sobre** está embutido no bundle do frontend, portanto editar o README da raiz não muda essa aba na versão instalada.
+Desde a versão 2.0.2, `frontend/source.js` é derivado do bundle compilado e serve de entrada para o build esbuild. O build incorpora Anime.js, gera `frontend/index.js`, inclui o README e o changelog atualizados na aba **Sobre** e cria o ZIP instalável. O backend continua editado no bundle derivado. As fontes TypeScript originais ainda não estão disponíveis.
+
+## Construir e testar a candidata
+
+Requisitos: Node.js 20 ou superior e npm. Validado localmente em Node.js 24.
+
+```sh
+npm ci
+npm test
+npm run build
+```
+
+O build produz `dist/offensia-scanner-v2.0.5.zip` e `dist/offensia-scanner-documentation-v2.0.5.zip`. O arquivo de plugin contém `manifest.json`, `README.md`, `THIRD-PARTY-NOTICES.md`, `backend/index.js` e `frontend/index.js`. O ZIP original 2.0.1 não é reescrito.
 
 ## Conferências disponíveis
 
-Sem instalar o plugin, é possível conferir a sintaxe JavaScript com `node --check backend/index.js` e `node --check frontend/index.js`, inspecionar o `manifest.json` e comparar hashes do ZIP com o arquivo recebido. Isso não valida a API do Caido, a interface, os checks nem compatibilidade da versão.
+Sem instalar o plugin, é possível rodar os testes sintéticos com `npm test`, conferir a sintaxe com `node --check backend/index.js` e `node --check frontend/index.js`, inspecionar o `manifest.json` e comparar hashes do ZIP original com o arquivo recebido. A interface pode ser exercitada em `tests/ui-harness.html` com SDK falso, sem enviar tráfego. Isso não valida a API do Caido, todos os checks nem compatibilidade da versão.
 
 ## Caminho para manutenção
 
-Para editar e melhorar com segurança, recupere a árvore de fontes original (incluindo `package.json`, lockfile, `caido.config.ts`, pacotes, testes e licença se houver) do autor ou de um checkout confiável. Coloque-a em uma branch separada, compare a versão gerada com o pacote 2.0.1, fixe o processo de build e teste em um projeto Caido de laboratório. Preserve o pacote original como baseline. Não converta comentários de caminho do bundle em afirmação de que as fontes estão disponíveis.
+Se a árvore de fontes original aparecer no futuro, compare-a com o ZIP 2.0.1 e integre-a numa branch separada. Não converta comentários de caminho do bundle em afirmação de que as fontes estão disponíveis. Preserve o pacote original como baseline e teste a versão candidata em um projeto Caido de laboratório antes de publicar uma release.
 
-Se as fontes não puderem ser recuperadas, mudanças diretas nos bundles são possíveis tecnicamente, mas difíceis de revisar e reconstruir. Cada alteração exige uma nova versão do manifesto, instalação do ZIP gerado, testes de comportamento e comparação com o baseline. Esse trabalho não foi iniciado aqui.
+O código derivado ainda é menos fácil de manter que o projeto TypeScript original. Cada alteração funcional exige uma nova versão do manifesto, testes de comportamento, instalação do ZIP gerado e comparação com o baseline. A versão 2.0.5 está em teste; não substitui a release original até a validação no Caido.

@@ -13,6 +13,7 @@
 - `text4shell` (CVE-2022-42889): confirmação via callback OOB benigno (`${url:...}`, sem `${script:...}`). `spring4shell` (CVE-2022-22965): diferencial de status 400 na ligação `class.module.classLoader`, sem escrever webshell.
 - `rce-recon`: sobre injeção de comando com eco in-band, executa apenas reconhecimento read-only (hostname, IP interno/externo, diretórios) entre marcadores; nenhuma escrita.
 - Reescreve `log4shell` de `ldap://127.0.0.1` para callback OOB real de JNDI em parâmetros e headers (CRITICAL/validated), com assinatura in-band como candidato HIGH/suspected.
+- Consolida a estabilização do runtime QuickJS do Caido: backend sem builtins Node, sockets crus e navegador headless neutralizados, utilitários puro-JS de bytes/criptografia.
 - Documento de pesquisa em `docs/RCE-ENGINE-CVE-RESEARCH.md`. 168 testes, typecheck e bundle sem builtins Node. Atualiza manifest e documentação para 3.1.0.
 
 ## 3.0.4 — 2026-11-18
@@ -63,11 +64,21 @@
 - Amplia o radar e adiciona detalhes visuais de descoberta, validação e evidência.
 - Inclui a marca original do Caido no rodapé do banner, com identificação de plugin comunitário.
 - Ajusta a grade do banner para larguras menores.
+- Dashboard mostra apenas sessões ativas em andamento e um gráfico de vulnerabilidades confirmadas por severidade.
+- Findings separa possibilidades informativas de vulnerabilidades confirmadas. Confirmação manual exige criticidade e descrição da reprodução; somente confirmadas são publicadas nos Findings nativos do Caido.
+- Logs registra chamadas dos checks ativos e passivos, com paginação e ID da request; o envio solicita persistência no banco do Caido.
+- Teste isolado no Caido 0.59.1: a request gerada pelo check apareceu em **Search** ao habilitar a origem **Plugin**, mas não em **HTTP History**. A interface de Logs agora indica esse caminho.
+- Checks podem marcar uma prova automática com `validationStatus: "confirmed"`; o bundle recebido não possui tal marcação, portanto seus achados começam informativos até validação manual.
 
 ## 2.0.2 — 2026-11-16
 
 - Redesenha o banner com radar animado, pontos de sinal e etapas de descoberta, validação e evidência.
 - Adiciona suporte a `prefers-reduced-motion` para desativar a animação do radar.
+- Exige seleção explícita de checks antes de cada scan ativo; seleção vazia não inicia tráfego.
+- Separa crawling e descoberta por wordlist em opções independentes, desligadas ao abrir o diálogo.
+- Move o opt-in de probes SQLi em login POST para cada execução.
+- Isola findings por troca de projeto, cancela checks passivos em andamento e ignora resultados tardios de scans do projeto anterior.
+- Adiciona build reproduzível do frontend a partir do bundle recebido, com Anime.js e testes sintéticos sem tráfego de scanner.
 
 ## 2.0.1 — 2026-11-16
 
@@ -75,6 +86,8 @@
 - Preserva valores literais em blocos Markdown mesmo quando contêm crases.
 - Detecta streams Java em Base64 URL-encoded e hex, validando magic bytes e token inicial do stream.
 - Revisa estaticamente `JavaDeserializationTools-main.zip`; seus JARs são ponteiros Git LFS. Nenhum gerador de gadget é executado ou empacotado.
+
+As entradas de 2.0.1 descrevem o pacote recebido e seu README original. Não há fontes, testes ou tags anteriores neste arquivo para validar todo o histórico de versões citado no material original. As versões 2.0.2 e 2.0.3 são derivadas do bundle recebido. A validação instalada de 2.0.3 foi limitada a um projeto temporário local, um check ativo e uma request gerada pelo plugin; não valida os demais checks nem o comportamento em alvos reais.
 
 ## 1.7.0 — 2026-11-16
 
