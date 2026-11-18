@@ -889,11 +889,21 @@ var QueueStore = class _QueueStore {
 var NEGATIVE_REVISIT = ["deploy", "commit", "parser_changes", "guard_changes", "identity_or_scope_changes"];
 var SUSPECTED_REVISIT = ["new_evidence", "retry_after_environment_change"];
 var VALIDATED_REVISIT = ["deploy", "commit", "guard_changes", "parser_changes"];
+var INCONCLUSIVE_REVISIT = ["new_evidence", "retry_after_environment_change", "configuration_changed"];
+var NOT_APPLICABLE_REVISIT = ["identity_or_scope_changes"];
 function rank(status) {
-  if (status === "validated") return 3;
-  if (status === "suspected") return 2;
+  if (status === "validated") return 4;
+  if (status === "suspected") return 3;
+  if (status === "inconclusive") return 2;
   if (status === "tested_negative") return 1;
   return 0;
+}
+function revisitFor(status) {
+  if (status === "validated") return [...VALIDATED_REVISIT];
+  if (status === "suspected") return [...SUSPECTED_REVISIT];
+  if (status === "inconclusive") return [...INCONCLUSIVE_REVISIT];
+  if (status === "not-applicable") return [...NOT_APPLICABLE_REVISIT];
+  return [...NEGATIVE_REVISIT];
 }
 var CoverageStore = class _CoverageStore {
   static instance;
@@ -921,7 +931,7 @@ var CoverageStore = class _CoverageStore {
     cells.set(checkID, {
       status,
       evidenceRequestID: targetRequestID,
-      revisitWhen: status === "validated" ? [...VALIDATED_REVISIT] : status === "suspected" ? [...SUSPECTED_REVISIT] : [...NEGATIVE_REVISIT],
+      revisitWhen: revisitFor(status),
       stale: false,
       confidence: status === "validated" ? "high" : status === "suspected" ? "medium" : "low"
     });
@@ -929,8 +939,15 @@ var CoverageStore = class _CoverageStore {
   recordNegative(checkID, targetRequestID) {
     this.record(checkID, "tested_negative", targetRequestID);
   }
+  recordCompletion(checkID, targetRequestID, status = "tested_negative") {
+    this.record(checkID, status, targetRequestID);
+  }
   recordFinding(checkID, targetRequestID, status) {
-    this.record(checkID, status === "validated" || status === "exploitable" ? "validated" : "suspected", targetRequestID);
+    this.record(
+      checkID,
+      status === "validated" || status === "exploitable" ? "validated" : status === "inconclusive" ? "inconclusive" : "suspected",
+      targetRequestID
+    );
   }
   recordFailure(checkID, targetRequestID) {
     this.record(checkID, "suspected", targetRequestID);
@@ -1131,7 +1148,8 @@ async function apiStartActiveScan(_sdk, requestIDs) {
     if (session) session.checksCompleted += 1;
   });
   runnable.on("scan:check-finished", ({ checkID, targetRequestID }) => {
-    CoverageStore.get().recordNegative(checkID, targetRequestID);
+    const completion = checksStore.getMetadata().find((check) => check.id === checkID)?.completionCoverage;
+    CoverageStore.get().recordCompletion(checkID, targetRequestID, completion);
     const session = scannerStore.getSession(sessionId);
     if (!session) return;
     const entry = session.progress.find(
@@ -10672,8 +10690,10 @@ var nginx2rootDetection = defineCheck(({ step }) => {
     const match = /nginx\/(\d+\.\d+\.\d+)/i.exec(server);
     if (match === null) return done({ state });
     const version = match[1];
-    const inRange = compareVersions(version, NGINX2ROOT.introduced) >= 0 && compareVersions(version, NGINX2ROOT.lastAffected) <= 0;
-    if (!inRange) return done({ state });
+    const introduced = compareVersions(version, NGINX2ROOT.introduced) >= 0;
+    const mainlineFixed = compareVersions(version, NGINX2ROOT.fixed) >= 0;
+    const stableBackportFixed = /^1\.30\./.test(version) && compareVersions(version, "1.30.7") >= 0;
+    if (!introduced || mainlineFixed || stableBackportFixed) return done({ state });
     const h2 = (context.target.response?.getHeader("x-firefox-spdy")?.[0] ?? "").length > 0;
     const altSvc = context.target.response?.getHeader("alt-svc")?.[0] ?? "";
     const h3Hint = /h3/i.test(altSvc);
@@ -10688,7 +10708,7 @@ ${NGINX2ROOT.cves}
 
 **Why this is a candidate, not a confirmation:** distributions backport fixes without changing the version string, and this plugin does **not** send the corruption payloads (the only active trigger crashes nginx \u2014 a destructive DoS).
 
-**Confirm locally:** \`nginx -v\` / \`nginx -V\`; verify against the distro security advisory. **Mitigation:** upgrade to ${NGINX2ROOT.fixed} and restart (reload does not replace the binary); disabling HTTP/2 blocks CVE-2026-123007 and CVE-2026-123633 only.`,
+**Confirm locally:** \`nginx -v\` / \`nginx -V\`; verify against the distro security advisory. **Mitigation:** upgrade to ${NGINX2ROOT.fixed} (or the 1.30.x stable backport \u2265 1.30.7) and restart (reload does not replace the binary); disabling HTTP/2 blocks CVE-2026-123007 and CVE-2026-123633 only.`,
       severity: Severity.MEDIUM,
       validationStatus: "suspected",
       correlation: { requestID: context.target.request.getId(), locations: [] }
@@ -11038,6 +11058,10 @@ async function init(sdk) {
         queueStore.updateTaskStatus(passiveTaskID, "running");
         runnable.on("scan:check-started", ({ checkID }) => {
           queueStore.addExecutedCheck(passiveTaskID, checkID);
+        });
+        runnable.on("scan:check-finished", ({ checkID, targetRequestID }) => {
+          const completion = checksStore.getMetadata().find((check) => check.id === checkID)?.completionCoverage;
+          CoverageStore.get().recordCompletion(checkID, targetRequestID, completion);
         });
         runnable.on("scan:finding", async ({ finding, checkID }) => {
           CoverageStore.get().recordFinding(checkID, request.getId(), finding.validationStatus);

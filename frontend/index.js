@@ -186,6 +186,15 @@ Install the resulting \`dist/plugin_package.zip\` in Caido via Plugins → Insta
 > Only run active checks against targets you are authorized to test.
 `, Te = `# Changelog
 
+## 3.1.0 — 2026-11-18
+
+- Adiciona motor de RCE alta/crítica com política dividida por classe de vulnerabilidade: CVEs de injeção recebem validação ativa benigna; CVEs de corrupção de memória recebem somente detecção (sem trigger, para não causar DoS destrutivo).
+- \`java4shell-detection\` (CVE-2026-114938, heap overflow do Base64 AVX-512 do OpenJDK): fingerprint passivo de stack JVM; detecção-só, nunca explora. \`nginx2root-detection\` (cluster CVE-2026-123007, Xint Nov/2026): faixa de versão do banner \`Server\` 1.9.5–1.31.8 (corrigido em 1.31.9); detecção-só.
+- \`text4shell\` (CVE-2022-42889): confirmação via callback OOB benigno (\`\${url:...}\`, sem \`\${script:...}\`). \`spring4shell\` (CVE-2022-22965): diferencial de status 400 na ligação \`class.module.classLoader\`, sem escrever webshell.
+- \`rce-recon\`: sobre injeção de comando com eco in-band, executa apenas reconhecimento read-only (hostname, IP interno/externo, diretórios) entre marcadores; nenhuma escrita.
+- Reescreve \`log4shell\` de \`ldap://127.0.0.1\` para callback OOB real de JNDI em parâmetros e headers (CRITICAL/validated), com assinatura in-band como candidato HIGH/suspected.
+- Documento de pesquisa em \`docs/RCE-ENGINE-CVE-RESEARCH.md\`. 168 testes, typecheck e bundle sem builtins Node. Atualiza manifest e documentação para 3.1.0.
+
 ## 3.0.4 — 2026-11-18
 
 - Adiciona validação do backend empacotado e do ZIP versionado, restringindo imports aos módulos suportados pelo QuickJS do Caido e verificando manifest, autoria e igualdade dos artefatos.
@@ -355,25 +364,25 @@ Install the resulting \`dist/plugin_package.zip\` in Caido via Plugins → Insta
 - Detecção de versões obsoletas do servidor.
 `, oe = "#e6e9ef", te = "#aab4c3", j = "#30394a", ze = "#171c26", xe = "#fb923c";
 function P(n, d) {
-  const c = document.createElement(n);
-  return c.style.cssText = d, c;
+  const p = document.createElement(n);
+  return p.style.cssText = d, p;
 }
 function Q(n, d) {
-  const c = /(\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\))/g;
+  const p = /(\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\))/g;
   let m = 0;
-  for (const i of d.matchAll(c)) {
+  for (const i of d.matchAll(p)) {
     const v = i.index ?? 0;
     if (n.append(document.createTextNode(d.slice(m, v))), i[2]) {
-      const D = P("strong", `color:${oe};font-weight:700`);
-      D.textContent = i[2], n.append(D);
+      const C = P("strong", `color:${oe};font-weight:700`);
+      C.textContent = i[2], n.append(C);
     } else if (i[3]) {
-      const D = P("code", `color:${xe};background:#242b38;padding:1px 5px;border-radius:4px`);
-      D.textContent = i[3], n.append(D);
+      const C = P("code", `color:${xe};background:#242b38;padding:1px 5px;border-radius:4px`);
+      C.textContent = i[3], n.append(C);
     } else if (i[4] && i[5]) {
-      const D = i[5];
-      if (/^https:\/\/[^\s]+$/i.test(D)) {
+      const C = i[5];
+      if (/^https:\/\/[^\s]+$/i.test(C)) {
         const I = P("a", "color:#93c5fd;text-decoration:none");
-        I.href = D, I.target = "_blank", I.rel = "noopener noreferrer", I.textContent = i[4], n.append(I);
+        I.href = C, I.target = "_blank", I.rel = "noopener noreferrer", I.textContent = i[4], n.append(I);
       } else
         n.append(document.createTextNode(i[4]));
     }
@@ -382,15 +391,15 @@ function Q(n, d) {
   n.append(document.createTextNode(d.slice(m)));
 }
 function Pe(n) {
-  const d = P("article", `color:${te};font-size:12.5px;line-height:1.65;overflow-wrap:anywhere`), c = n.replace(/\r\n/g, `
+  const d = P("article", `color:${te};font-size:12.5px;line-height:1.65;overflow-wrap:anywhere`), p = n.replace(/\r\n/g, `
 `).split(`
 `);
-  for (let m = 0; m < c.length; m++) {
-    const i = c[m].trim();
+  for (let m = 0; m < p.length; m++) {
+    const i = p[m].trim();
     if (!i) continue;
     if (i.startsWith("```")) {
       const T = P("pre", `white-space:pre-wrap;overflow-wrap:anywhere;background:#10151f;border:1px solid ${j};border-radius:9px;padding:12px;color:#cbd5e1;font-size:11.5px`), q = [];
-      for (; ++m < c.length && !c[m].trim().startsWith("```"); ) q.push(c[m]);
+      for (; ++m < p.length && !p[m].trim().startsWith("```"); ) q.push(p[m]);
       T.textContent = q.join(`
 `), d.append(T);
       continue;
@@ -410,8 +419,8 @@ function Pe(n) {
     }
     if (i.startsWith("|")) {
       const T = [];
-      for (; m < c.length && c[m].trim().startsWith("|"); ) {
-        const J = c[m].trim().slice(1, -1).split("|").map((S) => S.trim());
+      for (; m < p.length && p[m].trim().startsWith("|"); ) {
+        const J = p[m].trim().slice(1, -1).split("|").map((S) => S.trim());
         J.every((S) => /^:?-{3,}:?$/.test(S)) || T.push(J), m++;
       }
       m--;
@@ -425,11 +434,11 @@ function Pe(n) {
       }), q.append(k), d.append(q);
       continue;
     }
-    const D = /^([-*]|\d+\.)\s+(.+)$/.exec(i);
-    if (D) {
-      const T = /^\d/.test(D[1]), q = P(T ? "ol" : "ul", "margin:9px 0 14px;padding-left:22px");
-      for (; m < c.length; ) {
-        const k = /^([-*]|\d+\.)\s+(.+)$/.exec(c[m].trim());
+    const C = /^([-*]|\d+\.)\s+(.+)$/.exec(i);
+    if (C) {
+      const T = /^\d/.test(C[1]), q = P(T ? "ol" : "ul", "margin:9px 0 14px;padding-left:22px");
+      for (; m < p.length; ) {
+        const k = /^([-*]|\d+\.)\s+(.+)$/.exec(p[m].trim());
         if (!k || /^\d/.test(k[1]) !== T) break;
         const J = P("li", "margin:4px 0");
         Q(J, k[2]), q.append(J), m++;
@@ -443,8 +452,8 @@ function Pe(n) {
   return d;
 }
 function qe() {
-  const n = P("section", `background:${ze};border:1px solid ${j};border-radius:12px;padding:18px 20px;max-height:min(62vh,700px);overflow-y:auto`), d = P("div", "display:flex;gap:8px;margin-bottom:18px"), c = document.createElement("div"), m = (i) => {
-    c.replaceChildren(Pe(i === "README" ? Ae : Te));
+  const n = P("section", `background:${ze};border:1px solid ${j};border-radius:12px;padding:18px 20px;max-height:min(62vh,700px);overflow-y:auto`), d = P("div", "display:flex;gap:8px;margin-bottom:18px"), p = document.createElement("div"), m = (i) => {
+    p.replaceChildren(Pe(i === "README" ? Ae : Te));
     for (const v of Array.from(d.querySelectorAll("button")))
       v.style.background = v.textContent === i ? "#f97316" : "#202838", v.style.color = v.textContent === i ? "#111721" : te;
   };
@@ -452,18 +461,18 @@ function qe() {
     const v = P("button", `border:1px solid ${j};border-radius:8px;padding:7px 14px;cursor:pointer;font-size:12px;font-weight:700`);
     v.type = "button", v.textContent = i, v.addEventListener("click", () => m(i)), d.append(v);
   }
-  return n.append(d, c), m("README"), n;
+  return n.append(d, p), m("README"), n;
 }
-const De = "3.0.4";
-function Ce(n) {
+const Ce = "3.0.4";
+function De(n) {
   return n >= 3;
 }
 function ge(n) {
   return n instanceof Error ? n.message : String(n);
 }
 function Ie(n) {
-  return n.reduce((d, c) => {
-    const m = c.status;
+  return n.reduce((d, p) => {
+    const m = p.status;
     return d[m] = (d[m] ?? 0) + 1, d;
   }, {});
 }
@@ -494,18 +503,18 @@ const fe = "/offensia-scanner", ae = "offensia-scanner.scan-request", Oe = new U
   medium: "#fbbf24",
   low: "#60a5fa",
   info: "#94a3b8"
-}, F = {
+}, G = {
   critical: 0,
   high: 1,
   medium: 2,
   low: 3,
   info: 4
 };
-function e(n, d = {}, c = []) {
+function e(n, d = {}, p = []) {
   const m = document.createElement(n);
   for (const [i, v] of Object.entries(d))
     i === "style" ? m.setAttribute("style", v) : i === "className" ? m.className = v : m[i] = v;
-  for (const i of c)
+  for (const i of p)
     m.append(typeof i == "string" ? document.createTextNode(i) : i);
   return m;
 }
@@ -520,7 +529,7 @@ function be(n) {
   );
 }
 function Ee(n, d) {
-  const c = w[n] ?? w.info;
+  const p = w[n] ?? w.info;
   return e(
     "span",
     {
@@ -528,10 +537,10 @@ function Ee(n, d) {
     },
     [
       e("span", {
-        style: `width:9px;height:9px;border-radius:50%;background:${c};display:inline-block;`
+        style: `width:9px;height:9px;border-radius:50%;background:${p};display:inline-block;`
       }),
       `${n} `,
-      e("strong", { style: `color:${c};` }, [String(d)])
+      e("strong", { style: `color:${p};` }, [String(d)])
     ]
   );
 }
@@ -539,7 +548,7 @@ function Ne(n) {
   var le;
   const d = e("div", {
     style: `height:100%;max-height:100%;min-height:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:24px clamp(16px,3vw,36px) 28px;font-family:system-ui,-apple-system,sans-serif;color:${a.text};width:100%;`
-  }), c = e("header", {
+  }), p = e("header", {
     style: "position:relative;overflow:hidden;border:1px solid #3b4c60;border-radius:18px;padding:clamp(22px,4vw,38px) clamp(22px,4vw,38px) 53px;margin-bottom:18px;background:radial-gradient(circle at 88% 38%,rgba(34,197,94,.13),transparent 29%),radial-gradient(circle at 0% 100%,rgba(249,115,22,.12),transparent 33%),linear-gradient(rgba(96,165,250,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(96,165,250,.045) 1px,transparent 1px),linear-gradient(120deg,#192638 0%,#131e2b 58%,#111a24 100%);background-size:auto,auto,28px 28px,28px 28px,auto;box-shadow:0 18px 42px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.04);"
   }), m = e("div", {
     style: "position:absolute;right:-140px;top:-200px;width:480px;height:480px;border:1px solid rgba(34,197,94,.11);border-radius:50%;box-shadow:0 0 0 58px rgba(34,197,94,.025),0 0 0 118px rgba(96,165,250,.018);pointer-events:none;"
@@ -547,12 +556,12 @@ function Ne(n) {
     style: "position:absolute;left:0;top:34px;bottom:34px;width:3px;background:linear-gradient(180deg,transparent,#fb923c 25%,#fb923c 55%,transparent);box-shadow:0 0 20px rgba(249,115,22,.5);pointer-events:none;"
   }), v = e("span", {
     style: "display:inline-grid;place-items:center;width:42px;height:42px;border-radius:12px;background:linear-gradient(145deg,#fb923c,#ea580c);color:#111721;font-size:23px;font-weight:900;box-shadow:0 8px 22px rgba(249,115,22,.25);"
-  }, ["O"]), D = e("div", {
+  }, ["O"]), C = e("div", {
     style: "display:flex;align-items:center;gap:12px;margin-bottom:17px;position:relative;"
   }, [
     v,
     e("span", { style: `font-size:11px;font-weight:800;letter-spacing:.16em;color:${a.accent};` }, ["OFFENSIA / SECURITY TOOLING"]),
-    e("span", { style: `font-size:10px;color:${a.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, [`v${De}`])
+    e("span", { style: `font-size:10px;color:${a.muted};border:1px solid #596273;border-radius:999px;padding:3px 9px;margin-left:auto;white-space:nowrap;` }, [`v${Ce}`])
   ]), I = e("div", { style: "min-width:0;align-self:center;" }, [
     e("div", { style: "display:inline-flex;align-items:center;gap:7px;margin-bottom:13px;color:#93c5fd;font:700 10px ui-monospace,monospace;letter-spacing:.13em;" }, [
       e("span", { style: `width:6px;height:6px;border-radius:50%;background:${a.green};box-shadow:0 0 9px ${a.green};` }),
@@ -616,7 +625,7 @@ function Ne(n) {
       ])
     ])
   ]);
-  q.setAttribute("aria-hidden", "true"), (le = W.querySelector(".offensia-hero-trace")) == null || le.setAttribute("aria-hidden", "true"), c.append(m, i, D, e("div", {
+  q.setAttribute("aria-hidden", "true"), (le = W.querySelector(".offensia-hero-trace")) == null || le.setAttribute("aria-hidden", "true"), p.append(m, i, C, e("div", {
     className: "offensia-hero-layout",
     style: "position:relative;display:grid;grid-template-columns:minmax(290px,1fr) minmax(280px,1.08fr) minmax(390px,420px);align-items:stretch;gap:clamp(16px,2.5vw,32px);"
   }, [I, W, q]), e("div", {
@@ -625,7 +634,7 @@ function Ne(n) {
     e("span", {}, ["PLUGIN COMUNITÁRIO PARA"]),
     e("img", { src: Oe, alt: "Logo Caido", style: "width:25px;height:25px;object-fit:contain;" }),
     e("span", { style: "color:#d99e4a;font-size:11px;letter-spacing:.12em;" }, ["Caido"])
-  ])), d.append(c), d.append(e("p", { style: `margin:0 0 14px;color:${a.muted};font-size:12px;` }, [
+  ])), d.append(p), d.append(e("p", { style: `margin:0 0 14px;color:${a.muted};font-size:12px;` }, [
     "Checks passivos analisam o tráfego em escopo. Para iniciar checks ativos, clique com o botão direito em uma request e escolha 'Scan with OffensIA'."
   ]));
   const k = e("div", {
@@ -636,7 +645,7 @@ function Ne(n) {
   k.append(J, S, O), d.append(k);
   const X = ["Dashboard", "Findings", "Checks", "Scan", "Cobertura", "Logs", "Sobre"];
   let E = "Dashboard";
-  const C = {
+  const D = {
     Dashboard: e("div"),
     Findings: e("div"),
     Checks: e("div"),
@@ -645,14 +654,14 @@ function Ne(n) {
     Logs: e("div"),
     Sobre: qe()
   };
-  C.Checks.style.maxHeight = "min(62vh, 620px)", C.Checks.style.overflowY = "auto", C.Checks.style.paddingRight = "6px";
+  D.Checks.style.maxHeight = "min(62vh, 620px)", D.Checks.style.overflowY = "auto", D.Checks.style.paddingRight = "6px";
   const ne = {}, se = (o) => `padding:7px 16px;border:none;cursor:pointer;font-size:12.5px;font-weight:600;border-radius:8px;background:${o ? a.accent : "transparent"};color:${o ? "#0b0f17" : a.muted};transition:all .15s;`, re = e("div", {
     style: `display:flex;gap:4px;margin-bottom:16px;background:${a.cardAlt};padding:4px;border-radius:10px;width:fit-content;border:1px solid ${a.border};`
   }), ie = (o) => {
     E = o;
     for (const l of X)
-      C[l].style.display = l === o ? "block" : "none", ne[l].style.cssText = se(l === o);
-    M(), o === "Cobertura" && ye();
+      D[l].style.display = l === o ? "block" : "none", ne[l].style.cssText = se(l === o);
+    R(), o === "Cobertura" && ye();
   };
   for (const o of X) {
     const l = e("button", { style: se(o === E) }, [o]);
@@ -660,7 +669,7 @@ function Ne(n) {
   }
   d.append(re);
   const de = e("div");
-  for (const o of X) de.append(C[o]);
+  for (const o of X) de.append(D[o]);
   d.append(de), d.append(
     e("style", {}, ["@keyframes oai-pulse{0%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}100%{opacity:1;transform:scale(1)}}@keyframes oai-scan{0%{transform:translateX(-110%)}100%{transform:translateX(510%)}}@keyframes offensia-radar{to{transform:rotate(360deg)}}.offensia-radar-sweep{animation:offensia-radar 9s linear infinite}@media(max-width:1220px){.offensia-hero-layout{grid-template-columns:minmax(280px,1fr) minmax(390px,420px)!important}.offensia-hero-layout>div:nth-child(2){grid-column:1/-1;grid-row:2}.offensia-hero-layout>div:nth-child(3){grid-column:2;grid-row:1}}@media(max-width:760px){.offensia-hero-layout{grid-template-columns:minmax(0,1fr)!important}.offensia-hero-layout>div:nth-child(2),.offensia-hero-layout>div:nth-child(3){grid-column:1;grid-row:auto}}@media (prefers-reduced-motion:reduce){.offensia-radar-sweep{animation:none}}"])
   ), d.append(e("style", {}, ["@media (min-width:761px) and (max-width:1220px){.offensia-hero-trace{display:block!important}}"]));
@@ -670,7 +679,7 @@ function Ne(n) {
     };
     if (g.length > 0) {
       u(a.green, !0);
-      const b = g.reduce((p, r) => p + r.checksTotal, 0), A = g.reduce((p, r) => p + r.checksCompleted, 0);
+      const b = g.reduce((c, r) => c + r.checksTotal, 0), A = g.reduce((c, r) => c + r.checksCompleted, 0);
       S.textContent = s.length > 0 ? `ATIVO + PASSIVO — ${g.length} sessão(ões), ${s.length} tarefa(s)` : `SCAN EXECUTANDO — ${g.length} sessão(ões) ativa(s)`, S.style.color = a.greenText, k.style.borderLeftColor = a.green, k.style.background = "rgba(34,197,94,0.10)", O.textContent = `${A}/${b} checks · ${h}`;
     } else if (t.length > 0)
       u(a.accent, !0), S.textContent = `PARANDO — ${t.length} sessão(ões); aguardando request em curso`, S.style.color = a.accent, k.style.borderLeftColor = a.accent, k.style.background = a.card, O.textContent = h;
@@ -684,7 +693,7 @@ function Ne(n) {
       S.textContent = b ? `SCAN PARADO — última sessão: ${b.status}` : "Idle — nenhum scan executado", S.style.color = a.muted, k.style.borderLeftColor = a.faint, k.style.background = a.card, O.textContent = h;
     }
   }, N = (o) => e("h2", { style: `font-size:13px;font-weight:700;margin:0 0 10px;color:${a.text};text-transform:uppercase;letter-spacing:.04em;` }, [o]), L = (o) => e("div", { style: `color:${a.faint};font-size:13px;padding:18px;text-align:center;border:1px dashed ${a.border};border-radius:10px;` }, [o]), ve = (o, l) => {
-    const g = C.Dashboard;
+    const g = D.Dashboard;
     g.replaceChildren(), g.append(N("Sessões de Scan Ativo")), o.length === 0 && g.append(L("Nenhuma sessão de scan ativo ainda."));
     for (const t of [...o].reverse()) {
       const s = t.checksTotal > 0 ? Math.round(t.checksCompleted / t.checksTotal * 100) : 0, h = t.status === "running" ? a.greenText : t.status === "paused" || t.status === "stopping" ? a.accent : t.status === "completed" ? a.green : t.status === "failed" ? w.high : a.muted, u = e("div", {
@@ -699,7 +708,7 @@ function Ne(n) {
           `${t.requestIDs.length + (t.discoveredTargets ?? 0)} alvo(s) · ${t.checksCompleted}/${t.checksTotal} checks · ${t.findings.length} achado(s) · perfil ${t.config.profile ?? "padrão"}`
         ]),
         e("div", { style: `font-size:11.5px;color:${a.muted};margin-bottom:9px;` }, [
-          `${t.requestsTotal} requests · ${t.progress.filter((p) => p.status === "running").length} / ${t.config.concurrentChecks} threads ativas`
+          `${t.requestsTotal} requests · ${t.progress.filter((c) => c.status === "running").length} / ${t.config.concurrentChecks} threads ativas`
         ]),
         e("div", { style: `height:8px;background:${a.cardAlt};border-radius:999px;overflow:hidden;position:relative;` }, [
           e("div", { style: `height:100%;width:${s}%;background:linear-gradient(90deg,${a.accent},#fb923c);transition:width .4s;border-radius:999px;` }),
@@ -708,36 +717,36 @@ function Ne(n) {
       ), t.interruptReason === "RequestLimit" && u.append(e("div", { style: `margin-top:10px;color:${a.accent};font-size:12px;` }, ["Scan encerrado no limite de requests configurado."])), t.error && t.interruptReason !== "RequestLimit" && u.append(e("div", {
         style: `margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(248,113,113,.10);border:1px solid rgba(248,113,113,.35);color:${w.high};font-size:12px;overflow-wrap:anywhere;`
       }, [`Falha do scan: ${t.error}`]));
-      const b = t.progress.filter((p) => p.status === "failed" && p.errorMessage);
-      for (const p of b.slice(-3)) u.append(e("div", {
+      const b = t.progress.filter((c) => c.status === "failed" && c.errorMessage);
+      for (const c of b.slice(-3)) u.append(e("div", {
         style: `margin-top:6px;color:${w.high};font-size:11px;overflow-wrap:anywhere;`
-      }, [`${p.checkID}: ${p.errorMessage}`]));
-      const A = t.progress.filter((p) => p.status === "running");
+      }, [`${c.checkID}: ${c.errorMessage}`]));
+      const A = t.progress.filter((c) => c.status === "running");
       if (A.length > 0)
-        for (const p of A.slice(0, 3)) {
-          const r = U.find((z) => z.id === p.checkID), x = e("div", { style: `margin-top:11px;padding:10px 12px;border-radius:8px;background:${a.cardAlt};border:1px solid ${a.border};` });
+        for (const c of A.slice(0, 3)) {
+          const r = U.find((z) => z.id === c.checkID), x = e("div", { style: `margin-top:11px;padding:10px 12px;border-radius:8px;background:${a.cardAlt};border:1px solid ${a.border};` });
           x.append(
-            e("div", { style: `color:${a.greenText};font-size:12px;font-weight:700;` }, [(r == null ? void 0 : r.name) ?? p.checkID]),
+            e("div", { style: `color:${a.greenText};font-size:12px;font-weight:700;` }, [(r == null ? void 0 : r.name) ?? c.checkID]),
             e("div", { style: `color:${a.muted};font-size:11.5px;line-height:1.5;margin-top:3px;` }, [(r == null ? void 0 : r.description) ?? "Executando validação no alvo selecionado."]),
             e("div", { style: `color:${a.faint};font-size:10.5px;margin-top:5px;font-family:ui-monospace,monospace;` }, [
-              `Etapa: ${p.stepName ?? "iniciando"} · requests enviadas: ${p.requestsSent ?? 0}`
+              `Etapa: ${c.stepName ?? "iniciando"} · requests enviadas: ${c.requestsSent ?? 0}`
             ])
           ), u.append(x);
         }
       {
-        const p = e("div", { style: "display:flex;gap:8px;margin-top:12px;" }), r = (x, z, K) => {
-          const R = e("button", { type: "button", style: `padding:6px 12px;border:1px solid ${z};border-radius:7px;background:transparent;color:${z};cursor:pointer;font-size:11px;font-weight:700;` }, [x]);
-          return R.addEventListener("click", K), R;
+        const c = e("div", { style: "display:flex;gap:8px;margin-top:12px;" }), r = (x, z, K) => {
+          const M = e("button", { type: "button", style: `padding:6px 12px;border:1px solid ${z};border-radius:7px;background:transparent;color:${z};cursor:pointer;font-size:11px;font-weight:700;` }, [x]);
+          return M.addEventListener("click", K), M;
         };
-        t.status === "running" && p.append(r("Pause", a.accent, () => {
-          n.backend.pauseScanSession(t.id), M();
-        })), t.status === "paused" && p.append(r("Resume", a.greenText, () => {
-          n.backend.resumeScanSession(t.id), M();
-        })), (t.status === "running" || t.status === "paused") && p.append(r("Stop", w.high, () => {
-          n.backend.cancelScanSession(t.id).then(() => M());
-        })), p.append(r("Apagar", a.muted, () => {
-          n.backend.deleteScanSession(t.id).then(() => M());
-        })), u.append(p);
+        t.status === "running" && c.append(r("Pause", a.accent, () => {
+          n.backend.pauseScanSession(t.id), R();
+        })), t.status === "paused" && c.append(r("Resume", a.greenText, () => {
+          n.backend.resumeScanSession(t.id), R();
+        })), (t.status === "running" || t.status === "paused") && c.append(r("Stop", w.high, () => {
+          n.backend.cancelScanSession(t.id).then(() => R());
+        })), c.append(r("Apagar", a.muted, () => {
+          n.backend.deleteScanSession(t.id).then(() => R());
+        })), u.append(c);
       }
       g.append(u);
     }
@@ -761,8 +770,8 @@ function Ne(n) {
     }
   };
   let V;
-  const pe = (o) => {
-    const l = C.Findings;
+  const ce = (o) => {
+    const l = D.Findings;
     l.replaceChildren();
     const g = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
     for (const r of o) g[r.severity] = (g[r.severity] ?? 0) + 1;
@@ -780,21 +789,21 @@ function Ne(n) {
       g[r] > 0 && s.append(Ee(r, g[r]));
     l.append(s);
     const h = [...o].sort(
-      (r, x) => (F[r.severity] ?? 9) - (F[x.severity] ?? 9) || x.detectedAt - r.detectedAt
+      (r, x) => (G[r.severity] ?? 9) - (G[x.severity] ?? 9) || x.detectedAt - r.detectedAt
     ), u = e("div", {
       style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start;"
     }), b = e("div"), A = e("aside", {
       style: `background:${a.card};border:1px solid ${a.border};border-radius:12px;padding:16px;min-height:130px;white-space:pre-wrap;overflow-wrap:anywhere;`
-    }), p = h.find((r) => r.id === V);
-    p ? A.append(
-      e("h3", { style: "margin:0 0 10px;font-size:15px;" }, [p.name]),
-      be(p.severity),
-      e("span", { style: `display:inline-block;margin-left:8px;color:${a.muted};font-size:11px;` }, [`Validação: ${p.validationStatus}`]),
+    }), c = h.find((r) => r.id === V);
+    c ? A.append(
+      e("h3", { style: "margin:0 0 10px;font-size:15px;" }, [c.name]),
+      be(c.severity),
+      e("span", { style: `display:inline-block;margin-left:8px;color:${a.muted};font-size:11px;` }, [`Validação: ${c.validationStatus}`]),
       e("p", { style: `color:${a.muted};font-size:12px;` }, [
-        `${p.checkID} · ${p.host ?? ""}${p.path ?? ""}`
+        `${c.checkID} · ${c.host ?? ""}${c.path ?? ""}`
       ]),
       e("div", { style: `font-size:12.5px;line-height:1.55;color:${a.text};` }, [
-        p.description || "Sem detalhes fornecidos pelo check."
+        c.description || "Sem detalhes fornecidos pelo check."
       ])
     ) : A.append(L("Selecione um achado para ver o que foi detectado e por quê."));
     for (const r of h) {
@@ -803,7 +812,7 @@ function Ne(n) {
         style: `display:block;width:100%;text-align:left;cursor:pointer;background:${V === r.id ? a.cardAlt : a.card};border:1px solid ${V === r.id ? x : a.border};border-left:4px solid ${x};border-radius:10px;padding:11px 14px;margin-bottom:9px;`
       });
       z.addEventListener("click", () => {
-        V = r.id, pe(o);
+        V = r.id, ce(o);
       }), z.append(
         e("div", { style: "display:flex;gap:9px;align-items:center;margin-bottom:5px;" }, [
           be(r.severity),
@@ -818,7 +827,7 @@ function Ne(n) {
     }
     u.append(b, A), l.append(u);
   }, ye = async () => {
-    const o = C.Cobertura;
+    const o = D.Cobertura;
     o.replaceChildren(), o.append(N("Cobertura por superfície"));
     const l = await n.backend.getCoverage(), g = Ie(l);
     for (const [t, s] of Object.entries(g))
@@ -840,13 +849,13 @@ function Ne(n) {
     { id: "try-harder", label: "Try Harder", detail: "Amplia o crawl para quatro níveis, 80 links e 120 pontos de teste." },
     { id: "bug-bounty", label: "Bug Bounty", detail: "Amplia o crawl para cinco níveis, 120 links e 200 pontos de teste." }
   ], B = () => {
-    const o = C.Scan;
+    const o = D.Scan;
     o.replaceChildren(), o.append(N("Perfil de scan"), e("p", { style: `color:${a.muted};font-size:12px;margin:0 0 14px;` }, [
       "Escolha o volume antes de iniciar o scan pelo menu da request. Os limites valem para novos scans."
     ]));
     const l = e("div", { style: "display:flex;gap:14px;flex-wrap:wrap;margin:0 0 18px;" });
     ((s, h, u, b, A) => {
-      const p = e("label", { style: `display:grid;gap:6px;min-width:170px;color:${a.muted};font-size:12px;` }, [s]), r = e("input", {
+      const c = e("label", { style: `display:grid;gap:6px;min-width:170px;color:${a.muted};font-size:12px;` }, [s]), r = e("input", {
         type: "number",
         min: String(u),
         max: String(b),
@@ -865,7 +874,7 @@ function Ne(n) {
         }).catch(() => {
           r.value = String(A);
         });
-      }), p.append(r), l.append(p);
+      }), c.append(r), l.append(c);
     })("Threads (checks simultâneos)", "concurrentChecks", 1, 4, (f == null ? void 0 : f.defaults.concurrentChecks) ?? 1), o.append(l), o.append(e("p", { style: `color:${a.muted};font-size:11.5px;margin:0 0 14px;` }, ["O perfil escolhido define o volume e a profundidade; Threads controla apenas checks simultâneos."]));
     const y = e("label", { style: `display:flex;align-items:flex-start;gap:9px;margin:0 0 18px;color:${a.text};font-size:12px;` }), t = e("input", { type: "checkbox" });
     t.checked = (f == null ? void 0 : f.defaults.allowLoginSqlProbes) ?? !1, t.addEventListener("change", () => {
@@ -891,8 +900,8 @@ function Ne(n) {
     }
   };
   let H = "";
-  const G = () => {
-    const o = C.Checks;
+  const F = () => {
+    const o = D.Checks;
     o.replaceChildren();
     const l = U.filter((u) => u.type === "active"), g = U.filter((u) => u.type === "passive"), y = e("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap;" });
     y.append(N(`Checks Registrados (${U.length})`));
@@ -902,7 +911,7 @@ function Ne(n) {
       style: `padding:6px 11px;font-size:12.5px;border:1px solid ${a.border};border-radius:8px;background:${a.bg};color:${a.text};min-width:200px;outline:none;`
     });
     t.addEventListener("input", () => {
-      H = t.value.toLowerCase(), G(), t.focus();
+      H = t.value.toLowerCase(), F(), t.focus();
     }), y.append(t), o.append(y);
     const s = e("div", { style: "display:flex;gap:8px;margin-bottom:14px;" }, [
       e("span", { style: `font-size:11.5px;color:${w.high};background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.3);border-radius:7px;padding:3px 10px;` }, [`${l.length} ativos`]),
@@ -912,11 +921,11 @@ function Ne(n) {
       "Use a caixa à direita para habilitar cada check. Alterações valem para novos scans."
     ]));
     const h = (u, b, A) => {
-      const p = b.filter((x) => !H || x.name.toLowerCase().includes(H) || x.id.toLowerCase().includes(H) || x.tags.some((z) => z.includes(H))).sort((x, z) => x.name.localeCompare(z.name));
-      if (p.length === 0) return;
-      o.append(e("div", { style: `font-size:11px;font-weight:700;color:${A};text-transform:uppercase;letter-spacing:.05em;margin:4px 0 8px;` }, [`${u} (${p.length})`]));
+      const c = b.filter((x) => !H || x.name.toLowerCase().includes(H) || x.id.toLowerCase().includes(H) || x.tags.some((z) => z.includes(H))).sort((x, z) => x.name.localeCompare(z.name));
+      if (c.length === 0) return;
+      o.append(e("div", { style: `font-size:11px;font-weight:700;color:${A};text-transform:uppercase;letter-spacing:.05em;margin:4px 0 8px;` }, [`${u} (${c.length})`]));
       const r = e("div", { style: `background:${a.card};border:1px solid ${a.border};border-radius:12px;overflow:hidden;margin-bottom:16px;` });
-      p.forEach((x, z) => {
+      c.forEach((x, z) => {
         var ue;
         const K = e("div", {
           style: `display:flex;align-items:center;gap:11px;padding:9px 14px;${z > 0 ? `border-top:1px solid ${a.border};` : ""}`
@@ -924,12 +933,12 @@ function Ne(n) {
         K.append(
           e("span", { style: `width:7px;height:7px;border-radius:50%;background:${A};flex:none;` }),
           e("span", { style: `font-size:12.5px;color:${a.text};flex:1;` }, [x.name]),
-          ...[...x.severities].sort((Z, ee) => (F[Z] ?? 9) - (F[ee] ?? 9)).map((Z) => e("span", {
+          ...[...x.severities].sort((Z, ee) => (G[Z] ?? 9) - (G[ee] ?? 9)).map((Z) => e("span", {
             style: `width:9px;height:9px;border-radius:50%;background:${w[Z] ?? w.info};flex:none;`,
             title: Z
           }))
         );
-        const R = x.type === "active" ? f == null ? void 0 : f.activeOverrides : f == null ? void 0 : f.passive.overrides, me = ((ue = R == null ? void 0 : R[x.id]) == null ? void 0 : ue.enabled) !== !1, _ = e("input", {
+        const M = x.type === "active" ? f == null ? void 0 : f.activeOverrides : f == null ? void 0 : f.passive.overrides, me = ((ue = M == null ? void 0 : M[x.id]) == null ? void 0 : ue.enabled) !== !1, _ = e("input", {
           type: "checkbox",
           checked: me,
           title: `${me ? "Desativar" : "Ativar"} ${x.name}`,
@@ -937,16 +946,16 @@ function Ne(n) {
         });
         _.addEventListener("change", () => {
           if (!f) return;
-          const Z = { ...R, [x.id]: { enabled: _.checked } }, ee = x.type === "active" ? { activeOverrides: Z } : { passive: { ...f.passive, overrides: Z } };
+          const Z = { ...M, [x.id]: { enabled: _.checked } }, ee = x.type === "active" ? { activeOverrides: Z } : { passive: { ...f.passive, overrides: Z } };
           n.backend.updateUserConfig(ee).then((we) => {
-            f = we, G();
+            f = we, F();
           });
         }), K.append(_), r.append(K);
       }), o.append(r);
     };
     h("Ativos", l, w.high), h("Passivos", g, a.blueText);
   }, Se = (o) => {
-    const l = C.Logs;
+    const l = D.Logs;
     l.replaceChildren(), l.append(N("Tráfego do scan"), e("p", {
       style: `color:${a.muted};font-size:12px;margin:0 0 14px;`
     }, ["Últimas 200 requests por sessão. A lista mostra método, host, path, status, tamanho e duração; não armazena corpos nem query strings."]));
@@ -974,32 +983,32 @@ function Ne(n) {
   };
   (async () => {
     try {
-      [U, f] = await Promise.all([n.backend.getChecks(), n.backend.getUserConfig()]), G(), B();
+      [U, f] = await Promise.all([n.backend.getChecks(), n.backend.getUserConfig()]), F(), B();
     } catch (o) {
-      C.Checks.append(L(`Falha ao carregar checks pelo backend: ${ge(o)}`));
+      D.Checks.append(L(`Falha ao carregar checks pelo backend: ${ge(o)}`));
     }
   })();
-  let Y = 0, ce = !1, $;
-  const M = async () => {
-    if (!ce)
+  let Y = 0, pe = !1, $;
+  const R = async () => {
+    if (!pe)
       try {
         const [o, l, g] = await Promise.all([
           n.backend.getScanSessions(),
           n.backend.getQueueTasks(),
           n.backend.getFindings()
         ]);
-        he(o, l), Y = 0, E === "Dashboard" && ve(o, l), E === "Findings" && pe(g), E === "Logs" && Se(o);
+        he(o, l), Y = 0, E === "Dashboard" && ve(o, l), E === "Findings" && ce(g), E === "Logs" && Se(o);
       } catch (o) {
-        Y += 1, Ce(Y) && (ce = !0, $ !== void 0 && clearInterval($), S.textContent = `Backend indisponível: ${ge(o)}`, S.style.color = w.high, k.style.borderLeftColor = w.high, O.textContent = "Polling interrompido. Revise os logs do Caido e reinstale o plugin.");
+        Y += 1, De(Y) && (pe = !0, $ !== void 0 && clearInterval($), S.textContent = `Backend indisponível: ${ge(o)}`, S.style.color = w.high, k.style.borderLeftColor = w.high, O.textContent = "Polling interrompido. Revise os logs do Caido e reinstale o plugin.");
       }
   };
-  return M(), $ = setInterval(() => void M(), 1500), ie("Dashboard"), d;
+  return R(), $ = setInterval(() => void R(), 1500), ie("Dashboard"), d;
 }
-function Me(n) {
-  n.backend.onEvent("highlight", (c) => {
+function Re(n) {
+  n.backend.onEvent("highlight", (p) => {
     n.graphql.updateRequestMetadata({
-      id: c.requestID,
-      input: { color: c.color }
+      id: p.requestID,
+      input: { color: p.color }
     }).catch(() => {
     });
   });
@@ -1007,8 +1016,8 @@ function Me(n) {
   n.navigation.addPage(fe, { body: d }), n.sidebar.registerItem("OffensIA Scanner", fe, { icon: "fas fa-radiation" }), n.commands.register(ae, {
     name: "Scan with OffensIA",
     group: "OffensIA Scanner",
-    run: (c) => {
-      const m = c.type === "RequestRowContext" ? c.requests.map((i) => i.id) : c.type === "RequestContext" && "id" in c.request ? [c.request.id] : [];
+    run: (p) => {
+      const m = p.type === "RequestRowContext" ? p.requests.map((i) => i.id) : p.type === "RequestContext" && "id" in p.request ? [p.request.id] : [];
       if (m.length === 0) {
         n.window.showToast("Envie ou salve a request antes de iniciar o scan.", { variant: "error" });
         return;
@@ -1032,5 +1041,5 @@ function Me(n) {
   });
 }
 export {
-  Me as init
+  Re as init
 };
