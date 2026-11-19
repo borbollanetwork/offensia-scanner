@@ -8,7 +8,7 @@
 
 ![Versão](https://img.shields.io/badge/vers%C3%A3o-2.0.12%20em%20teste-EA6B24?style=flat-square) ![Caido](https://img.shields.io/badge/plataforma-Caido-26364A?style=flat-square) ![Distribuição](https://img.shields.io/badge/distribui%C3%A7%C3%A3o-pacote%20compilado-26364A?style=flat-square)
 
-[Instalar](#instalação-rápida) · [Usar](#fluxo-de-uso) · [Checks](docs/COVERAGE.md) · [Documentação](#documentação)
+[Instalar no Caido](#instalação-rápida) · [Versão Burp](#versão-para-burp-suite) · [Usar](#fluxo-de-uso) · [Checks](docs/COVERAGE.md) · [Documentação](#documentação)
 
 </div>
 
@@ -24,6 +24,15 @@ O **OffensIA Scanner 2.0.12** analisa respostas interceptadas por checks passivo
 4. Abra **OffensIA Scanner → Scan** e escolha o perfil. No menu da request, selecione as ações desta execução antes de iniciar. A aba **Checks** controla quais ficam disponíveis.
 
 O [guia de instalação](docs/INSTALL.md) detalha perfis, controles e solução de problemas. A compatibilidade com uma versão específica do Caido ainda precisa de validação em instalação real.
+
+## Versão para Burp Suite
+
+| Plataforma | Versão | Download | Relação entre as versões |
+| :--- | :--- | :--- | :--- |
+| Caido | **2.0.12** — linha mantida na `main`, em teste | [ZIP do plugin Caido](https://github.com/eep0x10/offensia-scanner/releases/tag/v2.0.12) | Implementação JavaScript do plugin descrito neste README |
+| Burp Suite | **0.5.0** — linha Burp, publicada a partir de `release/3.x` | [JAR e fonte na release Burp](https://github.com/eep0x10/offensia-scanner/releases/tag/burp-v0.5.0) | Reimplementação Java com Montoya API; numeração e cobertura independentes da linha Caido |
+
+A tag **Caido 3.1.3** pertence à branch paralela `release/3.x`; o [PR #8](docs/PR8-REVIEW.md) dessa branch foi encerrado sem substituir a versão 2.0.12 da `main`. Burp 0.5.0 foi desenvolvido nessa branch, mas **não equivale** a Caido 2.0.12 nem a Caido 3.1.3 em recursos ou formato de pacote. Veja [instalação e diferenças da extensão Burp](docs/BURP.md).
 
 ## Fluxo de uso
 
