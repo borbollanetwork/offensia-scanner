@@ -12,6 +12,7 @@ Os números de versão são independentes. A extensão Burp reimplementa checks 
 ## Download e instalação
 
 1. Abra a [release Burp v0.5.0](https://github.com/eep0x10/offensia-scanner/releases/tag/burp-v0.5.0) e baixe `offensia-burp-0.5.0.jar` em **Assets**. O [código fonte dessa versão](https://github.com/eep0x10/offensia-scanner/releases/download/burp-v0.5.0/offensia-burp-src-v0.5.0.zip) está no mesmo lugar.
+   Os mesmos dois arquivos Burp também aparecem nos [Assets da release Caido v3.1.3](https://github.com/eep0x10/offensia-scanner/releases/tag/v3.1.3) para facilitar a escolha na página mostrada pelo GitHub; continuam identificados como **Burp 0.5.0**.
 2. No Burp Suite, abra **Extensions → Installed → Add**, selecione **Java** e escolha o JAR.
 3. Confira a saída da extensão para verificar o carregamento. As rotinas passivas acompanham o tráfego analisado; os checks ativos integram o Scanner do Burp e devem ser executados somente em alvos autorizados.
 
