@@ -50,7 +50,7 @@ import { csrfMissing, oauthOidc, sessionLifecycle, storedXssDetection } from "./
 import { apiInventory, businessLogic, webhookSecurity, websocketSecurity } from "./_definitions/protocol-logic";
 import { backupFiles, debugPanelDiscovery, sourceMapDisclosure, verboseErrorDisclosure } from "./_definitions/disclosure";
 import { java4shellDetection, nginx2rootDetection } from "./_definitions/critical-cve";
-import { rceRecon, spring4shell, text4shell } from "./_definitions/rce-engine";
+import { rceRecon, spring4shell, spring4shellJspProof, spring4shellPassive, text4shell } from "./_definitions/rce-engine";
 
 export const Checks = {
   BACKUP_FILES: "backup-files",
@@ -130,6 +130,8 @@ export const Checks = {
   NGINX2ROOT_DETECTION: "nginx2root-detection",
   TEXT4SHELL: "text4shell",
   SPRING4SHELL: "spring4shell",
+  SPRING4SHELL_PASSIVE: "spring4shell-passive",
+  SPRING4SHELL_JSP_PROOF: "spring4shell-jsp-proof",
   RCE_RECON: "rce-recon",
 } as const;
 
@@ -212,5 +214,7 @@ export const checks = [
   nginx2rootDetection,
   text4shell,
   spring4shell,
+  spring4shellPassive,
+  spring4shellJspProof,
   rceRecon,
 ] as const;

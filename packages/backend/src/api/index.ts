@@ -81,10 +81,50 @@ export function apiClearFindings(): void {
   FindingsStore.get().clear();
 }
 
+export type ScanSelection = {
+  checkIDs: string[];
+  crawl?: boolean;
+  directoryBruteforce?: boolean;
+  loginSqlProbes?: boolean;
+  spring4ShellWriteProbe?: boolean;
+  jsfRceProof?: boolean;
+};
+
 export async function apiStartActiveScan(
   _sdk: unknown,
   requestIDs: string[],
+  scanSelection?: ScanSelection,
 ) {
+  // Per-scan selection and destructive opt-in gates (ported from v2.0.x).
+  // Evaluated first so an opt-in violation rejects before any store or SDK
+  // access. When no selection is passed the scan runs every enabled check,
+  // preserving the previous behaviour.
+  let selectedCheckIDs: Set<string> | undefined;
+  let allowSpring4ShellWriteProbe = false;
+  if (scanSelection !== undefined) {
+    if (
+      typeof scanSelection !== "object" ||
+      scanSelection === null ||
+      !Array.isArray(scanSelection.checkIDs)
+    ) {
+      throw new Error("Explicit scan selection required");
+    }
+    if (!scanSelection.checkIDs.every((id) => typeof id === "string" && id.length > 0)) {
+      throw new Error("Scan selection contains an invalid check ID");
+    }
+    const ids = new Set(scanSelection.checkIDs);
+    if (ids.size !== scanSelection.checkIDs.length) {
+      throw new Error("Duplicate check selected");
+    }
+    allowSpring4ShellWriteProbe = scanSelection.spring4ShellWriteProbe === true;
+    if (ids.has("spring4shell-jsp-proof") !== allowSpring4ShellWriteProbe) {
+      throw new Error(
+        "Spring4Shell JSP proof requires both its check and the per-scan JSP write opt-in",
+      );
+    }
+    selectedCheckIDs = ids;
+  }
+
   const sdk = getSDK();
   const configStore = ConfigStore.get();
   const checksStore = ChecksStore.get();
@@ -104,7 +144,17 @@ export async function apiStartActiveScan(
   }
   const activeChecks = checksStore.select({ type: "active", overrides: userConfig.activeOverrides });
   const passiveChecks = checksStore.select({ type: "passive", overrides: userConfig.passive.overrides });
-  const allChecks = [...activeChecks, ...passiveChecks];
+  const availableChecks = [...activeChecks, ...passiveChecks];
+  if (selectedCheckIDs !== undefined) {
+    const availableIDs = new Set(availableChecks.map((check) => check.metadata.id));
+    const unavailable = [...selectedCheckIDs].filter((id) => !availableIDs.has(id));
+    if (unavailable.length > 0) {
+      throw new Error(`Selected checks unavailable or disabled: ${unavailable.join(", ")}`);
+    }
+  }
+  const allChecks = selectedCheckIDs
+    ? availableChecks.filter((check) => selectedCheckIDs!.has(check.metadata.id))
+    : availableChecks;
   const budget = scanBudgetForProfile(userConfig.scanMode);
 
   const registry = createRegistry();
@@ -121,6 +171,8 @@ export async function apiStartActiveScan(
     maxRequests: budget.maxRequests,
     maxDiscoveredTargets: budget.maxDiscoveredTargets,
     allowLoginSqlProbes: userConfig.defaults.allowLoginSqlProbes,
+    allowSpring4ShellWriteProbe,
+    selectedCheckIDs: selectedCheckIDs ? [...selectedCheckIDs] : undefined,
     concurrentRequests: userConfig.defaults.concurrentRequests,
     concurrentTargets: userConfig.defaults.concurrentTargets,
     requestsDelayMs: userConfig.defaults.requestsDelayMs,

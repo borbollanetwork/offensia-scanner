@@ -3,9 +3,10 @@ import { ScanAggressivity, type RuntimeContext } from "engine";
 import { defaultMotorConfig } from "shared";
 
 import { java4shellDetection, nginx2rootDetection } from "./_definitions/critical-cve";
-import { rceRecon, spring4shell } from "./_definitions/rce-engine";
+import { rceRecon, spring4shell, spring4ShellFormSpec, spring4shellJspProof, spring4shellPassive } from "./_definitions/rce-engine";
 import { createLog4ShellCheck } from "./log4shell";
 import { pollEventsSince, type OobProvider } from "../services/oob/types";
+import { apiStartActiveScan } from "../api";
 
 // --- passive context (detection-only checks) -------------------------------
 
@@ -185,5 +186,157 @@ describe("Log4Shell OOB confirmation", () => {
   it("pollEventsSince matches the per-target callback host", async () => {
     const events = await pollEventsSince(provider([{ hostname: "t0.dw.example" }]), { pollTimeoutMs: 50 }, "zone.dnshook.site", Date.now() - 1000, (e) => e.hostname === "t0.dw.example");
     expect(events).toHaveLength(1);
+  });
+});
+
+// ===========================================================================
+// Spring4Shell passive watch + JSP proof (ported from v2.0.x)
+// ===========================================================================
+
+type MockSpec = {
+  method: string;
+  path: string;
+  query: string;
+  body: string;
+  headers: Record<string, string>;
+  setMethod: (v: string) => void;
+  setPath: (v: string) => void;
+  setQuery: (v: string) => void;
+  setBody: (v: string) => void;
+  setHeader: (name: string, value: string) => void;
+};
+
+function s4sRequest({ query = "", body = "", contentType = "", path = "/greeting", method = "POST" } = {}) {
+  return {
+    getId: () => "req-1",
+    getHost: () => "lab.invalid",
+    getPort: () => 8080,
+    getTls: () => false,
+    getMethod: () => method,
+    getPath: () => path,
+    getQuery: () => query,
+    getHeader: (name: string) => (name.toLowerCase() === "content-type" ? [contentType] : undefined),
+    getBody: () => (body ? { toText: () => body } : undefined),
+    toSpec: (): MockSpec => {
+      const spec: MockSpec = {
+        method, path, query, body: "", headers: {},
+        setMethod: (v) => { spec.method = v; },
+        setPath: (v) => { spec.path = v; },
+        setQuery: (v) => { spec.query = v; },
+        setBody: (v) => { spec.body = v; },
+        setHeader: (name, value) => { spec.headers[name] = value; },
+      };
+      return spec;
+    },
+  };
+}
+
+function s4sPassiveContext(request: ReturnType<typeof s4sRequest>): RuntimeContext {
+  return { target: { request, response: {} } } as unknown as RuntimeContext;
+}
+
+describe("Spring4Shell passive watch", () => {
+  it("detects an encoded data-binding path in the query without leaking values", async () => {
+    const request = s4sRequest({ query: "name=a&Class%2Emodule%2EclassLoader%2Eresources%2Econtext%2Eparent%2Epipeline%2Efirst%2Epattern=x" });
+    const task = spring4shellPassive.create(s4sPassiveContext(request));
+    await task.tick();
+    const findings = task.getFindings();
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.severity).toBe("info");
+    expect(findings[0]?.validationStatus).toBe("suspected");
+    expect(findings[0]?.description).toMatch(/candidate/i);
+    expect(findings[0]?.description).not.toMatch(/name=a/);
+  });
+
+  it("detects form fields but ignores JSON and unrelated class names", async () => {
+    const form = s4sRequest({ body: "class.module.classLoader.resources.context.parent.pipeline.first.suffix=.jsp", contentType: "application/x-www-form-urlencoded" });
+    const formTask = spring4shellPassive.create(s4sPassiveContext(form));
+    await formTask.tick();
+    expect(formTask.getFindings()).toHaveLength(1);
+
+    const json = s4sRequest({ body: '{"class.module.classLoader.resources.context.parent.pipeline.first.suffix":".jsp"}', contentType: "application/json" });
+    const jsonTask = spring4shellPassive.create(s4sPassiveContext(json));
+    await jsonTask.tick();
+    expect(jsonTask.getFindings()).toHaveLength(0);
+
+    const nearMiss = s4sRequest({ query: "myclass.module.classLoader.resources.context.parent.pipeline.first.pattern=x" });
+    const nearMissTask = spring4shellPassive.create(s4sPassiveContext(nearMiss));
+    await nearMissTask.tick();
+    expect(nearMissTask.getFindings()).toHaveLength(0);
+  });
+});
+
+describe("Spring4Shell JSP proof (opt-in write)", () => {
+  it("preserves a GET-only route when building the data-binding spec", () => {
+    const source = s4sRequest({ query: "name=Bob", method: "GET" });
+    const spec = spring4ShellFormSpec(source as never, { pattern: "marker" }) as unknown as MockSpec;
+    expect(spec.method).toBe("GET");
+    expect(spec.query).toMatch(/^name=Bob&class\.module\.classLoader\.resources\.context\.parent\.pipeline\.first\.pattern=marker$/);
+    expect(spec.body).toBe("");
+  });
+
+  it("requires the explicit per-scan write opt-in via apiStartActiveScan", async () => {
+    await expect(
+      apiStartActiveScan({}, ["42"], { checkIDs: ["spring4shell-jsp-proof"], crawl: false, directoryBruteforce: false, loginSqlProbes: false }),
+    ).rejects.toThrow(/JSP|write/i);
+  });
+
+  it("confirms only its own marker and restores log settings", async () => {
+    const calls: MockSpec[] = [];
+    let marker = "";
+    const source = s4sRequest();
+    const send = async (spec: MockSpec) => {
+      calls.push(spec);
+      if (spec.method === "POST" && spec.body.includes(".first.pattern=")) {
+        const pattern = new URLSearchParams(spec.body).get("class.module.classLoader.resources.context.parent.pipeline.first.pattern");
+        if (pattern?.includes("OFFENSIA_S4S_PROOF:")) marker = pattern.match(/OFFENSIA_S4S_PROOF:[a-z0-9]+/)![0];
+      }
+      const body = spec.path.endsWith(".jsp") && calls.length > 1 ? marker : "";
+      return { request: { getId: () => `req-${calls.length + 100}` }, response: { getCode: () => (body ? 200 : 404), getBody: () => ({ toText: () => body }) } };
+    };
+    const context = {
+      target: { request: source, response: {} },
+      config: { allowSpring4ShellWriteProbe: true },
+      sdk: { requests: { send } },
+    } as unknown as RuntimeContext;
+    const task = spring4shellJspProof.create(context);
+    await runToDone(task);
+    const findings = task.getFindings();
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.validationStatus).toBe("exploitable");
+    expect(findings[0]?.severity).toBe("critical");
+    expect(calls.some((spec) => spec.method === "POST" && new URLSearchParams(spec.body).get("class.module.classLoader.resources.context.parent.pipeline.first.pattern") === "common")).toBe(true);
+    expect(calls.some((spec) => spec.method === "GET" && spec.path.endsWith(".jsp"))).toBe(true);
+    expect(calls.every((spec) => !/Runtime\.getRuntime|request\.getParameter\("cmd"\)/.test(spec.body))).toBe(true);
+  }, 15000);
+
+  it("does not confirm a missing or mismatched marker", async () => {
+    const calls: MockSpec[] = [];
+    const send = async (spec: MockSpec) => {
+      calls.push(spec);
+      return { request: { getId: () => `req-${calls.length + 100}` }, response: { getCode: () => 404, getBody: () => ({ toText: () => "unrelated" }) } };
+    };
+    const context = {
+      target: { request: s4sRequest(), response: {} },
+      config: { allowSpring4ShellWriteProbe: true },
+      sdk: { requests: { send } },
+    } as unknown as RuntimeContext;
+    const task = spring4shellJspProof.create(context);
+    await runToDone(task);
+    expect(task.getFindings()).toHaveLength(0);
+    expect(calls.some((spec) => spec.method === "POST" && new URLSearchParams(spec.body).get("class.module.classLoader.resources.context.parent.pipeline.first.pattern") === "common")).toBe(true);
+  }, 15000);
+
+  it("no-ops without the write opt-in flag", async () => {
+    const calls: MockSpec[] = [];
+    const context = {
+      target: { request: s4sRequest(), response: {} },
+      config: {},
+      sdk: { requests: { send: async (spec: MockSpec) => { calls.push(spec); return { request: { getId: () => "x" }, response: { getCode: () => 404, getBody: () => ({ toText: () => "" }) } }; } } },
+    } as unknown as RuntimeContext;
+    const task = spring4shellJspProof.create(context);
+    await runToDone(task);
+    expect(task.getFindings()).toHaveLength(0);
+    expect(calls).toHaveLength(0);
   });
 });
