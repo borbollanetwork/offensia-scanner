@@ -36,6 +36,13 @@ public class PassiveSignatures implements PassiveScanCheck {
     private static final Pattern NGINX_VERSION = Pattern.compile("\\bnginx/(\\d+\\.\\d+\\.\\d+)\\b",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern SPRING_BINDING = Pattern.compile("^class\\.module\\.classloader(?:\\.|$)");
+    private static final Pattern STACK_TRACE = Pattern.compile(
+            "\\bat [\\w.$]+\\([\\w ]+\\.java:\\d+\\)"
+                    + "|Exception in thread \""
+                    + "|Traceback \\(most recent call last\\)"
+                    + "|<b>(?:Warning|Fatal error|Notice)</b>:"
+                    + "|System\\.\\w+(?:Exception|Error):"
+                    + "|org\\.springframework\\.\\w+|java\\.lang\\.\\w+Exception");
 
     // Secret shapes. Values are never copied into the finding text.
     private static final Map<String, Pattern> SECRETS = Map.of(
@@ -155,7 +162,41 @@ public class PassiveSignatures implements PassiveScanCheck {
             }
         }
 
+        // CORS misconfiguration.
+        String acao = header(response, "Access-Control-Allow-Origin");
+        String acac = header(response, "Access-Control-Allow-Credentials").toLowerCase();
+        String origin = base.request().headerValue("Origin");
+        if (!acao.isEmpty()) {
+            boolean reflectsOrigin = origin != null && !origin.isEmpty() && acao.equalsIgnoreCase(origin);
+            if (acao.equals("*") && acac.contains("true")) {
+                issues.add(issue(base, "CORS: wildcard origin with credentials",
+                        "The response allows any origin (`Access-Control-Allow-Origin: *`) together with credentials.",
+                        "Reflect only allow-listed origins and never combine a wildcard with credentials.",
+                        AuditIssueSeverity.MEDIUM, AuditIssueConfidence.FIRM));
+            } else if (reflectsOrigin && acac.contains("true")) {
+                issues.add(issue(base, "CORS: reflected origin with credentials",
+                        "The response reflects the request Origin (`" + acao + "`) and allows credentials, letting any "
+                                + "site read authenticated responses.",
+                        "Validate the Origin against an allow-list before reflecting it; avoid credentialed CORS where possible.",
+                        AuditIssueSeverity.HIGH, AuditIssueConfidence.FIRM));
+            } else if (acao.equals("*")) {
+                issues.add(issue(base, "CORS: wildcard origin",
+                        "The response allows any origin (`Access-Control-Allow-Origin: *`).",
+                        "Restrict the allowed origins to those that must read the resource.",
+                        AuditIssueSeverity.LOW, AuditIssueConfidence.CERTAIN));
+            }
+        }
+
         String body = safe(response.bodyToString());
+
+        if (STACK_TRACE.matcher(body).find()) {
+            issues.add(issue(base, "Verbose error / stack trace disclosure",
+                    "The response body exposes a stack trace or framework error, leaking implementation details that "
+                            + "aid further attacks.",
+                    "Return generic error pages; log stack traces server-side only and disable debug output in production.",
+                    AuditIssueSeverity.LOW, AuditIssueConfidence.FIRM));
+        }
+
         for (Map.Entry<String, Pattern> secret : SECRETS.entrySet()) {
             if (secret.getValue().matcher(body).find()) {
                 issues.add(issue(base, "Secret disclosed in response: " + secret.getKey(),

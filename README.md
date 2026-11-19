@@ -60,13 +60,13 @@ O scan ativo e o crawler respeitam o scope do Caido. A aba Scan mostra apenas o 
 
 ## Burp Suite (extensão)
 
-Além do plugin para Caido, o projeto inclui uma **extensão para o Burp Suite** em `burp/`, reimplementada na **Montoya API** (Java) — o Burp não roda o TypeScript do Caido, então os checks são reescritos. A **v0.1.0** cobre um subconjunto curado:
+Além do plugin para Caido, o projeto inclui uma **extensão para o Burp Suite** em `burp/`, reimplementada na **Montoya API** (Java) — o Burp não roda o TypeScript do Caido, então os checks são reescritos. A **v0.2.0** cobre:
 
-- **Assinaturas passivas:** segredos em respostas, banners de servidor/versão (incl. faixa nginx2root e triagem Java4Shell), marcadores de desserialização JSF/Java, caminhos de data-binding do Spring4Shell, flags de cookie e headers de segurança ausentes, e dados sensíveis na URL.
-- **Recon benigno de command injection** (ativo, in-band, read-only).
-- **RCE out-of-band** (Log4Shell/Text4Shell) confirmado via **Burp Collaborator**.
+- **Assinaturas passivas:** segredos em respostas, banners de servidor/versão (incl. faixa nginx2root e triagem Java4Shell), marcadores de desserialização JSF/Java, data-binding do Spring4Shell, **CORS** malconfigurado, **erro verboso/stack trace**, flags de cookie e headers de segurança ausentes, e dados sensíveis na URL.
+- **Ativos in-band:** recon benigno de command injection (read-only), **SSTI**, **SQLi error-based**, **path traversal**, **CRLF** e **open redirect**.
+- **Ativos out-of-band** via **Burp Collaborator:** **Log4Shell**, **Text4Shell** e **SSRF**.
 
-Build com JDK 21+ e Gradle (`cd burp && gradle jar`); instale o `.jar` em **Extensions → Add → Java**. Detalhes e roadmap em [`burp/README.md`](burp/README.md). A release da extensão Burp é publicada à parte (tag `burp-v0.1.0`), separada do pacote do Caido.
+Build com JDK 21+ e Gradle 7+ (`cd burp && gradle jar`) — ou `javac` direto (instruções em `burp/README.md`); instale o `.jar` em **Extensions → Add → Java**. A release da extensão Burp é publicada à parte (tag `burp-v0.2.0`), separada do pacote do Caido.
 
 ## Interpretação
 

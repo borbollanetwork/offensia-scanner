@@ -6,8 +6,14 @@ import burp.api.montoya.collaborator.CollaboratorClient;
 import burp.api.montoya.scanner.scancheck.ScanCheckType;
 
 import com.offensia.burp.checks.CommandInjectionRecon;
+import com.offensia.burp.checks.CrlfCheck;
 import com.offensia.burp.checks.OobRceCheck;
+import com.offensia.burp.checks.OpenRedirectCheck;
 import com.offensia.burp.checks.PassiveSignatures;
+import com.offensia.burp.checks.PathTraversalCheck;
+import com.offensia.burp.checks.SqliErrorCheck;
+import com.offensia.burp.checks.SsrfOobCheck;
+import com.offensia.burp.checks.SstiCheck;
 
 /**
  * OffensIA Scanner for Burp Suite — a Montoya-API reimplementation of the
@@ -24,18 +30,27 @@ import com.offensia.burp.checks.PassiveSignatures;
 public class OffensiaExtension implements BurpExtension {
     @Override
     public void initialize(MontoyaApi api) {
-        api.extension().setName("OffensIA Scanner (Burp) v0.1.0");
+        api.extension().setName("OffensIA Scanner (Burp) v0.2.0");
 
         // One shared Collaborator client so out-of-band interactions survive the
         // whole scan session.
         CollaboratorClient collaborator = api.collaborator().createClient();
 
         api.scanner().registerPassiveScanCheck(new PassiveSignatures(), ScanCheckType.PER_REQUEST);
+
         api.scanner().registerActiveScanCheck(new CommandInjectionRecon(), ScanCheckType.PER_INSERTION_POINT);
+        api.scanner().registerActiveScanCheck(new SstiCheck(), ScanCheckType.PER_INSERTION_POINT);
+        api.scanner().registerActiveScanCheck(new SqliErrorCheck(), ScanCheckType.PER_INSERTION_POINT);
+        api.scanner().registerActiveScanCheck(new PathTraversalCheck(), ScanCheckType.PER_INSERTION_POINT);
+        api.scanner().registerActiveScanCheck(new CrlfCheck(), ScanCheckType.PER_INSERTION_POINT);
+        api.scanner().registerActiveScanCheck(new OpenRedirectCheck(), ScanCheckType.PER_INSERTION_POINT);
         api.scanner().registerActiveScanCheck(new OobRceCheck(collaborator), ScanCheckType.PER_INSERTION_POINT);
+        api.scanner().registerActiveScanCheck(new SsrfOobCheck(collaborator), ScanCheckType.PER_INSERTION_POINT);
 
         api.logging().logToOutput(
-                "OffensIA Scanner for Burp v0.1.0 loaded: passive signatures + benign command-injection recon "
-                        + "+ out-of-band RCE (Log4Shell/Text4Shell) via Collaborator.");
+                "OffensIA Scanner for Burp v0.2.0 loaded: passive signatures (secrets, banners, deser, Spring4Shell, "
+                        + "CORS, verbose errors, cookies/headers) + active checks (command-injection recon, SSTI, "
+                        + "error-based SQLi, path traversal, CRLF, open redirect) + out-of-band RCE (Log4Shell/"
+                        + "Text4Shell) and SSRF via Collaborator.");
     }
 }
