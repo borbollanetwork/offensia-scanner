@@ -27,6 +27,8 @@ export type ScanConfig = {
   maxRequests?: number;
   maxDiscoveredTargets?: number;
   allowLoginSqlProbes?: boolean;
+  allowCrawling?: boolean;
+  allowDirectoryBruteforce?: boolean;
   // Per-scan destructive opt-ins (ported from the v2.0.x selection model).
   // Default off; a check that writes to the target no-ops unless its flag is
   // explicitly set true for the run.

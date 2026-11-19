@@ -17,7 +17,12 @@ type BackendEndpoints = {
   getQueueTasks: () => QueueTask[];
   getFindings: () => StoredFinding[];
   clearFindings: () => void;
+  getFindingInvestigation: (findingID: string) => Promise<FindingInvestigation>;
+  startFindingInvestigation: (findingID: string, requestID: string, stage: string, consent: boolean) => Promise<string>;
 };
+
+type InvestigationOccurrence = { requestID: string; path: string; method: string; triageEligible: boolean; proofEligible: boolean; dnsConfirmed: boolean };
+type FindingInvestigation = { findingID: string; kind: "jsf" | "spring4shell"; name: string; host: string; occurrences: InvestigationOccurrence[] };
 
 type BackendEvents = {
   highlight: (payload: { requestID: string; checkID: string; title: string; validationStatus: string; color: string }) => void;
@@ -478,6 +483,48 @@ function buildPage(sdk: FrontendSDK): HTMLElement {
           selected.description || "Sem detalhes fornecidos pelo check.",
         ]),
       );
+      const kind: "jsf" | "spring4shell" | undefined =
+        selected.checkID === "spring4shell-passive"
+          ? "spring4shell"
+          : (selected.checkID === "java-deser-watch" && selected.name === "JSF serialized ViewState observed") ||
+              selected.checkID === "jsf-deser-active-triage" ||
+              selected.checkID === "jsf-deser-dns-proof"
+            ? "jsf"
+            : undefined;
+      if (kind && selected.requestID) {
+        const target = selected;
+        const invBox = el("div", { style: `margin-top:14px;padding-top:12px;border-top:1px solid ${C.border};` });
+        invBox.append(el("div", { style: `font-size:11px;font-weight:700;color:${C.muted};margin-bottom:8px;` }, ["Investigação profunda"]));
+        const status = el("div", { style: `font-size:11.5px;color:${C.muted};margin-top:8px;` });
+        const run = (stage: string, consent: boolean): void => {
+          status.replaceChildren("Iniciando…");
+          void sdk.backend
+            .startFindingInvestigation(target.id, target.requestID, stage, consent)
+            .then((id) => {
+              status.replaceChildren(`Scan de investigação iniciado (${stage}): ${id}. Acompanhe no Dashboard.`);
+              void poll();
+            })
+            .catch((error) => status.replaceChildren(backendFailureMessage(error)));
+        };
+        const stageBtn = (label: string, onClick: () => void): HTMLElement => {
+          const b = el("button", { type: "button", style: `padding:5px 11px;font-size:11px;font-weight:600;border:1px solid ${C.border};border-radius:8px;cursor:pointer;background:${C.cardAlt};color:${C.text};margin-right:8px;margin-bottom:6px;` }, [label]);
+          b.addEventListener("click", onClick);
+          return b;
+        };
+        const row = el("div", { style: "display:flex;flex-wrap:wrap;" });
+        if (kind === "jsf") {
+          row.append(stageBtn("Prova DNS (benigna)", () => run("dns", false)));
+          row.append(stageBtn("Prova RCE (opt-in · executa comando)", () => {
+            if (confirm("A prova de RCE executa um comando no alvo (whoami via gadget CC6) e exige DNS já confirmado na mesma request. Continuar?")) run("rce", true);
+          }));
+        } else {
+          row.append(stageBtn("Prova JSP (opt-in · grava arquivo no alvo)", () => {
+            if (confirm("A prova JSP grava um arquivo .jsp marcador no alvo via AccessLogValve do Tomcat. Continuar?")) run("jsp", true);
+          }));
+        }
+        invBox.append(row, status);
+        detail.append(invBox);
+      }
     } else {
       detail.append(emptyNote("Selecione um achado para ver o que foi detectado e por quê."));
     }

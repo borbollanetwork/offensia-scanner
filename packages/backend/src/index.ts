@@ -35,6 +35,8 @@ export async function init(sdk: BackendSDK): Promise<void> {
   sdk.api.register("getFindings", api.apiGetFindings);
   sdk.api.register("getCoverage", api.apiGetCoverage);
   sdk.api.register("clearFindings", api.apiClearFindings);
+  sdk.api.register("getFindingInvestigation", api.apiGetFindingInvestigation);
+  sdk.api.register("startFindingInvestigation", api.apiStartFindingInvestigation);
 
   const checksStore = ChecksStore.get();
   checksStore.register(...checks);

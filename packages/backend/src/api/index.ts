@@ -81,6 +81,125 @@ export function apiClearFindings(): void {
   FindingsStore.get().clear();
 }
 
+// ===========================================================================
+// Finding investigation — stage the opt-in RCE proofs from a stored finding
+// ===========================================================================
+//
+// Ported from the v2.0.x line (bounded form on the current finding model):
+// turns a passive candidate (JSF view-state / Spring4Shell binding) into a
+// staged active investigation that drives the opt-in proof checks. A JSF
+// target walks triage -> DNS proof -> (opt-in) RCE proof, and the RCE stage is
+// gated on a request-specific DNS confirmation; Spring4Shell goes straight to
+// its opt-in JSP proof. Each stage starts a single-request active scan with an
+// explicit check selection and crawling/discovery disabled.
+
+const JSF_FIELD = /\b(jsf_tree_64|jsf_state_64|javax\.faces\.ViewState)\b/i;
+
+function investigationKind(finding: StoredFinding | undefined): "jsf" | "spring4shell" | undefined {
+  if (finding?.checkID === "java-deser-watch" && finding.name === "JSF serialized ViewState observed") return "jsf";
+  if (finding && ["jsf-deser-active-triage", "jsf-deser-dns-proof"].includes(finding.checkID)) return "jsf";
+  if (finding?.checkID === "spring4shell-passive") return "spring4shell";
+  return undefined;
+}
+
+type InvestigationOccurrence = {
+  requestID: string;
+  path: string;
+  method: string;
+  triageEligible: boolean;
+  proofEligible: boolean;
+  dnsConfirmed: boolean;
+};
+
+const normalizeHost = (value: unknown): string => String(value ?? "").trim().toLowerCase().replace(/\.$/, "");
+
+export async function apiGetFindingInvestigation(_sdk: unknown, findingID: string) {
+  const store = FindingsStore.get();
+  const finding = store.get(findingID);
+  const kind = investigationKind(finding);
+  if (!finding || !kind) throw new Error("Este achado não possui um módulo de validação profunda associado");
+  const sdk = getSDK();
+  const host = normalizeHost(finding.host);
+  const occurrences: InvestigationOccurrence[] = [];
+  const seen = new Set<string>();
+  const peers = store
+    .getAll()
+    .filter(
+      (candidate) =>
+        candidate.checkID === finding.checkID &&
+        candidate.name === finding.name &&
+        candidate.validationStatus === finding.validationStatus &&
+        normalizeHost(candidate.host) === host,
+    );
+  for (const peer of peers) {
+    const id = peer.requestID;
+    if (!id || seen.has(id)) continue;
+    const entry = await sdk.requests.get(id);
+    const request = entry?.request;
+    if (!request || !sdk.requests.inScope(request) || normalizeHost(request.getHost?.()) !== host) continue;
+    const path = request.getPath?.() ?? peer.path ?? "/";
+    if (peer.path && path !== peer.path) continue;
+    seen.add(id);
+    const body = request.getBody?.()?.toText?.() ?? "";
+    const query = request.getQuery?.() ?? "";
+    const triageEligible = kind === "jsf" && JSF_FIELD.test(`${query}\n${body}`);
+    const proofEligible = kind === "jsf" ? request.getMethod?.() === "POST" && /(^|&)jsf_tree_64=/i.test(body) : true;
+    const dnsConfirmed =
+      kind === "jsf" &&
+      store
+        .getAll()
+        .some(
+          (candidate) =>
+            candidate.checkID === "jsf-deser-dns-proof" &&
+            candidate.validationStatus === "validated" &&
+            normalizeHost(candidate.host) === host &&
+            candidate.path === path,
+        );
+    occurrences.push({ requestID: id, path, method: request.getMethod?.() ?? "?", triageEligible, proofEligible, dnsConfirmed });
+  }
+  if (store.get(findingID) !== finding) throw new Error("Achado indisponível após mudança de projeto");
+  return { findingID, kind, name: finding.name, host, occurrences };
+}
+
+export async function apiStartFindingInvestigation(
+  _sdk: unknown,
+  findingID: string,
+  requestID: string,
+  stage: string,
+  consent = false,
+): Promise<string> {
+  const plan = await apiGetFindingInvestigation(_sdk, findingID);
+  const target = plan.occurrences.find((item) => item.requestID === requestID);
+  if (!target) throw new Error("Escolha uma request original em scope deste achado");
+  if (typeof consent !== "boolean") throw new Error("Opt-in inválido");
+  const selected: ScanSelection = {
+    checkIDs: [],
+    crawl: false,
+    directoryBruteforce: false,
+    loginSqlProbes: false,
+    spring4ShellWriteProbe: false,
+    jsfRceProof: false,
+  };
+  if (plan.kind === "jsf") {
+    if (stage === "triage" && target.triageEligible) selected.checkIDs = ["jsf-deser-active-triage"];
+    else if (stage === "dns" && target.proofEligible) selected.checkIDs = ["jsf-deser-dns-proof"];
+    else if (stage === "rce" && target.proofEligible && target.dnsConfirmed && consent) {
+      selected.checkIDs = ["jsf-deser-rce-proof"];
+      selected.jsfRceProof = true;
+    } else {
+      throw new Error(
+        "Etapa indisponível: use uma POST com jsf_tree_64; RCE exige DNS confirmado na mesma request original e opt-in explícito",
+      );
+    }
+  } else if (plan.kind === "spring4shell" && stage === "jsp" && consent) {
+    selected.checkIDs = ["spring4shell-jsp-proof"];
+    selected.spring4ShellWriteProbe = true;
+  } else {
+    throw new Error("Prova Spring4Shell exige opt-in explícito nesta execução");
+  }
+  return apiStartActiveScan(_sdk, [target.requestID], selected);
+}
+
 export type ScanSelection = {
   checkIDs: string[];
   crawl?: boolean;
@@ -178,6 +297,8 @@ export async function apiStartActiveScan(
     allowLoginSqlProbes: userConfig.defaults.allowLoginSqlProbes,
     allowSpring4ShellWriteProbe,
     allowJsfRceProof,
+    allowCrawling: scanSelection?.crawl === true,
+    allowDirectoryBruteforce: scanSelection?.directoryBruteforce === true,
     selectedCheckIDs: selectedCheckIDs ? [...selectedCheckIDs] : undefined,
     concurrentRequests: userConfig.defaults.concurrentRequests,
     concurrentTargets: userConfig.defaults.concurrentTargets,

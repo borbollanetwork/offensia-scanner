@@ -34,6 +34,10 @@ export class FindingsStore {
     return this.findings;
   }
 
+  get(id: string): StoredFinding | undefined {
+    return this.findings.find((finding) => finding.id === id);
+  }
+
   clear(): void {
     this.findings = [];
     this.seen.clear();

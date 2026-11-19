@@ -26,6 +26,25 @@ export type BackendAPI = {
   getFindings: () => StoredFinding[];
   getCoverage: () => CoverageRecord[];
   clearFindings: () => void;
+  getFindingInvestigation: (findingID: string) => Promise<FindingInvestigation>;
+  startFindingInvestigation: (findingID: string, requestID: string, stage: string, consent: boolean) => Promise<string>;
+};
+
+export type InvestigationOccurrence = {
+  requestID: string;
+  path: string;
+  method: string;
+  triageEligible: boolean;
+  proofEligible: boolean;
+  dnsConfirmed: boolean;
+};
+
+export type FindingInvestigation = {
+  findingID: string;
+  kind: "jsf" | "spring4shell";
+  name: string;
+  host: string;
+  occurrences: InvestigationOccurrence[];
 };
 
 export type BackendSDK = SDK<BackendAPI>;
