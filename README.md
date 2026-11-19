@@ -23,9 +23,15 @@ Plugin web/API para Caido com análise passiva, checks ativos sob demanda e disc
 
 > O editor precisa de uma request salva no banco do Caido. Para um draft sem ID, envie ou salve a request primeiro. O scan usa a versão salva.
 
-## Motor 3.1.1
+## Motor 3.1.3
 
-A versão 3.1.1 adiciona a avaliação passiva de exposição ao Java4Shell (CVE-2026-114938) e preserva o motor RCE da 3.1.0 e o scanner ofensivo ampliado das versões anteriores:
+A versão 3.1.3 traz, sobre a 3.1.1, o port das features da linha 2.x para a 3.x (detalhes no `CHANGELOG.md`):
+
+- **Motor de RCE ampliado:** `spring4shell-passive` e `spring4shell-jsp-proof` (opt-in), `jsf-deser-active-triage`/`-dns-proof`/`-rce-proof` (OOB), além de `text4shell`, `log4shell` e o `rce-recon` benigno.
+- **Investigação profunda a partir de um achado:** encadeia os proofs opt-in com gate de DNS confirmado e opt-in explícito.
+- **Modelo de findings:** agrupamento de ocorrências por request, classificação (possibilidade × confirmado com severidade sugerida), publicação nativa por host, coloração do HTTP History, confirmação manual e enumeração de requests por host.
+
+A base da 3.1.1 (avaliação passiva de Java4Shell e o scanner ofensivo das versões anteriores) é preservada:
 
 - **`java4shell-exposure`** — check passivo de zero requests: mapeia superfícies de entrada Base64 (Authorization, cookies, query, form, JSON, SAML) com valores redigidos, correlaciona evidência Java e runtime exato quando divulgado, e reporta no máximo `suspected`. Nenhuma request é enviada e nenhum trigger é executado; detalhes e limitações em `docs/JAVA4SHELL.md`.
 - **Lab local `lab/java4shell/`** — probe bounded e runner A/B offline para confirmação local da propriedade bounded com controle `-XX:-UseBASE64Intrinsics`. O lab não faz parte do pacote do plugin e não interage com nenhum alvo.
@@ -51,6 +57,16 @@ Não há aba Motor nem campos obrigatórios de configuração. O scan é iniciad
 Os probes de SQLi em login POST são opcionais na aba Scan e ficam desligados por padrão. Eles usam credenciais sintéticas, fazem até quatro requests por campo e podem acionar bloqueio por rate limit. O achado é potencial: o plugin não confirma identidade autenticada. Formulários com CSRF de uso único podem exigir uma request salva no HTTP History.
 
 O scan ativo e o crawler respeitam o scope do Caido. A aba Scan mostra apenas o controle numérico de threads de checks (1 a 4). O perfil determina o orçamento interno de tráfego e de alvos descobertos: Leve 600/5, Médio 2.500/20, Agressivo 5.000/50, Try Harder 8.000/75 e Bug Bounty 10.000/100. O Dashboard mostra requests enviadas e threads ativas. Findings de sensitive-discoverer e secrets-disclosure mostram os matches completos. Esses valores ficam no projeto do Caido e podem constar de exports; restrinja acesso ao projeto e saneie relatórios antes de compartilhar. O crawler segue links da mesma origem, com limites de profundidade e volume por perfil. Pause, Resume e Stop atuam entre etapas e requests; uma request em andamento pode terminar antes da parada.
+
+## Burp Suite (extensão)
+
+Além do plugin para Caido, o projeto inclui uma **extensão para o Burp Suite** em `burp/`, reimplementada na **Montoya API** (Java) — o Burp não roda o TypeScript do Caido, então os checks são reescritos. A **v0.1.0** cobre um subconjunto curado:
+
+- **Assinaturas passivas:** segredos em respostas, banners de servidor/versão (incl. faixa nginx2root e triagem Java4Shell), marcadores de desserialização JSF/Java, caminhos de data-binding do Spring4Shell, flags de cookie e headers de segurança ausentes, e dados sensíveis na URL.
+- **Recon benigno de command injection** (ativo, in-band, read-only).
+- **RCE out-of-band** (Log4Shell/Text4Shell) confirmado via **Burp Collaborator**.
+
+Build com JDK 21+ e Gradle (`cd burp && gradle jar`); instale o `.jar` em **Extensions → Add → Java**. Detalhes e roadmap em [`burp/README.md`](burp/README.md). A release da extensão Burp é publicada à parte (tag `burp-v0.1.0`), separada do pacote do Caido.
 
 ## Interpretação
 
