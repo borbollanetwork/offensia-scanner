@@ -51,6 +51,7 @@ import { apiInventory, businessLogic, webhookSecurity, websocketSecurity } from 
 import { backupFiles, debugPanelDiscovery, sourceMapDisclosure, verboseErrorDisclosure } from "./_definitions/disclosure";
 import { java4shellDetection, nginx2rootDetection } from "./_definitions/critical-cve";
 import { rceRecon, spring4shell, spring4shellJspProof, spring4shellPassive, text4shell } from "./_definitions/rce-engine";
+import { jsfDeserActiveTriage, jsfDeserDnsProof, jsfDeserRceProof } from "./_definitions/jsf-deser";
 
 export const Checks = {
   BACKUP_FILES: "backup-files",
@@ -132,6 +133,9 @@ export const Checks = {
   SPRING4SHELL: "spring4shell",
   SPRING4SHELL_PASSIVE: "spring4shell-passive",
   SPRING4SHELL_JSP_PROOF: "spring4shell-jsp-proof",
+  JSF_DESER_ACTIVE_TRIAGE: "jsf-deser-active-triage",
+  JSF_DESER_DNS_PROOF: "jsf-deser-dns-proof",
+  JSF_DESER_RCE_PROOF: "jsf-deser-rce-proof",
   RCE_RECON: "rce-recon",
 } as const;
 
@@ -216,5 +220,8 @@ export const checks = [
   spring4shell,
   spring4shellPassive,
   spring4shellJspProof,
+  jsfDeserActiveTriage,
+  jsfDeserDnsProof,
+  jsfDeserRceProof,
   rceRecon,
 ] as const;

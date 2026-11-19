@@ -101,6 +101,7 @@ export async function apiStartActiveScan(
   // preserving the previous behaviour.
   let selectedCheckIDs: Set<string> | undefined;
   let allowSpring4ShellWriteProbe = false;
+  let allowJsfRceProof = false;
   if (scanSelection !== undefined) {
     if (
       typeof scanSelection !== "object" ||
@@ -121,6 +122,10 @@ export async function apiStartActiveScan(
       throw new Error(
         "Spring4Shell JSP proof requires both its check and the per-scan JSP write opt-in",
       );
+    }
+    allowJsfRceProof = scanSelection.jsfRceProof === true;
+    if (ids.has("jsf-deser-rce-proof") !== allowJsfRceProof) {
+      throw new Error("JSF RCE proof requires both its check and the per-scan RCE opt-in");
     }
     selectedCheckIDs = ids;
   }
@@ -172,6 +177,7 @@ export async function apiStartActiveScan(
     maxDiscoveredTargets: budget.maxDiscoveredTargets,
     allowLoginSqlProbes: userConfig.defaults.allowLoginSqlProbes,
     allowSpring4ShellWriteProbe,
+    allowJsfRceProof,
     selectedCheckIDs: selectedCheckIDs ? [...selectedCheckIDs] : undefined,
     concurrentRequests: userConfig.defaults.concurrentRequests,
     concurrentTargets: userConfig.defaults.concurrentTargets,
