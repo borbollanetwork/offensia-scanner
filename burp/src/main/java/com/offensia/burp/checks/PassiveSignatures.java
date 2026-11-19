@@ -258,6 +258,14 @@ public class PassiveSignatures implements PassiveScanCheck {
                     "Strip internal addresses from responses and error messages.",
                     AuditIssueSeverity.INFORMATION, AuditIssueConfidence.FIRM));
         }
+
+        if (body.contains("sourceMappingURL=")) {
+            issues.add(issue(base, "Source map reference disclosed",
+                    "The response references a JavaScript source map (`sourceMappingURL=`), which can expose original "
+                            + "pre-minified source and comments.",
+                    "Do not ship source maps to production, or restrict access to `.map` files.",
+                    AuditIssueSeverity.INFORMATION, AuditIssueConfidence.FIRM));
+        }
     }
 
     private static boolean nginxAffected(String version) {
