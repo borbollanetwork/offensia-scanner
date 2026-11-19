@@ -31,6 +31,20 @@ gradle jar           # or: ./gradlew jar  (if you add a wrapper)
 ```
 
 If you have Gradle but no wrapper yet, generate one once with `gradle wrapper`.
+The `build.gradle.kts` here needs **Gradle 7+** (for Java toolchains / Kotlin DSL).
+
+### Without Gradle (plain javac)
+
+If you only have a JDK 21+, compile against the Montoya API jar directly:
+
+```sh
+curl -L -o montoya-api.jar \
+  https://repo1.maven.org/maven2/net/portswigger/burp/extensions/montoya-api/2026.7/montoya-api-2026.7.jar
+javac -cp montoya-api.jar -d out $(find src -name '*.java')
+jar --create --file offensia-burp-0.1.0.jar -C out .
+```
+
+A prebuilt `offensia-burp-0.1.0.jar` is also attached to the `burp-v0.1.0` release.
 
 ## Install in Burp
 
