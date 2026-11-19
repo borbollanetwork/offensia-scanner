@@ -7,13 +7,18 @@ import burp.api.montoya.scanner.scancheck.ScanCheckType;
 
 import com.offensia.burp.checks.CommandInjectionRecon;
 import com.offensia.burp.checks.CrlfCheck;
+import com.offensia.burp.checks.HostHeaderCheck;
+import com.offensia.burp.checks.LdapInjectionCheck;
 import com.offensia.burp.checks.OobRceCheck;
 import com.offensia.burp.checks.OpenRedirectCheck;
 import com.offensia.burp.checks.PassiveSignatures;
 import com.offensia.burp.checks.PathTraversalCheck;
+import com.offensia.burp.checks.ReflectedXssCheck;
 import com.offensia.burp.checks.SqliErrorCheck;
 import com.offensia.burp.checks.SsrfOobCheck;
 import com.offensia.burp.checks.SstiCheck;
+import com.offensia.burp.checks.XpathInjectionCheck;
+import com.offensia.burp.checks.XxeOobCheck;
 
 /**
  * OffensIA Scanner for Burp Suite — a Montoya-API reimplementation of the
@@ -30,7 +35,7 @@ import com.offensia.burp.checks.SstiCheck;
 public class OffensiaExtension implements BurpExtension {
     @Override
     public void initialize(MontoyaApi api) {
-        api.extension().setName("OffensIA Scanner (Burp) v0.2.0");
+        api.extension().setName("OffensIA Scanner (Burp) v0.3.0");
 
         // One shared Collaborator client so out-of-band interactions survive the
         // whole scan session.
@@ -44,13 +49,19 @@ public class OffensiaExtension implements BurpExtension {
         api.scanner().registerActiveScanCheck(new PathTraversalCheck(), ScanCheckType.PER_INSERTION_POINT);
         api.scanner().registerActiveScanCheck(new CrlfCheck(), ScanCheckType.PER_INSERTION_POINT);
         api.scanner().registerActiveScanCheck(new OpenRedirectCheck(), ScanCheckType.PER_INSERTION_POINT);
+        api.scanner().registerActiveScanCheck(new ReflectedXssCheck(), ScanCheckType.PER_INSERTION_POINT);
+        api.scanner().registerActiveScanCheck(new LdapInjectionCheck(), ScanCheckType.PER_INSERTION_POINT);
+        api.scanner().registerActiveScanCheck(new XpathInjectionCheck(), ScanCheckType.PER_INSERTION_POINT);
+        api.scanner().registerActiveScanCheck(new HostHeaderCheck(), ScanCheckType.PER_HOST);
         api.scanner().registerActiveScanCheck(new OobRceCheck(collaborator), ScanCheckType.PER_INSERTION_POINT);
         api.scanner().registerActiveScanCheck(new SsrfOobCheck(collaborator), ScanCheckType.PER_INSERTION_POINT);
+        api.scanner().registerActiveScanCheck(new XxeOobCheck(collaborator), ScanCheckType.PER_REQUEST);
 
         api.logging().logToOutput(
-                "OffensIA Scanner for Burp v0.2.0 loaded: passive signatures (secrets, banners, deser, Spring4Shell, "
-                        + "CORS, verbose errors, cookies/headers) + active checks (command-injection recon, SSTI, "
-                        + "error-based SQLi, path traversal, CRLF, open redirect) + out-of-band RCE (Log4Shell/"
-                        + "Text4Shell) and SSRF via Collaborator.");
+                "OffensIA Scanner for Burp v0.3.0 loaded: passive signatures (secrets, banners, deser, Spring4Shell, "
+                        + "CORS, CSP, clickjacking, HSTS, mixed content, internal IPs, verbose errors, cookies/headers) "
+                        + "+ active (command-injection recon, SSTI, error-based SQLi, LDAP, XPath, path traversal, CRLF, "
+                        + "open redirect, reflected XSS, host header) + out-of-band (Log4Shell/Text4Shell RCE, SSRF, XXE) "
+                        + "via Collaborator.");
     }
 }

@@ -43,6 +43,12 @@ public class PassiveSignatures implements PassiveScanCheck {
                     + "|<b>(?:Warning|Fatal error|Notice)</b>:"
                     + "|System\\.\\w+(?:Exception|Error):"
                     + "|org\\.springframework\\.\\w+|java\\.lang\\.\\w+Exception");
+    private static final Pattern PRIVATE_IP = Pattern.compile(
+            "\\b(?:10\\.(?:\\d{1,3})\\.(?:\\d{1,3})\\.(?:\\d{1,3})"
+                    + "|172\\.(?:1[6-9]|2\\d|3[01])\\.(?:\\d{1,3})\\.(?:\\d{1,3})"
+                    + "|192\\.168\\.(?:\\d{1,3})\\.(?:\\d{1,3}))\\b");
+    private static final Pattern MIXED_CONTENT = Pattern.compile(
+            "(?:src|href)\\s*=\\s*[\"']http://", Pattern.CASE_INSENSITIVE);
 
     // Secret shapes. Values are never copied into the finding text.
     private static final Map<String, Pattern> SECRETS = Map.of(
@@ -205,6 +211,52 @@ public class PassiveSignatures implements PassiveScanCheck {
                         "Remove the secret from the response, rotate it, and move it to a server-side secret store.",
                         AuditIssueSeverity.HIGH, AuditIssueConfidence.FIRM));
             }
+        }
+
+        boolean https = base.request().httpService().secure();
+
+        String csp = header(response, "Content-Security-Policy");
+        if (!csp.isEmpty()) {
+            String cspLower = csp.toLowerCase();
+            if (cspLower.contains("unsafe-inline") || cspLower.contains("unsafe-eval")
+                    || cspLower.matches(".*(?:default|script)-src[^;]*\\*.*")) {
+                issues.add(issue(base, "Weak Content-Security-Policy",
+                        "The CSP allows `unsafe-inline`/`unsafe-eval` or a wildcard source, undermining its XSS protection.",
+                        "Remove unsafe-inline/unsafe-eval and wildcards; use nonces/hashes and tight source lists.",
+                        AuditIssueSeverity.LOW, AuditIssueConfidence.FIRM));
+            }
+        }
+
+        if (contentType.contains("text/html") && header(response, "X-Frame-Options").isEmpty()
+                && !csp.toLowerCase().contains("frame-ancestors")) {
+            issues.add(issue(base, "Clickjacking: no frame protection",
+                    "The HTML response sets neither `X-Frame-Options` nor a CSP `frame-ancestors`, so it can be framed "
+                            + "by any site (UI-redress / clickjacking).",
+                    "Set `X-Frame-Options: DENY` (or SAMEORIGIN) and a CSP `frame-ancestors` directive.",
+                    AuditIssueSeverity.LOW, AuditIssueConfidence.CERTAIN));
+        }
+
+        if (https && header(response, "Strict-Transport-Security").isEmpty()) {
+            issues.add(issue(base, "HSTS not enforced",
+                    "The HTTPS response lacks a `Strict-Transport-Security` header, leaving the site open to SSL-strip "
+                            + "downgrade on first/subsequent visits.",
+                    "Send `Strict-Transport-Security: max-age=31536000; includeSubDomains` over HTTPS.",
+                    AuditIssueSeverity.LOW, AuditIssueConfidence.CERTAIN));
+        }
+
+        if (https && contentType.contains("text/html") && MIXED_CONTENT.matcher(body).find()) {
+            issues.add(issue(base, "Mixed content",
+                    "The HTTPS page references resources over plain `http://`, which browsers may block or which can be "
+                            + "tampered with in transit.",
+                    "Load all sub-resources over HTTPS (or protocol-relative) and add `upgrade-insecure-requests` to the CSP.",
+                    AuditIssueSeverity.LOW, AuditIssueConfidence.FIRM));
+        }
+
+        if (PRIVATE_IP.matcher(body).find()) {
+            issues.add(issue(base, "Internal IP address disclosed",
+                    "The response body exposes an RFC 1918 private IP address, leaking internal network layout.",
+                    "Strip internal addresses from responses and error messages.",
+                    AuditIssueSeverity.INFORMATION, AuditIssueConfidence.FIRM));
         }
     }
 

@@ -60,13 +60,13 @@ O scan ativo e o crawler respeitam o scope do Caido. A aba Scan mostra apenas o 
 
 ## Burp Suite (extensão)
 
-Além do plugin para Caido, o projeto inclui uma **extensão para o Burp Suite** em `burp/`, reimplementada na **Montoya API** (Java) — o Burp não roda o TypeScript do Caido, então os checks são reescritos. A **v0.2.0** cobre:
+Além do plugin para Caido, o projeto inclui uma **extensão para o Burp Suite** em `burp/`, reimplementada na **Montoya API** (Java) — o Burp não roda o TypeScript do Caido, então os checks são reescritos. Cresce em ondas rumo ao alvo de 33 famílias. A **v0.3.0** cobre:
 
-- **Assinaturas passivas:** segredos em respostas, banners de servidor/versão (incl. faixa nginx2root e triagem Java4Shell), marcadores de desserialização JSF/Java, data-binding do Spring4Shell, **CORS** malconfigurado, **erro verboso/stack trace**, flags de cookie e headers de segurança ausentes, e dados sensíveis na URL.
-- **Ativos in-band:** recon benigno de command injection (read-only), **SSTI**, **SQLi error-based**, **path traversal**, **CRLF** e **open redirect**.
-- **Ativos out-of-band** via **Burp Collaborator:** **Log4Shell**, **Text4Shell** e **SSRF**.
+- **Assinaturas passivas:** segredos, banners de servidor/versão (nginx2root, triagem Java4Shell), desserialização JSF/Java, data-binding do Spring4Shell, **CORS** malconfigurado, **CSP fraco**, **clickjacking**, **HSTS ausente**, **mixed content**, **IP interno exposto**, **erro verboso/stack trace**, flags de cookie e headers de segurança ausentes, e dados sensíveis na URL.
+- **Ativos in-band:** recon benigno de command injection (read-only), **SSTI**, **SQLi error-based**, **LDAP**, **XPath**, **path traversal**, **CRLF**, **open redirect**, **reflected XSS** e **host header injection**.
+- **Ativos out-of-band** via **Burp Collaborator:** **Log4Shell**, **Text4Shell**, **SSRF** e **XXE**.
 
-Build com JDK 21+ e Gradle 7+ (`cd burp && gradle jar`) — ou `javac` direto (instruções em `burp/README.md`); instale o `.jar` em **Extensions → Add → Java**. A release da extensão Burp é publicada à parte (tag `burp-v0.2.0`), separada do pacote do Caido.
+Build com JDK 21+ e Gradle 7+ (`cd burp && gradle jar`) — ou `javac` direto (instruções em `burp/README.md`); instale o `.jar` em **Extensions → Add → Java**. A release da extensão Burp é publicada à parte (tag `burp-v0.3.0`), separada do pacote do Caido.
 
 ## Interpretação
 
