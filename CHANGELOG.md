@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.1.2 — 2026-11-18
+
+- Porta do motor de RCE da linha de distribuição v2.0.x para o monorepo 3.x (reconstruído a partir do bundle compilado e re-autorado para a engine deste repositório), trazendo checks que o 3.x não tinha:
+  - `spring4shell-passive` (CVE-2022-22965): watch passivo que sinaliza parâmetros cujo nome alcança `class.module.classLoader` (e a cadeia de propriedades do AccessLogValve do Tomcat) em tráfego de query/form. Candidato `info`/`suspected`; não envia requests nem copia valores de parâmetro para o finding.
+  - `spring4shell-jsp-proof` (CVE-2022-22965): prova ativa com opt-in explícito de escrita por scan. Grava um JSP somente-marcador (sem sink de comando — sem `Runtime.exec`, sem parâmetro `cmd`), verifica a execução e restaura best-effort as configurações comuns de access-log. Mapeado para `exploitable`.
+  - `jsf-deser-active-triage`: follow-up ativo que re-busca uma página de formulário same-origin para confirmar que o campo de view-state JSF continua exposto. Informativo, sem payload.
+  - `jsf-deser-dns-proof`: injeta um gadget URLDNS em `jsf_tree_64` e confirma a desserialização server-side por um callback OOB de DNS único. Mapeado para `validated`; pula com elegância quando o OOB não está configurado.
+  - `jsf-deser-rce-proof` (CommonsCollections6): opt-in explícito por scan **e** um DNS-proof armazenado para o mesmo alvo; roda um `whoami` fixo e exfiltra apenas um rótulo de identidade DNS-safe por OOB. Mapeado para `exploitable`.
+- `apiStartActiveScan` ganha seleção de checks por scan opcional com gates de opt-in (escrita JSP do Spring4Shell / RCE do JSF); o comportamento é inalterado quando nenhuma seleção é passada. Os proofs OOB usam o provider OOB do monorepo (`config.motor.oob`). O encoding dos gadgets é puro (base64 próprio + bloco gzip "stored"), mantendo o bundle do backend livre de builtins do Node.
+
 ## 3.1.1 — 2026-11-18
 
 - Adiciona `java4shell-exposure` (CVE-2026-114938, heap overflow do intrinsic de decode Base64 AVX-512 do OpenJDK): check passivo de zero requests que mapeia superfícies de entrada Base64 redigidas e evidência Java, reportando no máximo `suspected` — nunca validated/exploitable; nenhum trigger é enviado ao alvo.

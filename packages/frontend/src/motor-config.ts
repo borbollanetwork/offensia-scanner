@@ -1,6 +1,6 @@
 import type { CoverageRecord, StoredFinding } from "shared";
 
-export const VERSION = "3.1.1";
+export const VERSION = "3.1.2";
 
 export function shouldStopPolling(failures: number): boolean {
   return failures >= 3;

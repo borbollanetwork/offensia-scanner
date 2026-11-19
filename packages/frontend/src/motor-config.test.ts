@@ -32,8 +32,8 @@ describe("findingPresentation", () => {
 });
 
 describe("VERSION", () => {
-  it("is 3.1.1", () => {
-    expect(VERSION).toBe("3.1.1");
+  it("is 3.1.2", () => {
+    expect(VERSION).toBe("3.1.2");
   });
 });
 

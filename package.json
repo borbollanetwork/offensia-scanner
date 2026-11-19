@@ -1,6 +1,6 @@
 {
   "name": "offensia-scanner",
-  "version": "3.1.1",
+  "version": "3.1.2",
   "private": true,
   "description": "Advanced vulnerability scanner plugin for Caido — OffensIA",
   "author": "OffensIA",
