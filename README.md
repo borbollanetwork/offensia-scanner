@@ -1,102 +1,190 @@
-<div align="center">
+# ◉ OffensIA Scanner
 
-<img src="docs/assets/banner.svg" alt="OffensIA Scanner: requisições analisadas até gerar evidências" width="100%">
+**Visibilidade contínua. Validação dirigida. Evidência antes de severidade.**
 
-# OffensIA Scanner
+## Autoria e manutenção
 
-### Scanner web e API para Caido com escopo, limites e evidências
+O autor do OffensIA Scanner é **Renato Borbolla**. Quem editar, corrigir ou ampliar o plugin deve preservar os dados de autoria no `caido.config.ts`, no manifesto do pacote e nesta documentação:
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-3.1.0-EA6B24?style=flat-square) ![Caido](https://img.shields.io/badge/plataforma-Caido-26364A?style=flat-square) ![Distribuição](https://img.shields.io/badge/distribui%C3%A7%C3%A3o-pacote%20compilado-26364A?style=flat-square)
+- Nome: **Renato Borbolla**
+- E-mail: `borbolla@simulacaoadversarial.com`
+- Site: **https://renatoborbolla.com**
 
-[Instalar](#instalação-rápida) · [Usar](#fluxo-de-uso) · [Motor de RCE](#motor-de-rce-31) · [Documentação](#documentação)
+Contribuições podem ser creditadas separadamente. Não substitua o autor original por quem fez uma edição ou por uma ferramenta de IA.
 
-</div>
+Plugin web/API para Caido com análise passiva, checks ativos sob demanda e discovery limitado. O painel mostra progresso, controles de execução e detalhes dos achados.
 
-O **OffensIA Scanner 3.1.0** analisa respostas interceptadas por checks passivos e executa checks ativos sob demanda a partir de requests salvas no Caido. O scan é iniciado direto pela request (sem aba de configuração obrigatória); a aba **Checks** controla quais ficam habilitados. O **Dashboard** mostra progresso e controles, e **Findings** reúne os achados com sinal, descrição, severidade e `validationStatus` (`suspected`, `validated`, `exploitable`). São **78 checks registrados** (23 passivos, 55 ativos), incluindo o motor de RCE desta versão.
+| Ação | Onde | Resultado |
+| --- | --- | --- |
+| Monitorar respostas | Proxy em escopo | Checks passivos |
+| Iniciar scan | Clique direito na linha do HTTP History ou dentro do editor da request | Checks ativos e passivos habilitados |
+| Ajustar intensidade | Aba Scan | Seis perfis, de Passivo a Bug Bounty |
+| Revisar evidência | Aba Findings | Sinal, descrição e motivo do check |
 
-> Execute checks ativos somente em alvos para os quais você tenha autorização. Um finding automático é um sinal para validação manual, não prova de exploração.
+> O editor precisa de uma request salva no banco do Caido. Para um draft sem ID, envie ou salve a request primeiro. O scan usa a versão salva.
 
-## Autoria
+## Motor 3.1.1
 
-Autor: **Renato Borbolla** · `borbolla@simulacaoadversarial.com` · https://renatoborbolla.com. Quem editar deve preservar a autoria no `manifest.json` e nesta documentação; contribuições podem ser creditadas à parte, sem substituir o autor original.
+A versão 3.1.1 adiciona a avaliação passiva de exposição ao Java4Shell (CVE-2026-114938) e preserva o motor RCE da 3.1.0 e o scanner ofensivo ampliado das versões anteriores:
 
-## Instalação rápida
+- **`java4shell-exposure`** — check passivo de zero requests: mapeia superfícies de entrada Base64 (Authorization, cookies, query, form, JSON, SAML) com valores redigidos, correlaciona evidência Java e runtime exato quando divulgado, e reporta no máximo `suspected`. Nenhuma request é enviada e nenhum trigger é executado; detalhes e limitações em `docs/JAVA4SHELL.md`.
+- **Lab local `lab/java4shell/`** — probe bounded e runner A/B offline para confirmação local da propriedade bounded com controle `-XX:-UseBASE64Intrinsics`. O lab não faz parte do pacote do plugin e não interage com nenhum alvo.
+- **33 famílias + RichFaces** com baseline, controle negativo, oráculo e cobertura explícita.
+- **Payload Forge** determinístico por seed, gerando milhares de variantes sem exceder o orçamento do scan.
+- **OOB/OAST automático** com provisionamento do token Webhook.site/DNSHook sob demanda e reutilização da mesma zona durante o scan, sem formulário de massa de teste.
+- **Browser CDP real** para XSS, CORS, CSRF, clickjacking e fluxos federados, sem Playwright nem dependência `ws`.
+- **WebSocket sobre `net`** para conexões `ws://`; `wss://` e raw TLS são recusados explicitamente porque o QuickJS do Caido não oferece o módulo `tls`.
+- **RichFaces** com `/DATA/`, `do`, JSF, URL64, URLDNS canônico e CC6 separado de desserialização, usando compressão pura em JavaScript em vez de `node:zlib`.
+- **Cobertura** no frontend para acompanhar células testadas, negativas, validadas e bloqueadas.
+- **Highlight** no HTTP History com Finding correspondente `[HIGHLIGHT]`, sem alterar a validação técnica.
 
-1. Baixe [`dist/offensia-scanner-v3.1.0.zip`](dist/offensia-scanner-v3.1.0.zip). A documentação também vai em ZIP ([`offensia-scanner-documentation-v3.1.0.zip`](dist/offensia-scanner-documentation-v3.1.0.zip)).
-2. No Caido, abra **Plugins → Install Package** e selecione o ZIP.
-3. Configure o **scope** do projeto antes de monitorar ou iniciar scans.
-4. Clique com o botão direito em uma request salva (HTTP History ou editor) e inicie o scan; escolha o perfil na aba **Scan**. A aba **Checks** define quais checks ficam disponíveis.
+Não há aba Motor nem campos obrigatórios de configuração. O scan é iniciado diretamente pela request salva, e a infraestrutura OOB é criada pelo plugin somente quando um check compatível precisa dela. Uma API key de DNSHook continua opcional no Environment para contas que exigem autenticação; ela não é exibida.
 
-Uma request em rascunho precisa ser enviada ou salva antes do scan; o plugin usa a versão registrada no Caido.
+## Instalação e uso
 
-## Fluxo de uso
+1. Importe o ZIP em **Plugins → Install Package**.
+2. Defina o scope no Caido e escolha um perfil em **OffensIA Scanner → Scan**.
+3. Ajuste checks individuais na aba **Checks**.
+4. Clique com o botão direito na request e escolha **Plugins → OffensIA Scanner → Scan with OffensIA**.
+5. Acompanhe **Dashboard**; abra **Findings** para revisar os sinais.
 
-| Etapa | Ação | Resultado |
-| :--- | :--- | :--- |
-| Preparar | Definir o scope do projeto | Delimita requests elegíveis |
-| Observar | Navegar pelo proxy em escopo | Executa checks passivos |
-| Testar | Botão direito em uma request salva → iniciar scan | Roda os checks ativos e passivos habilitados |
-| Ajustar | Aba **Scan** | Seis perfis, de Passivo a Bug Bounty, com tetos internos de requests |
-| Revisar | Aba **Findings** | Achados com severidade e `validationStatus`; o painel do plugin guarda o detalhe |
+Os probes de SQLi em login POST são opcionais na aba Scan e ficam desligados por padrão. Eles usam credenciais sintéticas, fazem até quatro requests por campo e podem acionar bloqueio por rate limit. O achado é potencial: o plugin não confirma identidade autenticada. Formulários com CSRF de uso único podem exigir uma request salva no HTTP History.
 
-**Pause**, **Resume** e **Stop** atuam entre etapas e requests; uma request já enviada pode terminar depois de Stop.
+O scan ativo e o crawler respeitam o scope do Caido. A aba Scan mostra apenas o controle numérico de threads de checks (1 a 4). O perfil determina o orçamento interno de tráfego e de alvos descobertos: Leve 600/5, Médio 2.500/20, Agressivo 5.000/50, Try Harder 8.000/75 e Bug Bounty 10.000/100. O Dashboard mostra requests enviadas e threads ativas. Findings de sensitive-discoverer e secrets-disclosure mostram os matches completos. Esses valores ficam no projeto do Caido e podem constar de exports; restrinja acesso ao projeto e saneie relatórios antes de compartilhar. O crawler segue links da mesma origem, com limites de profundidade e volume por perfil. Pause, Resume e Stop atuam entre etapas e requests; uma request em andamento pode terminar antes da parada.
 
-## Motor de RCE (3.1)
+## Interpretação
 
-O motor de RCE separa a ação por **classe de vulnerabilidade**: CVEs de injeção recebem validação ativa **benigna**; CVEs de corrupção de memória recebem **somente detecção**, nunca disparo — porque o único trigger ativo dessas falhas é estourar memória e derrubar o serviço (DoS destrutivo).
+O sensitive-discoverer analisa corpos de respostas em escopo, sem filtrar extensão ou Content-Type, até 5 MB por resposta. Isso cobre texto presente em HTML, JSON, JavaScript, XML, CSV, logs e arquivos servidos pelo alvo. Formatos comprimidos, cifrados ou com texto encapsulado exigem parser específico. O crawler continua limitado pelo perfil, scope e orçamento de requests; referências a subdomínios são apenas sinais e não ampliam o scope.
 
-| Check | CVE / classe | Ação |
-| :--- | :--- | :--- |
-| `log4shell` | CVE-2021-44228 | Callback OOB real de JNDI em parâmetros e headers (`validated`); assinatura in-band como candidato |
-| `text4shell` | CVE-2022-42889 | Interpolação do Commons Text confirmada por callback OOB (`${url:...}`) |
-| `spring4shell` | CVE-2022-22965 | Diferencial de status 400 na ligação `class.module.classLoader`, **sem escrever webshell** |
-| `rce-recon` | OS command injection | Sobre eco in-band, roda só reconhecimento **read-only** (hostname, IP interno/externo, diretórios). Nenhuma escrita |
-| `java4shell-detection` | CVE-2026-114938 | **Detecção-só**: fingerprint de stack JVM. Nunca explora (seria DoS) |
-| `nginx2root-detection` | cluster CVE-2026-123007 | **Detecção-só**: faixa de versão do banner (1.9.5–1.31.8; corrigido em 1.31.9 ou no backport estável 1.30.x ≥ 1.30.7) |
+As regras foram selecionadas e adaptadas para JavaScript a partir de [Trendyol awesome-regex-list](https://github.com/Trendyol/awesome-regex-list), [Gitleaks](https://github.com/gitleaks/gitleaks) e dos conceitos de seção/refiner do [PortSwigger Sensitive Discoverer](https://github.com/PortSwigger/sensitive-discoverer). Magic bytes seguem a [Web Security Academy](https://portswigger.net/web-security/deserialization/exploiting). Um marcador de serialização não comprova deserialization insegura.
 
-Detalhes e fontes em [`docs/RCE-ENGINE-CVE-RESEARCH.md`](docs/RCE-ENGINE-CVE-RESEARCH.md).
+O pacote local `JavaDeserializationTools-main.zip` foi inspecionado estaticamente. Seus JARs são ponteiros Git LFS, sem binários executáveis no ZIP. O scanner usa assinaturas passivas de streams Java em bytes, Base64 e hex, inclusive em parâmetros URL-encoded. Não executa geradores de gadget nem testa RCE automaticamente.
 
-## Runtime (sandbox QuickJS do Caido)
 
-O backend roda no **sandbox QuickJS** do Caido, sem builtins do Node (`crypto`, `net`, `fs`, `child_process`, `zlib`…) nem `Buffer`/`process`. Consequências de projeto:
+**Sinal → hipótese → reprodução controlada → falsificação independente → impacto contextual.** Um match de regex, um banner ou um path acessível não confirma exploração. Checks automáticos não substituem validação manual de autorização e lógica de negócio.
 
-- Toda a rede passa pela SDK (`sdk.requests.send`). A confirmação cega usa o serviço **OOB/OAST**, que provisiona um token sob demanda e reutiliza a zona durante o scan.
-- Não há socket cru nem navegador headless no backend. Checks que dependeriam disso degradam com elegância: detecções nativas via SDK (CORS, clickjacking, XSS refletido/armazenado, CSRF) quando o navegador está desligado; `http-smuggling` e o modo ativo de `websocket-security` permanecem inertes por impossibilidade no sandbox.
-- Compressão (RichFaces/GZIP) usa `fflate/browser` puro em JavaScript.
+## Histórico recente
 
-## O que o pacote contém
+- **3.1.1:** check passivo `java4shell-exposure` (CVE-2026-114938) de zero requests, lab local bounded em `lab/java4shell/` e documentação dedicada em `docs/JAVA4SHELL.md`.
+- **3.1.0:** motor de RCE dividido por classe — validação ativa benigna para CVEs de injeção e detecção-só para CVEs de corrupção de memória.
+- **3.0.4:** validação do artefato empacotado e interrupção do polling após três falhas, exibindo o erro real do backend.
+- **3.0.3:** correção da resolução de `fflate` para `fflate/browser`, eliminando o erro `could not load module 'module'` no QuickJS.
+- **3.0.2:** compatibilidade do backend com QuickJS/Caido, remoção da aba Motor e provisioning automático de DNSHook/Webhook durante o scan.
+- **3.0.1:** exemplos de preenchimento e guia rápido na aba Motor, com orientação sobre campos opcionais, request IDs e laboratório.
+- **3.0.0:** motor completo com 33 famílias + RichFaces, Payload Forge, OOB/DNSHook, browser CDP, WebSocket/raw HTTP, scheduler global, cobertura e highlight no HTTP History.
 
-```text
-manifest.json                      Metadados e entrypoints do Caido (3.1.0)
-backend/index.js                   Backend compilado (registro de 78 checks)
-frontend/index.js                  Interface compilada
-dist/offensia-scanner-v3.1.0.zip   Pacote instalável desta versão
-dist/offensia-scanner-v2.0.*.zip   Pacotes anteriores, preservados
-docs/                              Guias deste repositório
+- **2.0.3:** banner em três áreas, radar maior, apresentação do OffensIA MCP e marca Caido.
+
+- **2.0.2:** banner com visual de radar e fluxo de descoberta, validação e evidência.
+
+- **2.0.1:** valores completos nos findings de dados sensíveis; detecção passiva de streams Java URL-encoded e hex; pacote Java revisado sem executar JARs.
+
+- **1.7.0:** somente Threads como controle numérico; orçamento interno por perfil; status de validação separado da severidade; dedupe por path.
+
+- **1.6.0:** URLs parametrizadas descobertas entram em fila limitada e passam por sete checks de injeção; amostras sensíveis mascaradas. Inventário e lacunas em `SCANNER-ARCHITECTURE.md` e `COVERAGE.md`.
+- **1.5.5:** probe opcional e limitado de SQLi em login POST, com baseline e repetição.
+- **1.5.4:** validação booleana numérica de SQLi com repetição dos pares de controle.
+- **1.5.3:** crawler com query e JS, mais valores de parâmetros e teto padrão de 2.000 requests.
+- **1.5.2:** 43 regras de dados sensíveis, dedupe por path/valor e detecção passiva de magic bytes de serialização.
+
+- **1.5.1:** painel em toda a largura; limites e contadores de requests e threads; evidências completas no sensitive-discoverer.
+
+- **1.5.0:** banner de segurança web com fluxo HTTP ilustrativo; site do autor destacado no README.
+- **1.4.6:** orientação explícita para preservar a autoria e os dados do autor durante manutenção.
+- **1.4.5:** mostra a causa de scans com status FAILED no Dashboard e no log do Caido.
+- **1.4.4:** aba Logs com requests e resumo das respostas, aba Sobre com README/Changelog, Stop com estado de parada e botão Apagar.
+- **1.4.3:** mantém sessões e scans em andamento quando o Caido seleciona novamente o mesmo projeto.
+- **1.4.2:** menu de scan no editor da request, aviso para drafts sem ID e documentação atualizada.
+- **1.4.1:** crawler recursivo limitado, sensitive discovery, perfis, Pause/Resume/Stop, progresso por check e ajuste de layout.
+
+O histórico completo está em `CHANGELOG.md` no código-fonte.
+
+---
+
+Advanced passive and active vulnerability scanner plugin for [Caido](https://caido.io), built on the architecture of the [community scanner](https://github.com/caido-community/scanner) and expanded with detection logic derived from PayloadsAllTheThings, InternalAllTheThings, HackTricks, and field pentest knowledge.
+
+## Architecture
+
+Monorepo (pnpm workspaces):
+
+```
+packages/
+  shared/    shared types (Severity, Finding, CheckMetadata, config, session)
+  engine/    step-based check execution engine (defineCheck, continueWith, done)
+  backend/   check registry, passive/active scan orchestration, API, checks/
+  frontend/  dashboard, findings, checks, perfis e menu de request
 ```
 
-Os bundles `backend/index.js` e `frontend/index.js` são **construídos no monorepo OffensIA** (pnpm workspaces) e commitados aqui como distribuição. Este repositório não contém o código-fonte TypeScript; ele empacota os artefatos prontos.
+### How a check works
 
-## Build e testes
+Each check is a folder under `packages/backend/src/checks/<id>/index.ts` using the
+step-based state machine from the engine:
 
-```sh
-npm install        # apenas a dependência de empacotamento (fflate)
-npm test           # smoke test: o bundle carrega e registra os checks do motor
-npm run build      # gera dist/offensia-scanner-v3.1.0.zip + ZIP de documentação
+```ts
+import { continueWith, defineCheck, done, Severity } from "engine";
+import { extractParameters, hasParameters, keyStrategy } from "../../utils";
+import { Tags } from "../tags";
+
+export default defineCheck<State>(({ step }) => {
+  step("findParameters", (state, context) => { /* ... */ });
+  step("testPayloads", async (state, context) => {
+    const { request, response } = await context.sdk.requests.send(spec);
+    // inspect response, return done({ findings: [...] }) or continueWith(...)
+  });
+  return { metadata: { /* id, name, type, tags, severities, aggressivity */ },
+           dedupeKey: keyStrategy().withMethod().withHost().withPort().withPath().build(),
+           initState: () => ({ ... }),
+           when: (target) => hasParameters(target) };
+});
 ```
 
-No monorepo-fonte: 175 testes, typecheck limpo e bundle sem builtins do Node.
+- **Passive checks** run automatically on in-scope proxied responses.
+- **Active checks** run on demand via the request context menu ("Scan with OffensIA").
+- Payload volume scales with `context.config.aggressivity` (low / medium / high).
 
-## Segurança e limites
+## Check coverage
 
-- O backend confere o **scope** antes de cada scan ativo e ao enviar requests dos checks. O discovery limita origem e volume por perfil.
-- Os seis perfis vão de Passivo a Bug Bounty; os perfis ativos têm tetos internos de requests. Probes opcionais de SQLi em login POST começam desligados e podem provocar rate limit ou bloqueio de conta.
-- Findings de dados sensíveis podem guardar **valores completos** no painel do plugin. Restrinja acesso e saneie o material antes de compartilhar.
-- Uma API key de DNSHook é opcional no Environment para contas que exigem autenticação; ela não é exibida.
+**Injection e parsers:** SSRF, XXE, SQLi booleano/temporal, command injection,
+SSTI, NoSQL, LDAP, XPath, SSI, deserialization, path traversal e exceptional
+conditions.
 
-## Documentação
+**HTTP e intermediários:** desync em lab, cache poisoning/deception, CRLF,
+prototype pollution, Host header e API inventory/schema/content-type/HPP.
 
-- [`CHANGELOG.md`](CHANGELOG.md) — histórico de versões.
-- [`docs/RCE-ENGINE-CVE-RESEARCH.md`](docs/RCE-ENGINE-CVE-RESEARCH.md) — pesquisa das CVEs e desenho benigno.
+**Cliente e browser:** reflected/stored/DOM XSS, CORS, clickjacking, CSRF,
+OAuth/OIDC/SAML, WebSocket, postMessage, SSE e source maps.
 
-> Outros guias em `docs/` vêm da linha 2.0.x e descrevem features desta substituídas na 3.1.0 (seleção de checks por scan, confirmação manual, aba de logs). Estão em alinhamento.
+**Identidade e negócio:** BOLA/BFLA/BOPLA, mass assignment, JWT, sessão/MFA,
+rate limit limitado, webhooks, race/idempotência e business logic.
+
+**Arquivos e exposição:** upload inerte, backups/debug/errors, secrets e
+source maps, com dados completos no projeto do Caido.
+
+**Componentes:** fingerprint para CVE/advisory/KEV com pré-condições, sem afirmar
+exploração por banner isolado.
+
+**RichFaces:** `/DATA/`, `do`, `jsf_tree_64`, streams em formulários, URL64,
+padding, URLDNS canônico, CC6 com marcador + saída e isolamento A/B.
+
+Checks que leem arquivos reais, credenciais de metadata, fazem DoS, brute force,
+overwrite ou exfiltração de dado real não são registrados para execução automática.
+Desync, CC6 e upload executável permanecem lab-gated com canários e limites explícitos.
+
+The Scan tab selects one of six profiles. The Checks tab enables individual
+checks for new scans. Pause and Resume suspend new steps and requests; Stop
+cancels after any request already in flight returns.
+
+Content discovery reads `robots.txt` and `sitemap.xml`, follows same-origin HTML
+links within depth/path caps, and scans fetched response bodies for sensitive
+signals. A listed or reachable path alone is not a confirmed vulnerability.
+
+## Build
+
+```bash
+pnpm install
+pnpm build        # produces plugin_package.zip
+```
+
+Install the resulting `dist/plugin_package.zip` in Caido via Plugins → Install Package.
+
+> Only run active checks against targets you are authorized to test.

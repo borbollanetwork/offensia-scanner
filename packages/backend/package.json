@@ -1,0 +1,21 @@
+{
+  "name": "@offensia/scanner-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "engine": "workspace:*",
+    "fflate": "0.8.2",
+    "shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@caido/sdk-backend": "0.56.0",
+    "typescript": "5.8.3",
+    "ws": "8.18.0"
+  }
+}
