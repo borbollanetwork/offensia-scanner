@@ -17,6 +17,18 @@ export type Finding = {
   };
 };
 
+export type FindingOccurrence = {
+  requestID: string;
+  path?: string;
+  detectedAt: number;
+};
+
+export type AffectedCookie = {
+  name: string;
+  issue: string;
+  requestID: string;
+};
+
 export type StoredFinding = {
   id: string;
   name: string;
@@ -29,4 +41,15 @@ export type StoredFinding = {
   host?: string;
   path?: string;
   detectedAt: number;
+  // Phase 2 (v2.0.x findings model port): grouping + classification + native
+  // publication state. All optional so existing producers keep working.
+  historyRequestID?: string;
+  occurrences?: FindingOccurrence[];
+  affectedCookies?: AffectedCookie[];
+  groupKey?: string;
+  suggestedSeverity?: Severity;
+  confirmationMethod?: "automatic" | "manual";
+  confirmedAt?: number;
+  nativeFindingID?: string;
+  publicationError?: string;
 };

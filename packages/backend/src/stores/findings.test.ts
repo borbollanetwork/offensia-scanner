@@ -35,3 +35,36 @@ describe("active finding dedupe", () => {
     store.clear();
   });
 });
+
+describe("occurrence accumulation", () => {
+  it("folds a repeated host-level finding into one entry retaining every request", () => {
+    const store = FindingsStore.get();
+    store.clear();
+    const make = (id: string, requestID: string, path: string): StoredFinding => ({
+      id, name: "JSF serialized ViewState observed", description: "d", severity: "info",
+      checkID: "java-deser-watch", sessionID: "s", requestID, historyRequestID: requestID,
+      host: "lab.invalid", path, detectedAt: 1, validationStatus: "suspected",
+    });
+    expect(store.add(make("a", "41", "/view"))).toBe(true);
+    expect(store.add(make("b", "42", "/other"))).toBe(false);
+    expect(store.getAll()).toHaveLength(1);
+    expect(store.getAll()[0]?.occurrences?.map((o) => o.requestID).sort()).toEqual(["41", "42"]);
+    store.clear();
+  });
+
+  it("accumulates affected cookies across requests for a host-grouped cookie issue", () => {
+    const store = FindingsStore.get();
+    store.clear();
+    const make = (id: string, cookie: string, requestID: string): StoredFinding => ({
+      id, name: "SameSite missing", description: "d", severity: "info",
+      checkID: "cookie-samesite", sessionID: "s", requestID, host: "lab.invalid", path: "/",
+      detectedAt: 1, validationStatus: "suspected", groupKey: "samesite",
+      affectedCookies: [{ name: cookie, issue: "samesite", requestID }],
+    });
+    expect(store.add(make("a", "SESSION", "41"))).toBe(true);
+    expect(store.add(make("b", "PREF", "42"))).toBe(false);
+    expect(store.getAll()).toHaveLength(1);
+    expect(store.getAll()[0]?.affectedCookies?.map((c) => c.name)).toEqual(["SESSION", "PREF"]);
+    store.clear();
+  });
+});

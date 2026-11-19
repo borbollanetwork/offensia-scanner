@@ -1,5 +1,5 @@
 import { createRegistry } from "engine";
-import { createPrefixedRandomId, ScanAggressivity, type ScanConfig, type StoredFinding, type UserConfigScanMode } from "shared";
+import { createPrefixedRandomId, ScanAggressivity, type ScanConfig, type Severity, type StoredFinding, type UserConfigScanMode } from "shared";
 
 import { ChecksStore } from "../stores/checks";
 import { ConfigStore } from "../stores/config";
@@ -8,7 +8,8 @@ import { ScannerStore } from "../stores/scanner";
 import { QueueStore } from "../stores/queue";
 import { CoverageStore } from "../stores/coverage";
 import { getSDK } from "../sdk";
-import { validationStatusFor } from "../utils/validation";
+import { handleAutomaticPublicationError, isConfirmedVulnerability, publishConfirmedFinding, storedFindingFor } from "../findings/classify";
+import { markHistoryWithRetry } from "../stores/history-highlight";
 
 export function scanBudgetForProfile(profile: UserConfigScanMode) {
   switch (profile) {
@@ -79,6 +80,65 @@ export function apiGetFindings(): StoredFinding[] {
 
 export function apiClearFindings(): void {
   FindingsStore.get().clear();
+}
+
+// Manually confirm a stored candidate as a real vulnerability: publish it as a
+// native Caido finding (grouped per host) and highlight every occurrence in
+// HTTP History. Ported from the v2.0.x line; manual confirmation stores the
+// "validated" status (the monorepo vocabulary has no "confirmed").
+export async function apiConfirmFinding(_sdk: unknown, id: string, severity: Severity, evidence: string): Promise<StoredFinding> {
+  if (!["low", "medium", "high", "critical"].includes(severity)) throw new Error("Choose a vulnerability severity");
+  if (typeof evidence !== "string" || evidence.trim().length < 15) throw new Error("Describe the manual verification evidence");
+  const store = FindingsStore.get();
+  const stored = store.get(id);
+  if (!stored) throw new Error("Finding no longer exists in this project");
+  if (stored.nativeFindingID !== undefined) return stored;
+  const sdk = getSDK();
+  const reqResp = await sdk.requests.get(stored.requestID);
+  if (!reqResp || store.get(id) !== stored) throw new Error("Finding request is unavailable in this project");
+  const candidate: StoredFinding = { ...stored, severity, validationStatus: "validated", confirmationMethod: "manual" };
+  await publishConfirmedFinding(sdk as never, candidate, reqResp.request, evidence.trim());
+  if (store.get(id) !== stored) throw new Error("Project changed while confirming the finding");
+  Object.assign(stored, candidate, { confirmedAt: Date.now() });
+  const occurrences = stored.occurrences ?? [{ requestID: stored.historyRequestID ?? stored.requestID, detectedAt: stored.detectedAt }];
+  await Promise.all(
+    occurrences
+      .filter((item) => item.requestID != null)
+      .map((item) => markHistoryWithRetry(sdk as never, item.requestID, severity)),
+  );
+  return stored;
+}
+
+// Enumerate every in-scope saved request for an exact host (paginated), so an
+// investigation can scan all of a host's requests. Ported from the v2.0.x line.
+export async function apiGetHostRequests(_sdk: unknown, host: string): Promise<string[]> {
+  const sdk = getSDK() as unknown as {
+    requests: {
+      query?: () => {
+        filter: (f: string) => { descending: (a: string, b: string) => { first: (n: number) => { after: (c: string) => unknown; execute: () => Promise<{ items?: { request: { getHost?: () => string; getId: () => string } }[]; pageInfo?: { hasNextPage?: boolean; endCursor?: string } }> } } };
+      };
+      inScope: (request: unknown) => boolean;
+    };
+  };
+  const name = String(host ?? "").trim().toLowerCase().replace(/\.$/, "");
+  if (!/^[a-z0-9][a-z0-9.-]{0,251}$/i.test(name) || !sdk.requests.query) {
+    throw new Error("Invalid host or Caido request query unavailable");
+  }
+  const ids: string[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < 20; page++) {
+    let query = sdk.requests.query().filter(`req.host.eq:"${name}"`).descending("req", "created_at").first(100);
+    if (cursor) query = (query as { after: (c: string) => typeof query }).after(cursor);
+    const result = await query.execute();
+    for (const item of result.items ?? []) {
+      if (String(item.request?.getHost?.() ?? "").toLowerCase().replace(/\.$/, "") !== name) continue;
+      if (sdk.requests.inScope(item.request)) ids.push(item.request.getId());
+    }
+    if (!result.pageInfo?.hasNextPage) return ids;
+    if (!result.pageInfo.endCursor || result.pageInfo.endCursor === cursor) throw new Error("Could not paginate host history safely");
+    cursor = result.pageInfo.endCursor;
+  }
+  throw new Error("Host has over 2,000 historical requests; narrow the selection before scanning");
 }
 
 // ===========================================================================
@@ -414,32 +474,28 @@ export async function apiStartActiveScan(
     }
 
     const reqResp = await sdk.requests.get(finding.correlation.requestID);
-    if (!reqResp) return;
+    if (!reqResp || scannerStore.getSession(sessionId) !== session) return;
 
-    const stored: StoredFinding = {
+    const stored = storedFindingFor(finding, {
       id: createPrefixedRandomId("find-"),
-      name: finding.name,
-      description: finding.description,
-      severity: finding.severity,
-      validationStatus: validationStatusFor(finding),
       checkID,
       sessionID: sessionId,
       requestID: finding.correlation.requestID,
+      historyRequestID: targetRequestID,
       host: reqResp.request.getHost(),
       path: reqResp.request.getPath(),
       detectedAt: Date.now(),
-    };
+    });
     const isNew = findingsStore.add(stored);
     if (!isNew) return;
 
-    const wrappedDescription = `Severity: \`${finding.severity.toUpperCase()}\`. Validation: \`${stored.validationStatus}\`. Check: \`${checkID}\`.\n\n${finding.description}`;
-
-    sdk.findings.create({
-      reporter: "OffensIA Scanner: Active",
-      request: reqResp.request,
-      title: finding.name,
-      description: wrappedDescription,
-    });
+    // Publish only actively confirmed vulnerabilities as native Caido findings,
+    // grouped per host; candidates stay in the plugin panel.
+    if (isConfirmedVulnerability(stored)) {
+      void publishConfirmedFinding(sdk as never, stored, reqResp.request).catch((error) => {
+        handleAutomaticPublicationError(sdk as never, stored, error);
+      });
+    }
   });
 
   void runnable.run(requestIDs).then((result) => {

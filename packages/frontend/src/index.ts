@@ -19,6 +19,8 @@ type BackendEndpoints = {
   clearFindings: () => void;
   getFindingInvestigation: (findingID: string) => Promise<FindingInvestigation>;
   startFindingInvestigation: (findingID: string, requestID: string, stage: string, consent: boolean) => Promise<string>;
+  confirmFinding: (id: string, severity: string, evidence: string) => Promise<StoredFinding>;
+  getHostRequests: (host: string) => Promise<string[]>;
 };
 
 type InvestigationOccurrence = { requestID: string; path: string; method: string; triageEligible: boolean; proofEligible: boolean; dnsConfirmed: boolean };
@@ -483,6 +485,29 @@ function buildPage(sdk: FrontendSDK): HTMLElement {
           selected.description || "Sem detalhes fornecidos pelo check.",
         ]),
       );
+      const occurrenceCount = selected.occurrences?.length ?? 1;
+      const metaBits: string[] = [];
+      if (selected.suggestedSeverity && selected.suggestedSeverity !== selected.severity) metaBits.push(`Severidade sugerida: ${selected.suggestedSeverity}`);
+      if (occurrenceCount > 1) metaBits.push(`${occurrenceCount} requests afetadas`);
+      if (metaBits.length > 0) detail.append(el("p", { style: `color:${C.muted};font-size:11px;margin:6px 0 0;` }, [metaBits.join(" · ")]));
+
+      const confirmed = selected.validationStatus === "validated" || selected.validationStatus === "exploitable";
+      if (!confirmed) {
+        const confirmStatus = el("div", { style: `font-size:11.5px;color:${C.muted};margin-top:8px;` });
+        const target = selected;
+        const confirmBtn = el("button", { type: "button", style: `margin-top:10px;padding:5px 12px;font-size:11px;font-weight:600;border:1px solid ${C.border};border-radius:8px;cursor:pointer;background:${C.cardAlt};color:${C.text};` }, ["Confirmar como vulnerabilidade"]);
+        confirmBtn.addEventListener("click", () => {
+          const severity = target.suggestedSeverity && target.suggestedSeverity !== "info" ? target.suggestedSeverity : "medium";
+          const evidence = prompt(`Descreva a verificação manual (mín. 15 caracteres) para confirmar como ${severity}:`);
+          if (evidence === null) return;
+          confirmStatus.replaceChildren("Confirmando…");
+          void sdk.backend
+            .confirmFinding(target.id, severity, evidence)
+            .then(() => { confirmStatus.replaceChildren("Confirmado e publicado nos Findings nativos do Caido."); void poll(); })
+            .catch((error) => confirmStatus.replaceChildren(backendFailureMessage(error)));
+        });
+        detail.append(confirmBtn, confirmStatus);
+      }
       const kind: "jsf" | "spring4shell" | undefined =
         selected.checkID === "spring4shell-passive"
           ? "spring4shell"

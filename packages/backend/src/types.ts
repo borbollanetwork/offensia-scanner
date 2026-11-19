@@ -5,6 +5,7 @@ import type {
   CoverageRecord,
   QueueTask,
   ScanSession,
+  Severity,
   StoredFinding,
   UserConfig,
 } from "shared";
@@ -28,6 +29,8 @@ export type BackendAPI = {
   clearFindings: () => void;
   getFindingInvestigation: (findingID: string) => Promise<FindingInvestigation>;
   startFindingInvestigation: (findingID: string, requestID: string, stage: string, consent: boolean) => Promise<string>;
+  confirmFinding: (id: string, severity: Severity, evidence: string) => Promise<StoredFinding>;
+  getHostRequests: (host: string) => Promise<string[]>;
 };
 
 export type InvestigationOccurrence = {

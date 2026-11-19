@@ -1,5 +1,5 @@
 import { createRegistry } from "engine";
-import { createPrefixedRandomId, type StoredFinding } from "shared";
+import { createPrefixedRandomId, type Severity } from "shared";
 
 import * as api from "./api";
 import { checks } from "./checks";
@@ -12,7 +12,8 @@ import { CoverageStore } from "./stores/coverage";
 import { ScannerStore } from "./stores/scanner";
 import { type BackendSDK } from "./types";
 import { toBasicRequest } from "./utils/request";
-import { validationStatusFor } from "./utils/validation";
+import { handleAutomaticPublicationError, isConfirmedVulnerability, publishConfirmedFinding, storedFindingFor } from "./findings/classify";
+import { HistoryHighlightStore, markHistoryWithRetry } from "./stores/history-highlight";
 
 export type { BackendAPI } from "./types";
 
@@ -37,6 +38,8 @@ export async function init(sdk: BackendSDK): Promise<void> {
   sdk.api.register("clearFindings", api.apiClearFindings);
   sdk.api.register("getFindingInvestigation", api.apiGetFindingInvestigation);
   sdk.api.register("startFindingInvestigation", api.apiStartFindingInvestigation);
+  sdk.api.register("confirmFinding", api.apiConfirmFinding);
+  sdk.api.register("getHostRequests", api.apiGetHostRequests);
 
   const checksStore = ChecksStore.get();
   checksStore.register(...checks);
@@ -106,34 +109,43 @@ export async function init(sdk: BackendSDK): Promise<void> {
 
         runnable.on("scan:finding", async ({ finding, checkID }) => {
           CoverageStore.get().recordFinding(checkID, request.getId(), finding.validationStatus);
-          const reqResp = await sdk.requests.get(finding.correlation.requestID);
-          if (!reqResp) return;
           if (!config.passive.severities.includes(finding.severity)) return;
 
-          const stored: StoredFinding = {
+          const stored = storedFindingFor(finding, {
             id: createPrefixedRandomId("find-"),
-            name: finding.name,
-            description: finding.description,
-            severity: finding.severity,
-            validationStatus: validationStatusFor(finding),
             checkID,
             sessionID: passiveTaskID,
-            requestID: finding.correlation.requestID,
-            host: reqResp.request.getHost(),
-            path: reqResp.request.getPath(),
+            requestID: request.getId(),
+            historyRequestID: request.getId(),
+            host: request.getHost(),
+            path: request.getPath(),
             detectedAt: Date.now(),
-          };
-          const isNew = FindingsStore.get().add(stored);
-          if (!isNew) return;
-
-          const wrappedDescription = `Severity: \`${finding.severity.toUpperCase()}\`. Validation: \`${stored.validationStatus}\`. Check: \`${checkID}\`.\n\n${finding.description}`;
-
-          sdk.findings.create({
-            reporter: "OffensIA Scanner: Passive",
-            request: reqResp.request,
-            title: finding.name,
-            description: wrappedDescription,
           });
+          const store = FindingsStore.get();
+          const isNew = store.add(stored);
+          const highlightGeneration = HistoryHighlightStore.get().getGeneration();
+          const markHistory = (severity: Severity): Promise<void> =>
+            markHistoryWithRetry(sdk, request.getId(), severity, highlightGeneration, () => HistoryHighlightStore.get().getGeneration());
+
+          // A repeated match colours History by the group's verified severity.
+          if (!isNew) {
+            const previous = store.equivalent(stored);
+            void markHistory(previous && isConfirmedVulnerability(previous) ? previous.severity : "info");
+            return;
+          }
+          // Only an actively confirmed vulnerability is published natively
+          // (grouped per host) and coloured at its real severity; candidates
+          // stay in the plugin panel and colour History gray.
+          if (isConfirmedVulnerability(stored)) {
+            void publishConfirmedFinding(sdk, stored, request)
+              .then(() => markHistory(stored.severity))
+              .catch((error) => {
+                handleAutomaticPublicationError(sdk, stored, error);
+                void markHistory("info");
+              });
+          } else {
+            void markHistory("info");
+          }
         });
 
         const result = await runnable.run([request.getId()]);
@@ -165,6 +177,7 @@ export async function init(sdk: BackendSDK): Promise<void> {
     if (projectId === currentProjectId) return;
     currentProjectId = projectId;
     queueStore.clearTasks();
+    HistoryHighlightStore.get().switchProject();
     passiveDedupeKeys = new Map<string, Set<string>>();
 
     const runningSessionIds = scannerStore.listRunningSessionIds();
