@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.3 — 2026-11-19
+
+- Investigação profunda a partir de um achado (port do v2.0.x, fase 1): `apiGetFindingInvestigation`/`apiStartFindingInvestigation` encadeiam os proofs opt-in — Spring4Shell JSP; JSF triagem → DNS → RCE. A prova de comando JSF é travada por uma confirmação DNS específica da request **e** opt-in explícito; crawling/discovery ficam desligados. `ScanConfig` ganha `allowCrawling`/`allowDirectoryBruteforce`; `apiStartActiveScan` aceita seleção de checks por scan. A aba Findings ganha o bloco "Investigação profunda" com botões de etapa.
+- Modelo de findings do v2.0.x (fase 2): findings agrupam ocorrências por request (e cookies afetados) numa única entrada; a classificação separa possibilidades (informativo + severidade sugerida) de vulnerabilidades confirmadas, e apenas confirmados são publicados nos Findings nativos do Caido, agrupados por host (`reporterForFinding` + dedupe por id). `HistoryHighlightStore` colore o HTTP History pela maior severidade verificada da request. `apiConfirmFinding` confirma manualmente (publica + colore todas as ocorrências); `apiGetHostRequests` enumera requests em escopo por host com paginação. A aba Findings mostra a severidade sugerida, o número de ocorrências e um botão "Confirmar como vulnerabilidade". A coloração do History depende da API GraphQL de metadados do Caido em execução.
+
 ## 3.1.2 — 2026-11-18
 
 - Porta do motor de RCE da linha de distribuição v2.0.x para o monorepo 3.x (reconstruído a partir do bundle compilado e re-autorado para a engine deste repositório), trazendo checks que o 3.x não tinha:

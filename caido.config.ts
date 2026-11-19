@@ -6,7 +6,7 @@ export default defineConfig({
   name: "OffensIA Scanner",
   description:
     "Scoped passive and active web/API scanner with bounded discovery and evidence-focused checks",
-  version: "3.1.2",
+  version: "3.1.3",
   author: {
     name: "Renato Borbolla",
     email: "borbolla@simulacaoadversarial.com",

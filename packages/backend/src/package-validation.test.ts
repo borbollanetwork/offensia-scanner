@@ -42,10 +42,10 @@ describe("package coverage", () => {
 });
 
 describe("version and artifact hygiene", () => {
-  it("uses version 3.1.2 and the versioned artifact name", () => {
-    expect(readFileSync(join(ROOT, "package.json"), "utf8")).toContain('"version": "3.1.2"');
-    expect(readFileSync(join(ROOT, "caido.config.ts"), "utf8")).toContain('version: "3.1.2"');
-    expect(readFileSync(join(ROOT, "packages/frontend/src/motor-config.ts"), "utf8")).toContain('VERSION = "3.1.2"');
+  it("uses version 3.1.3 and the versioned artifact name", () => {
+    expect(readFileSync(join(ROOT, "package.json"), "utf8")).toContain('"version": "3.1.3"');
+    expect(readFileSync(join(ROOT, "caido.config.ts"), "utf8")).toContain('version: "3.1.3"');
+    expect(readFileSync(join(ROOT, "packages/frontend/src/motor-config.ts"), "utf8")).toContain('VERSION = "3.1.3"');
   });
 
   it("documents the java4shell-exposure check", () => {
@@ -83,9 +83,9 @@ describe("version and artifact hygiene", () => {
     const allowed = new Set<string>([]);
     for (const specifier of specifiers) expect(specifier, `unsupported bundle import: ${specifier}`).toBeOneOf([...allowed]);
 
-    const versionedPath = join(ROOT, "dist/offensia-scanner-v3.1.2.zip");
+    const versionedPath = join(ROOT, "dist/offensia-scanner-v3.1.3.zip");
     const manifest = JSON.parse(execFileSync("unzip", ["-p", versionedPath, "manifest.json"], { encoding: "utf8" }));
-    expect(manifest.version).toBe("3.1.2");
+    expect(manifest.version).toBe("3.1.3");
     expect(manifest.author).toMatchObject({
       name: "Renato Borbolla",
       email: "borbolla@simulacaoadversarial.com",
